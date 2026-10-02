@@ -1,0 +1,11 @@
+# Collected data stays private (Keejob terms: offers belong to their authors)
+data/
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
