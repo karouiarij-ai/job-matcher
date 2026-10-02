@@ -1,6 +1,6 @@
 -- =====================================================================
--- Job Matcher schema - step 1 (job offers + embeddings + scraping runs)
--- Candidate/CV tables are added on Day 2 with the parsing module.
+-- Job Matcher schema: job offers, embeddings, scraping runs
+-- Candidate/CV tables are added with the CV parsing module.
 -- =====================================================================
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS job_offers (
     skills_listed   TEXT[],                    -- skills when the site lists them explicitly
     published_at    DATE,
     language        VARCHAR(8),                -- filled by language detection (fr / en / mixed)
-    parsed          JSONB,                     -- structured output of the LLM extraction (Day 2)
+    parsed          JSONB,                     -- structured output of the LLM extraction
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
     duplicate_of    BIGINT REFERENCES job_offers(id),
     first_seen_at   TIMESTAMPTZ NOT NULL DEFAULT now(),

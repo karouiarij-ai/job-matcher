@@ -1,4 +1,4 @@
-"""Keejob scraper - steps 1.3 + 1.4.
+"""Keejob scraper.
 
 Finds offers through Keejob's job sitemap, downloads each NEW offer page once
 (the raw HTML is kept on disk), parses it, and appends one JSON line per offer.
@@ -76,7 +76,7 @@ class PoliteClient:
         return self._raw_get(url)
 
 
-# ---------------------------------------------------------------- sitemap (step 1.3)
+# ---------------------------------------------------------------- sitemap
 def read_sitemap(client: PoliteClient) -> list[dict]:
     """Return [{id, url, lastmod}] for every offer listed in the job sitemap."""
     xml = client.get(SITEMAP)
@@ -95,7 +95,7 @@ def read_sitemap(client: PoliteClient) -> list[dict]:
     return entries
 
 
-# ---------------------------------------------------------------- parsing (step 1.4)
+# ---------------------------------------------------------------- parsing
 def clean(text: str | None) -> str | None:
     if not text:
         return None
