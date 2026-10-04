@@ -1,20 +1,22 @@
+name: job-matcher
 services:
   db:
     image: pgvector/pgvector:pg16
-    container_name: jobmatch-db
+    container_name: jobmatcher-db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-jobmatch}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobmatch}
-      POSTGRES_DB: ${POSTGRES_DB:-jobmatch}
+      POSTGRES_DB: jobmatcher
+      POSTGRES_USER: jobmatcher
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"   # 5433 avoids clashing with a local Postgres
+      - "127.0.0.1:15432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./db/init:/docker-entrypoint-initdb.d:ro   # runs ONLY on first start (empty volume)
+      - jobmatcher_pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U jobmatcher -d jobmatcher"]
       interval: 5s
       retries: 10
+    restart: unless-stopped
 
 volumes:
-  pgdata:
+  jobmatcher_pgdata:
