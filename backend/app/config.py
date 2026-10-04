@@ -1,11 +1,14 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    """Settings read from environment variables or the root .env file."""
-    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
+    model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://jobmatch:jobmatch@localhost:5433/jobmatch"
+    database_url: str
 
 
 settings = Settings()
