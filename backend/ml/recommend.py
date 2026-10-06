@@ -1,0 +1,120 @@
+"""Content-based recommendation: rank job offers for a candidate.
+
+Early fusion: the candidate's 'full' vector (title + skills + description)
+is compared with each offer's 'full' vector. Both are L2-normalized, so the
+cosine similarity is their dot product; pgvector's `<#>` operator returns
+the negative dot product, which is why scores are `-(a <#> b)` and offers
+are sorted by `a <#> b` ascending.
+
+Hard filters are applied in the same SQL query, before ranking
+(pre-filtering): duplicates and inactive offers are never shown, the offer
+must be written in a language the candidate speaks, and optional filters
+restrict cities and contract types. A minimum score hides weak matches.
+
+The search is exact (no vector index): with about a thousand offers a full
+scan takes milliseconds, and exact results keep the evaluation free of
+approximation error.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+# Offer languages compatible with a spoken language. "mixed" means French and
+# English in the same offer, so it suits a candidate who speaks either one.
+MIXED_LANGUAGES = {"fr", "en"}
+
+
+@dataclass
+class Filters:
+    languages: list[str] | None = None        # spoken languages (ISO codes); None = no filter
+    cities: list[str] = field(default_factory=list)
+    contract_types: list[str] = field(default_factory=list)
+    min_score: float | None = None
+
+
+@dataclass
+class Recommendation:
+    offer_id: int
+    title: str
+    company: str | None
+    city: str | None
+    contract_type: str | None
+    language: str | None
+    url: str | None
+    score: float
+
+
+def offer_languages(spoken: list[str]) -> list[str]:
+    """Offer languages a candidate can read: their spoken languages, plus
+    'mixed' when they speak French or English."""
+    allowed = sorted(set(spoken))
+    if MIXED_LANGUAGES & set(spoken):
+        allowed.append("mixed")
+    return allowed
+
+
+def build_early_query(filters: Filters) -> tuple[str, dict]:
+    """SQL and parameters for early-fusion ranking (candidate_id, model, k bound later)."""
+    where = ["c.candidate_id = %(candidate_id)s", "c.model = %(model)s", "c.field = 'full'",
+             "NOT o.is_duplicate", "o.is_active"]
+    params: dict = {}
+    if filters.languages:
+        # Offers whose language is unknown are kept: the filter only removes
+        # offers known to be written in a language the candidate does not speak.
+        where.append("(o.language IS NULL OR o.language = 'unknown' "
+                     "OR o.language = ANY(%(offer_languages)s))")
+        params["offer_languages"] = offer_languages(filters.languages)
+    if filters.cities:
+        where.append("lower(o.city) = ANY(%(cities)s)")
+        params["cities"] = [c.lower() for c in filters.cities]
+    if filters.contract_types:
+        where.append("o.contract_type = ANY(%(contract_types)s)")
+        params["contract_types"] = filters.contract_types
+    if filters.min_score is not None:
+        where.append("-(e.embedding <#> c.embedding) >= %(min_score)s")
+        params["min_score"] = filters.min_score
+
+    sql = f"""
+SELECT o.id, o.title, o.company, o.city, o.contract_type, o.language, o.url,
+       -(e.embedding <#> c.embedding) AS score
+FROM candidate_embeddings c
+JOIN offer_embeddings e ON e.model = c.model AND e.field = c.field
+JOIN offers o ON o.id = e.offer_id
+WHERE {' AND '.join(where)}
+ORDER BY e.embedding <#> c.embedding
+LIMIT %(k)s
+"""
+    return sql, params
+
+
+def recommend_early(conn, candidate_id: int, model: str, k: int = 10,
+                    filters: Filters | None = None) -> list[Recommendation]:
+    """Top-k offers for a candidate with early fusion."""
+    filters = filters or Filters()
+    sql, params = build_early_query(filters)
+    params.update(candidate_id=candidate_id, model=model, k=k)
+    return [Recommendation(*row[:7], score=float(row[7])) for row in conn.execute(sql, params)]
+
+
+def readable_languages(spoken: list[str], cv_language: str | None) -> list[str]:
+    """Languages a candidate can read: the spoken languages listed in the CV,
+    plus the language the CV itself is written in.
+
+    Many CVs omit French or English from their languages section (or the parser
+    misses it), yet a CV written in French proves its author reads French.
+    """
+    codes = list(dict.fromkeys(spoken))
+    written = sorted(MIXED_LANGUAGES) if cv_language == "mixed" else [cv_language]
+    for code in written:
+        if code and code != "unknown" and code not in codes:
+            codes.append(code)
+    return codes
+
+
+def candidate_languages(conn, candidate_id: int) -> list[str]:
+    """Languages a candidate can read (empty list if nothing is known)."""
+    row = conn.execute("SELECT language_codes, language FROM candidates WHERE id = %s",
+                       (candidate_id,)).fetchone()
+    if row is None:
+        return []
+    return readable_languages(list(row[0] or []), row[1])
