@@ -34,16 +34,20 @@ from typing import Callable
 import requests
 from pydantic import BaseModel, ValidationError
 
+from clean_offers import detect_language
 from cv_dates import experience_summary
+from cv_sections import heading_key
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 DEFAULT_MODEL = "qwen2.5:3b"
 MAX_CHARS = 7000          # about 2,000 tokens: fits num_ctx with room for the answer
-MAX_SKILLS = 40
-MAX_ITEM_CHARS = 80
+MAX_SKILLS = 60
+MAX_ITEM_CHARS = 60        # same limit as for offer skills: longer items are sentences
+MIN_SKILLS = 8             # below this, a second LLM pass looks for skills in the experience
 
 # Sections sent to the LLM, in this order. "interests" is left out: hobbies
-# are not skills and would add noise to the skill list.
+# are not skills and would add noise to the skill list. "contact" is left out:
+# it holds personal data (address), never needed for matching.
 PROMPT_SECTIONS = ("header", "summary", "skills", "experience", "projects",
                    "education", "certifications", "languages")
 
@@ -97,6 +101,16 @@ def _inline_refs(schema: dict) -> dict:
 SCHEMA = _inline_refs(LLMOutput.model_json_schema())
 
 
+class LLMSkills(BaseModel):
+    skills: list[str]
+
+
+SKILLS_SCHEMA = LLMSkills.model_json_schema()
+
+SKILLS_PROMPT = """You read the experience and projects of a CV, in French or English.
+Return JSON with one key, skills: the tools, technologies, programming languages, software, methods and professional skills the candidate used, as written in the text. Each one short (1 to 4 words). Do not include job titles, company names, degrees or spoken languages. Never invent a skill that is not in the text."""
+
+
 class Experience(BaseModel):
     title: str
     company: str | None = None
@@ -104,6 +118,7 @@ class Experience(BaseModel):
 
 class CandidateProfile(BaseModel):
     title: str | None
+    language: str                       # language the CV is written in (fr, en, mixed...)
     skills: list[str]
     experiences: list[Experience]
     education: list[str]
@@ -166,27 +181,74 @@ def clean_list(items, limit: int) -> list[str]:
 
 _LABEL = re.compile(r"^[\s\-•*·▪►➢✓–]*([^:\n]{1,40}?)\s*:", re.MULTILINE)
 
+# Category headings used inside skills sections. They name a group of skills,
+# they are not skills themselves.
+CATEGORY_WORDS = {
+    "backend", "back end", "frontend", "front end", "databases", "database", "dbms",
+    "bases de donnees", "tools", "outils", "programming", "programming languages",
+    "langages", "langages de programmation", "frameworks", "libraries", "bibliotheques",
+    "software", "logiciels", "applications and software", "engineering practices",
+    "methodologies", "methodes", "others", "autres", "technologies", "languages",
+}
+
+LEVEL_WORDS = {
+    "natif", "native", "maternelle", "langue", "courant", "fluent", "professional",
+    "professionnel", "professionnelle", "bilingue", "bilingual", "intermediate",
+    "intermediaire", "debutant", "beginner", "basic", "notions", "lu", "ecrit", "parle",
+    "b", "c", "a", "level", "niveau", "bon", "good", "excellent", "mother", "tongue",
+}
+
+
+def _folded(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", _ascii_lower(text)))
+
+
+def is_language_item(item: str) -> bool:
+    """True for "Anglais", "French (fluent)", "Arabe : langue maternelle"..."""
+    words = re.findall(r"[a-z]+", _ascii_lower(item))
+    return (any(w in _LANGUAGE_CODES for w in words)
+            and all(w in _LANGUAGE_CODES or w in LEVEL_WORDS for w in words))
+
 
 def drop_category_labels(skills: list[str], sections: dict[str, str]) -> list[str]:
-    """Remove skills-section headings ("Backend: Java, Spring") taken for skills.
+    """Remove headings taken for skills.
 
-    A heading is kept only if the CV also uses it as a skill elsewhere: in the
-    values of the skills section, or in the summary, experience or projects.
-    So "Backend" is dropped, but a heading like "Java: Spring, Hibernate" is
-    kept when Java also appears in the experience section.
+    Three kinds of headings are removed:
+    - labels written before ":" in the skills section ("Backend: Java, Spring"),
+      unless the same word is also listed as an item of that section;
+    - section headings ("Technologies", "Compétences"), recognized by cv_sections;
+    - common category words ("Databases", "Tools", "Programming languages").
     """
     section = sections.get("skills", "")
-    labels = {m.group(1).strip().casefold() for m in _LABEL.finditer(section)}
-    if not labels:
-        return skills
-    values = "\n".join(line.split(":", 1)[1] for line in section.splitlines() if ":" in line)
-    elsewhere = "\n".join([values] + [sections.get(k, "") for k in ("summary", "experience", "projects")])
-    elsewhere = elsewhere.casefold()
+    labels = {_folded(m.group(1)) for m in _LABEL.finditer(section)}
+    items = set()
+    for line in section.splitlines():
+        values = line.split(":", 1)[1] if ":" in line else ""
+        items.update(_folded(v) for v in re.split(r"[,;|•·/]", values) if v.strip())
 
-    def used_elsewhere(skill: str) -> bool:
-        return re.search(rf"(?<!\w){re.escape(skill.casefold())}(?!\w)", elsewhere) is not None
+    kept = []
+    for skill in skills:
+        key = _folded(skill)
+        if key in labels and key not in items:
+            continue
+        if heading_key(skill) is not None or key in CATEGORY_WORDS:
+            continue
+        kept.append(skill)
+    return kept
 
-    return [s for s in skills if s.casefold() not in labels or used_elsewhere(s)]
+
+def split_languages(skills: list[str], languages: list[str]) -> tuple[list[str], list[str]]:
+    """Move spoken languages listed among the skills into the languages list."""
+    kept, moved = [], list(languages)
+    known = {_folded(l) for l in languages}
+    for skill in skills:
+        if is_language_item(skill):
+            if _folded(skill) not in known:
+                moved.append(skill)
+                known.add(_folded(skill))
+        else:
+            kept.append(skill)
+    return kept, moved
 
 
 def build_messages(sections: dict[str, str]) -> tuple[list[dict], bool]:
@@ -200,12 +262,12 @@ def build_messages(sections: dict[str, str]) -> tuple[list[dict], bool]:
     return messages, truncated
 
 
-def call_ollama(model: str, messages: list[dict], options: dict) -> dict:
+def call_ollama(model: str, messages: list[dict], options: dict, schema: dict = SCHEMA) -> dict:
     payload = {
         "model": model,
         "messages": messages,
         "stream": False,
-        "format": SCHEMA,
+        "format": schema,
         "keep_alive": "30m",
         "options": options,
     }
@@ -214,13 +276,14 @@ def call_ollama(model: str, messages: list[dict], options: dict) -> dict:
     return resp.json()
 
 
-def _ask(model: str, messages: list[dict], call: Callable) -> tuple[LLMOutput, dict, int]:
+def _ask(model: str, messages: list[dict], call: Callable,
+         output_type: type[BaseModel] = LLMOutput, schema: dict = SCHEMA):
     """Call the LLM, validate the answer, retry once. Returns (output, raw response, attempts)."""
     errors = []
     for attempt, options in enumerate((OPTIONS, {**OPTIONS, **RETRY_OPTIONS}), start=1):
-        data = call(model, messages, options)
+        data = call(model, messages, options, schema)
         try:
-            output = LLMOutput.model_validate_json(data["message"]["content"])
+            output = output_type.model_validate_json(data["message"]["content"])
             return output, data, attempt
         except (ValidationError, KeyError, TypeError) as exc:
             errors.append(f"attempt {attempt}: {type(exc).__name__}")
@@ -236,20 +299,52 @@ def parse_sections(sections: dict[str, str], model: str = DEFAULT_MODEL,
 
     t0 = time.perf_counter()
     output, data, attempts = _ask(model, messages, call)
-    seconds = time.perf_counter() - t0
 
     experiences = [Experience(title=t, company=e.company.strip() or None)
                    for e in output.experiences if (t := " ".join(e.title.split()))]
-    languages = clean_list(output.languages, 10)
     title = " ".join(output.title.split()) or (experiences[0].title if experiences else None)
 
+    # Skills: headings, spoken languages and job titles are removed before the cap.
+    job_titles = {_folded(t) for t in [title or ""] + [e.title for e in experiences]}
+
+    def filter_skills(items: list[str], langs: list[str]) -> tuple[list[str], list[str]]:
+        kept = drop_category_labels(clean_list(items, 10_000), sections)
+        kept = [s for s in kept if _folded(s) not in job_titles]
+        return split_languages(kept, langs)
+
+    skills, languages = filter_skills(output.skills, clean_list(output.languages, 10))
+
+    # Too few skills left (skills shown as logos, or headings only): second, focused pass
+    # over the experience and projects text.
+    second_pass = False
+    source = "\n\n".join(sections[k].strip() for k in ("experience", "projects")
+                          if sections.get(k, "").strip())
+    if len(skills) < MIN_SKILLS and source:
+        second_pass = True
+        extra_messages = [{"role": "system", "content": SKILLS_PROMPT},
+                          {"role": "user", "content": source[:MAX_CHARS]}]
+        extra, extra_data, _ = _ask(model, extra_messages, call, LLMSkills, SKILLS_SCHEMA)
+        found, languages = filter_skills(extra.skills, languages)
+        known = {s.casefold() for s in skills}
+        skills += [s for s in found if s.casefold() not in known]
+    skills = skills[:MAX_SKILLS]
+    seconds = time.perf_counter() - t0
+
+    # Years: from the date ranges of the experience section. No date at all means
+    # unknown (None), not zero.
     experience_text = sections.get("experience", "").strip() or None
-    years = (experience_summary(experience_text, today).years
-             if experience_text is not None else None)
+    years = None
+    if experience_text is not None:
+        summary = experience_summary(experience_text, today)
+        years = summary.years if summary.periods else None
+
+    language, _shares = detect_language("\n".join(
+        sections[k] for k in PROMPT_SECTIONS if sections.get(k)))
 
     return CandidateProfile(
         title=title,
-        skills=drop_category_labels(clean_list(output.skills, MAX_SKILLS), sections),
+        language=language,
+        skills=skills,
         experiences=experiences,
         education=clean_list(output.education, 10),
         languages=languages,
@@ -261,6 +356,7 @@ def parse_sections(sections: dict[str, str], model: str = DEFAULT_MODEL,
         parse_meta={
             "model": model,
             "attempts": attempts,
+            "skills_second_pass": second_pass,
             "truncated": truncated,
             "seconds": round(seconds, 1),
             "prompt_tokens": data.get("prompt_eval_count"),
@@ -315,8 +411,10 @@ def run_batch(folder: Path, out_dir: Path, model: str) -> None:
         index_path.write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
         ok += 1
         timings.append(profile.parse_meta["seconds"])
-        print(f"  {cid}: skills={len(profile.skills)} experiences={len(profile.experiences)} "
-              f"years={profile.years_of_experience} attempts={profile.parse_meta['attempts']} "
+        print(f"  {cid}: lang={profile.language} skills={len(profile.skills)} "
+              f"experiences={len(profile.experiences)} years={profile.years_of_experience} "
+              f"attempts={profile.parse_meta['attempts']} "
+              f"second_pass={profile.parse_meta['skills_second_pass']} "
               f"{profile.parse_meta['seconds']}s", flush=True)
 
     median = f"{statistics.median(timings):.1f}s" if timings else "-"

@@ -2,7 +2,9 @@
 
 Rule-based, no LLM: dates are easy for rules and unreliable for a small model.
 Handles English and French ("Aug 2023 - Present", "Sept. 2021 - Févr. 2022",
-"08/2023 - 06/2024", "2018 - 2021", "Mars 2022 - Aujourd'hui").
+"08/2023 - 06/2024", "2018 - 2021", "Mars 2022 - Aujourd'hui", "12 Jan 2023",
+"01/03/2022 - 31/05/2022", and a year written once: "Février – Juillet 2026").
+A single date without a range ("Août 2021") is not counted: its duration is unknown.
 
 Overlapping ranges are merged, so two jobs held in parallel are counted once.
 A year without a month starts in January and ends in December; a range cannot
@@ -41,12 +43,20 @@ _MONTHS_ALT = "|".join(sorted(MONTHS, key=len, reverse=True))
 _PRESENT_ALT = ("|".join(w.replace(" ", r"\s+") for w in sorted(PRESENT_WORDS, key=len, reverse=True))
                 + r"|aujourd['’]?\s?hui")
 _YEAR = r"(?<!\d)(?:19|20)\d{2}(?!\d)"
-_POINT = (rf"(?:\b(?:{_MONTHS_ALT})\b\.?\s*{_YEAR}"          # Aug 2023, sept. 2021
+_DAY = r"(?:(?<!\d)(?:0?[1-9]|[12]\d|3[01])\s+)?"            # optional day: "12 Jan 2023"
+_MONTH_WORD = rf"\b(?:{_MONTHS_ALT})\b\.?"
+_POINT = (rf"(?:{_DAY}{_MONTH_WORD}\s*{_YEAR}"                  # Aug 2023, sept. 2021, 12 jan 2023
+          rf"|(?<!\d)(?:0?[1-9]|[12]\d|3[01])\s*[/.]\s*(?:0?[1-9]|1[0-2])\s*[/.]\s*{_YEAR}"
+          #                                                     # 31/05/2022
           rf"|(?<!\d)(?:0?[1-9]|1[0-2])\s*[/.]\s*{_YEAR}"      # 08/2023
           rf"|{_YEAR}"                                          # 2023
           rf"|\b(?:{_PRESENT_ALT})\b)")                         # present, aujourd'hui
-RANGE = re.compile(
-    rf"(?P<start>{_POINT})\s*(?:[-–—]|\b(?:to|a|au|jusqu['’]?a)\b)\s*(?P<end>{_POINT})")
+_SEP = r"\s*(?:[-–—]|\b(?:to|a|au|jusqu['’]?a)\b)\s*"
+RANGE = re.compile(rf"(?P<start>{_POINT}){_SEP}(?P<end>{_POINT})")
+# "Février – Juillet 2026": the year is written once, after the second month.
+SHARED_YEAR = re.compile(
+    rf"(?P<smonth>{_DAY}{_MONTH_WORD}){_SEP}(?P<end>{_DAY}{_MONTH_WORD}\s*{_YEAR})")
+_DMY = re.compile(r"(\d{1,2})\s*[/.]\s*(\d{1,2})\s*[/.]\s*(?:19|20)\d{2}")
 PRESENT_RE = re.compile(rf"(?:{_PRESENT_ALT})")
 
 
@@ -61,10 +71,13 @@ def _index(text: str, role: str, current: int) -> int:
     if PRESENT_RE.fullmatch(text):
         return current
     year = int(re.search(r"(?:19|20)\d{2}", text).group())
-    word = re.match(r"[a-z]+", text)
+    word = re.search(r"[a-z]+", text)
+    dmy = _DMY.fullmatch(text)
     numeric = re.match(r"(\d{1,2})\s*[/.]", text)
     if word:
         month = MONTHS[word.group()]
+    elif dmy:
+        month = int(dmy.group(2))
     elif numeric:
         month = int(numeric.group(1))
     else:
@@ -77,10 +90,23 @@ def find_periods(text: str, today: date | None = None) -> list[tuple[int, int]]:
     """Every valid date range found in the text, as (start, end) month indexes."""
     today = today or date.today()
     current = today.year * 12 + today.month - 1
+    normalized = _normalize(text)
     periods = []
-    for match in RANGE.finditer(_normalize(text)):
+    spans = []
+    for match in RANGE.finditer(normalized):
+        spans.append(match.span())
         start = _index(match.group("start"), "start", current)
         end = _index(match.group("end"), "end", current)
+        if start <= end:
+            periods.append((start, end))
+    for match in SHARED_YEAR.finditer(normalized):
+        if any(a < match.end() and match.start() < b for a, b in spans):
+            continue                                    # already read as a full range
+        end = _index(match.group("end"), "end", current)
+        end_year, end_month = divmod(_index(match.group("end"), "start", current), 12)
+        start_month = MONTHS[re.search(r"[a-z]+", match.group("smonth")).group()] - 1
+        start_year = end_year - 1 if start_month > end_month else end_year
+        start = start_year * 12 + start_month
         if start <= end:
             periods.append((start, end))
     return periods
