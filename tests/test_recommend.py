@@ -3,7 +3,7 @@ from pathlib import Path
 
 from ml.fields import candidate_field_texts, offer_field_texts  
 from ml.recommend import Filters, build_early_query, offer_languages, readable_languages, missing_blocking_languages
-from scripts.load_candidates import plan_embeddings, text_hash  
+from ml.candidate_store import plan_embeddings, text_hash  
 
 PROFILE = {
     "title": "  Full Stack Java Engineer ",
