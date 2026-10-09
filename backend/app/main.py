@@ -1,14 +1,16 @@
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 
 from app.db import get_conn, pool
+from app.models import load_models
 from app.routers import candidates
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     pool.open(wait=True, timeout=10)
+    app.state.models = load_models()
     yield
     pool.close()
 
@@ -18,11 +20,11 @@ app.include_router(candidates.router)
 
 
 @app.get("/health")
-def health(conn=Depends(get_conn)):
+def health(request: Request, conn=Depends(get_conn)):
     pg = conn.execute("SHOW server_version").fetchone()[0]
     vec = conn.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'").fetchone()
-    return {"status": "ok", "postgres": pg, "pgvector": vec[0] if vec else None}
-
+    return {"status": "ok", "postgres": pg, "pgvector": vec[0] if vec else None,
+            "models": sorted(request.app.state.models)}
 
 @app.get("/offers/stats")
 def offer_stats(conn=Depends(get_conn)):
