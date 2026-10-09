@@ -34,9 +34,9 @@ from typing import Callable
 import requests
 from pydantic import BaseModel, ValidationError
 
-from clean_offers import detect_language
-from cv_dates import experience_summary
-from cv_sections import heading_key
+from processing.clean_offers import detect_language
+from processing.cv_dates import experience_summary
+from processing.cv_sections import heading_key
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 DEFAULT_MODEL = "qwen2.5:3b"
@@ -369,8 +369,8 @@ def parse_sections(sections: dict[str, str], model: str = DEFAULT_MODEL,
 def parse_cv_file(path: str | Path, model: str = DEFAULT_MODEL,
                   today: date | None = None, call: Callable = call_ollama) -> CandidateProfile:
     """Full pipeline for one PDF or DOCX file."""
-    from cv_sections import redact_contact, split_sections
-    from cv_text import extract_cv_text
+    from processing.cv_sections import redact_contact, split_sections
+    from processing.cv_text import extract_cv_text
 
     cv = extract_cv_text(str(path))
     text, _contact = redact_contact(cv.text)   # identifiers are dropped here
@@ -385,7 +385,7 @@ def cv_id(path: Path) -> str:
 
 
 def run_batch(folder: Path, out_dir: Path, model: str) -> None:
-    from cv_text import CVTextError
+    from processing.cv_text import CVTextError
 
     out_dir.mkdir(parents=True, exist_ok=True)
     index_path = out_dir / "index.json"   # local mapping id -> file name, never committed

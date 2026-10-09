@@ -2,9 +2,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "scripts"))
-
-from load_offer_skills import clean_skills, latest_records, to_params  # noqa: E402
+from scripts.load_offer_skills import clean_skills, latest_records, to_params  
 
 
 def line(**rec) -> str:

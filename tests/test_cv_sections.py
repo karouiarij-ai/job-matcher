@@ -1,9 +1,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "processing"))
-
-from cv_sections import redact_contact, split_sections  # noqa: E402
+from processing.cv_sections import redact_contact, split_sections
 
 CV = """Jane Doe
 Full Stack Java Engineer (Spring Boot / Angular)

@@ -5,9 +5,7 @@ import pymupdf
 import pytest
 from docx import Document
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "processing"))
-
-from cv_text import (  # noqa: E402
+from processing.cv_text import (
     Block, CVTextError, extract_cv_text, find_column_split, order_blocks, tidy,
 )
 

@@ -1,9 +1,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "processing"))
-
-from clean_offers import clean_text, detect_language, flag_duplicates  # noqa: E402
+from processing.clean_offers import clean_text, detect_language, flag_duplicates
 
 FR = ("Nous recherchons un développeur pour rejoindre notre équipe à Tunis.\n"
       "Vous participerez à la conception et au développement des applications web.\n"
@@ -43,7 +41,7 @@ def test_duplicates_flagged_but_template_offers_kept():
 
 
 def test_offer_key_fallbacks():
-    from clean_offers import offer_key
+    from processing.clean_offers import offer_key
     assert offer_key({"source_url": "https://x/1"}) == "https://x/1"
     a = offer_key({"title": "Dev Java", "company": "ACME", "published_at": "2026-10-01"})
     b = offer_key({"title": "Comptable", "company": "ACME", "published_at": "2026-10-01"})

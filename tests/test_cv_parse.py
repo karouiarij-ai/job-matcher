@@ -5,9 +5,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "processing"))
-
-from cv_parse import (  # noqa: E402
+from processing.cv_parse import (
     MAX_CHARS, SCHEMA, CVParseError, build_messages, clean_list, cv_id, drop_category_labels,
     is_language_item, language_codes,
     parse_sections,

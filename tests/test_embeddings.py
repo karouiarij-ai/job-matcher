@@ -4,12 +4,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "ml"))
-
-from embeddings import (  # noqa: E402
+from ml.embeddings import (  
     chunk_text, embed_texts, resolve_model, split_sentences, to_pgvector,
 )
-from fields import offer_field_texts, skills_text  # noqa: E402
+from ml.fields import offer_field_texts, skills_text
 
 
 def count_words(s: str) -> int:

@@ -146,8 +146,8 @@ def main() -> None:
     import argparse
     import sys
 
-    from cv_sections import redact_contact, split_sections
-    from cv_text import CVTextError, extract_cv_text
+    from processing.cv_sections import redact_contact, split_sections
+    from processing.cv_text import CVTextError, extract_cv_text
 
     parser = argparse.ArgumentParser(description="Years of experience found in a CV")
     parser.add_argument("path")

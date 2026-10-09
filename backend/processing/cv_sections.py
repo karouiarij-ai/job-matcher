@@ -263,7 +263,7 @@ def main() -> None:
     import argparse
     import sys
 
-    from cv_text import CVTextError, extract_cv_text
+    from processing.cv_text import CVTextError, extract_cv_text
 
     parser = argparse.ArgumentParser(description="Show how a CV is split into sections")
     parser.add_argument("path")

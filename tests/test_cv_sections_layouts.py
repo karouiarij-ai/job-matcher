@@ -2,9 +2,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "processing"))
-
-from cv_sections import collapse_spaced_letters, heading_key, redact_contact, split_sections  # noqa: E402
+from processing.cv_sections import collapse_spaced_letters, heading_key, redact_contact, split_sections
 
 
 def test_letter_spaced_headings_are_recognized():

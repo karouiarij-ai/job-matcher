@@ -22,9 +22,9 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from cv_dates import MONTHS, _normalize, find_periods
-from cv_sections import heading_key, redact_contact, split_sections
-from cv_text import extract_cv_text
+from processing.cv_dates import MONTHS, _normalize, find_periods
+from processing.cv_sections import heading_key, redact_contact, split_sections
+from processing.cv_text import extract_cv_text
 
 YEAR = re.compile(r"(?:19|20)\d{2}")
 DATE_WORDS = {

@@ -1,11 +1,9 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-
-from ml.fields import candidate_field_texts, offer_field_texts  # noqa: E402
-from ml.recommend import Filters, build_early_query, offer_languages, readable_languages, missing_blocking_languages  # noqa: E402
-from scripts.load_candidates import plan_embeddings, text_hash  # noqa: E402
+from ml.fields import candidate_field_texts, offer_field_texts  
+from ml.recommend import Filters, build_early_query, offer_languages, readable_languages, missing_blocking_languages
+from scripts.load_candidates import plan_embeddings, text_hash  
 
 PROFILE = {
     "title": "  Full Stack Java Engineer ",

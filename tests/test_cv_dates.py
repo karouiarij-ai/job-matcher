@@ -2,9 +2,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "processing"))
-
-from cv_dates import experience_summary, find_periods  # noqa: E402
+from processing.cv_dates import experience_summary, find_periods
 
 TODAY = date(2026, 10, 5)
 

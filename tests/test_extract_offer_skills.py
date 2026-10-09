@@ -2,9 +2,7 @@ import sys
 import pytest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "processing"))
-
-from extract_offer_skills import MAX_CHARS, build_messages, clean_skill_lists, is_noise, normalize_skills, parse_or_salvage  # noqa: E402
+from processing.extract_offer_skills import MAX_CHARS, build_messages, clean_skill_lists, is_noise, normalize_skills, parse_or_salvage
 
 def test_normalize_skills_cleans_and_dedupes():
     raw = ["  Spring  Boot ", "spring boot", "- Docker.", "", None, "x" * 80]
