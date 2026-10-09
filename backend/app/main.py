@@ -5,15 +5,16 @@ from fastapi import Depends, FastAPI, Request
 from app.db import get_conn, pool
 from app.models import load_models
 from app.routers import candidates
-
+from app.uploads import recover_interrupted
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     pool.open(wait=True, timeout=10)
+    with pool.connection() as conn:                   # new
+        recover_interrupted(conn)                     # new (committed on exit)
     app.state.models = load_models()
     yield
     pool.close()
-
 
 app = FastAPI(title="Job Matcher API", lifespan=lifespan)
 app.include_router(candidates.router)

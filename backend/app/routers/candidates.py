@@ -12,8 +12,7 @@ from ml.recommend import Filters, readable_languages, recommend_early
 
 router = APIRouter(prefix="/candidates", tags=["candidates"])
 
-SUMMARY_COLUMNS = "id, cv_key, source, title, language, location, years_of_experience"
-
+SUMMARY_COLUMNS = "id, cv_key, source, status, error, title, language, location, years_of_experience"
 
 def _get_candidate(conn, candidate_id: int) -> dict:
     row = conn.cursor(row_factory=dict_row).execute(
@@ -59,6 +58,9 @@ def get_recommendations(
     if model not in MODELS:
         raise HTTPException(422, f"Unknown model {model!r}; expected one of {sorted(MODELS)}")
     row = _get_candidate(conn, candidate_id)
+    if row["status"] != "ready":
+        detail = f"Candidate {candidate_id} is {row['status']}"
+        raise HTTPException(409, detail + (f": {row['error']}" if row["error"] else ""))
     model_name = resolve_model(model)
     embedded = conn.execute(
         "SELECT 1 FROM candidate_embeddings WHERE candidate_id = %s AND model = %s "

@@ -6,7 +6,7 @@ debugging information), while these schemas are what the front end relies on.
 Each side can then change without breaking the other.
 """
 from pydantic import BaseModel, Field
-
+from typing import Literal
 
 class ExperienceOut(BaseModel):
     title: str
@@ -18,6 +18,8 @@ class CandidateSummary(BaseModel):
     id: int
     cv_key: str
     source: str
+    status: Literal["processing", "ready", "failed"]
+    error: str | None
     title: str | None
     language: str | None                 # language the CV is written in
     location: str | None
