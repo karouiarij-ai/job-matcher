@@ -1,12 +1,16 @@
-"""Candidate endpoints: list, profile, and recommendations (early fusion)."""
+"""Candidate endpoints: CV upload, list, profile, and recommendations (early fusion)."""
 from dataclasses import asdict
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import (APIRouter, BackgroundTasks, Depends, HTTPException, Query,
+                     Response, UploadFile)
 from psycopg.rows import dict_row
 
-from app.db import get_conn
+from app.db import get_conn, pool
+from app.models import get_models
 from app.schemas import (AppliedFilters, CandidateDetail, CandidateSummary,
                          RecommendationOut, RecommendationsOut)
+from app.uploads import (INSERT_UPLOAD, MAX_BYTES, RETRY_UPLOAD, file_type,
+                         process_upload, store_file, upload_key)
 from ml.embeddings import MODELS, resolve_model
 from ml.recommend import Filters, readable_languages, recommend_early
 
@@ -28,6 +32,37 @@ def list_candidates(conn=Depends(get_conn)):
     return conn.cursor(row_factory=dict_row).execute(
         f"SELECT {SUMMARY_COLUMNS} FROM candidates ORDER BY id").fetchall()
 
+@router.post("", status_code=202, response_model=CandidateSummary,
+             responses={200: {"description": "This file was already uploaded"},
+                        413: {"description": "File too large"},
+                        415: {"description": "Not a PDF or DOCX file"}})
+def upload_cv(file: UploadFile, background: BackgroundTasks, response: Response,
+              conn=Depends(get_conn), models=Depends(get_models)):
+    """Upload a CV. It is parsed and embedded in the background: poll
+    GET /candidates/{id} until its status is 'ready' or 'failed'."""
+    content = file.file.read(MAX_BYTES + 1)
+    if len(content) > MAX_BYTES:
+        raise HTTPException(413, f"File larger than {MAX_BYTES // 2**20} MB")
+    ext = file_type(file.filename, content)
+    if ext is None:
+        raise HTTPException(415, "Only PDF and DOCX files are accepted")
+
+    cv_key = upload_key(content)
+    path = store_file(cv_key, ext, content)
+    row = conn.execute(INSERT_UPLOAD, (cv_key,)).fetchone()
+    if row is not None:
+        candidate_id = row[0]
+    else:                                   # same file uploaded before
+        candidate_id, status = conn.execute(
+            "SELECT id, status FROM candidates WHERE cv_key = %s", (cv_key,)).fetchone()
+        if status != "failed":
+            response.status_code = 200
+            return _get_candidate(conn, candidate_id)
+        conn.execute(RETRY_UPLOAD, (candidate_id,))   # a failed upload is retried
+    conn.commit()        # the background task reads this row with another connection
+    background.add_task(process_upload, pool, candidate_id, cv_key, path, models)
+    response.headers["Location"] = f"/candidates/{candidate_id}"
+    return _get_candidate(conn, candidate_id)
 
 @router.get("/{candidate_id}", response_model=CandidateDetail)
 def get_candidate(candidate_id: int, conn=Depends(get_conn)):
