@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from ml.fields import candidate_field_texts, offer_field_texts  # noqa: E402
-from ml.recommend import Filters, build_early_query, offer_languages, readable_languages  # noqa: E402
+from ml.recommend import Filters, build_early_query, offer_languages, readable_languages, missing_blocking_languages  # noqa: E402
 from scripts.load_candidates import plan_embeddings, text_hash  # noqa: E402
 
 PROFILE = {
@@ -51,8 +51,8 @@ def test_query_without_filters_keeps_only_mandatory_conditions():
 def test_query_with_every_filter():
     sql, params = build_early_query(Filters(languages=["fr"], cities=["Tunis", "ARIANA"],
                                             contract_types=["CDI"], min_score=0.5))
-    assert params == {"offer_languages": ["fr", "mixed"], "cities": ["tunis", "ariana"],
-                      "contract_types": ["CDI"], "min_score": 0.5}
+    assert params == {"offer_languages": ["fr", "mixed"], "missing_languages": ["de", "es", "it"],
+                      "cities": ["tunis", "ariana"], "contract_types": ["CDI"], "min_score": 0.5}
     for placeholder in params:
         assert f"%({placeholder})s" in sql
 
@@ -72,3 +72,25 @@ def test_the_cv_language_counts_as_a_readable_language():
     assert readable_languages([], "mixed") == ["en", "fr"]
     assert readable_languages(["ar"], "unknown") == ["ar"]
     assert readable_languages([], None) == []
+    
+def test_missing_blocking_languages():
+    assert missing_blocking_languages(["fr", "en"]) == ["de", "es", "it"]
+    assert missing_blocking_languages(["ar", "de", "fr"]) == ["es", "it"]
+    assert missing_blocking_languages(["de", "it", "es"]) == []
+    assert missing_blocking_languages([]) == ["de", "es", "it"]
+
+
+def test_query_hides_offers_requiring_an_unspoken_blocking_language():
+    sql, params = build_early_query(Filters(languages=["fr", "en"]))
+    assert params["missing_languages"] == ["de", "es", "it"]
+    assert "NOT coalesce(o.required_languages && %(missing_languages)s::text[], false)" in sql
+
+
+def test_no_required_language_filter_for_a_candidate_speaking_all_blocking_languages():
+    sql, params = build_early_query(Filters(languages=["fr", "de", "it", "es"]))
+    assert "missing_languages" not in params and "required_languages" not in sql
+
+
+def test_no_language_filter_when_languages_are_unknown():
+    sql, params = build_early_query(Filters(languages=[]))
+    assert params == {} and "required_languages" not in sql

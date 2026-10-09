@@ -14,6 +14,12 @@ restrict cities and contract types. A minimum score hides weak matches.
 The search is exact (no vector index): with about a thousand offers a full
 scan takes milliseconds, and exact results keep the evaluation free of
 approximation error.
+
+Required languages: an offer requiring German, Italian or Spanish is hidden
+from a candidate who does not speak it. Arabic, French and English are never
+blocking: they are near-universal in the Tunisian market, CVs often omit
+Arabic, and the candidate can judge an English requirement from the offer.
+Offers whose required languages are unknown (NULL) are kept.
 """
 from __future__ import annotations
 
@@ -22,6 +28,9 @@ from dataclasses import dataclass, field
 # Offer languages compatible with a spoken language. "mixed" means French and
 # English in the same offer, so it suits a candidate who speaks either one.
 MIXED_LANGUAGES = {"fr", "en"}
+
+# Required languages that make an offer ineligible for a candidate who does not speak them.
+BLOCKING_LANGUAGES = frozenset({"de", "it", "es"})
 
 
 @dataclass
@@ -52,6 +61,9 @@ def offer_languages(spoken: list[str]) -> list[str]:
         allowed.append("mixed")
     return allowed
 
+def missing_blocking_languages(spoken: list[str]) -> list[str]:
+    """Blocking languages the candidate does not speak (ISO codes, sorted)."""
+    return sorted(BLOCKING_LANGUAGES - set(spoken))
 
 def build_early_query(filters: Filters) -> tuple[str, dict]:
     """SQL and parameters for early-fusion ranking (candidate_id, model, k bound later)."""
@@ -64,6 +76,12 @@ def build_early_query(filters: Filters) -> tuple[str, dict]:
         where.append("(o.language IS NULL OR o.language = 'unknown' "
                      "OR o.language = ANY(%(offer_languages)s))")
         params["offer_languages"] = offer_languages(filters.languages)
+        missing = missing_blocking_languages(filters.languages)
+        if missing:
+            # coalesce: NULL && x is NULL, and NOT NULL would drop offers with unknown languages.
+            where.append("NOT coalesce(o.required_languages && %(missing_languages)s::text[], false)")
+            params["missing_languages"] = missing
+        
     if filters.cities:
         where.append("lower(o.city) = ANY(%(cities)s)")
         params["cities"] = [c.lower() for c in filters.cities]
