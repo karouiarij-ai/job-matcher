@@ -44,7 +44,11 @@ UPDATE candidates SET status = 'failed', error = %s, updated_at = now() WHERE id
 """
 
 _processing_lock = threading.Lock()
-
+# Held while the sentence-transformer models run, by the upload task and by profile
+# edits: their tokenizers must not run in two threads. Separate from _processing_lock
+# so an edit does not wait behind a CV being parsed (about a minute).
+# Lock order: _processing_lock, then embedding_lock.
+embedding_lock = threading.Lock()
 
 def file_type(filename: str | None, content: bytes) -> str | None:
     """'.pdf' or '.docx' if the name and the content agree, else None.
@@ -83,7 +87,7 @@ def process_upload(pool, candidate_id: int, cv_key: str, path: Path, models: dic
             if "full" not in texts:
                 raise CVParseError("nothing to embed: no title, skills or experience found")
             # One transaction: the candidate becomes 'ready' only with all its vectors.
-            with pool.connection() as conn:
+            with embedding_lock, pool.connection() as conn:
                 save_candidate(conn, cv_key, profile, source="upload")
                 for model_name, model in models.items():
                     embed_candidates(conn, model, model_name, {candidate_id: texts})

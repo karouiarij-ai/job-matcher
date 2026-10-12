@@ -1,4 +1,6 @@
-"""Candidate endpoints: CV upload, list, profile, and recommendations (early fusion)."""
+"""Candidate endpoints: CV upload, list, profile, profile edit, and recommendations (early fusion)."""
+import logging
+import time
 from dataclasses import asdict
 
 from fastapi import (APIRouter, BackgroundTasks, Depends, HTTPException, Query,
@@ -8,11 +10,16 @@ from psycopg.rows import dict_row
 from app.db import get_conn, pool
 from app.models import get_models
 from app.schemas import (AppliedFilters, CandidateDetail, CandidateSummary,
-                         RecommendationOut, RecommendationsOut)
-from app.uploads import (INSERT_UPLOAD, MAX_BYTES, RETRY_UPLOAD, file_type,
-                         process_upload, store_file, upload_key)
+                         ProfileUpdate, RecommendationOut, RecommendationsOut)
+from app.uploads import (INSERT_UPLOAD, MAX_BYTES, RETRY_UPLOAD, embedding_lock,
+                         file_type, process_upload, store_file, upload_key)
+from ml.candidate_store import embed_candidates, save_candidate
 from ml.embeddings import MODELS, resolve_model
+from ml.fields import candidate_field_texts
+from ml.profile_edit import apply_edit, periods_of
 from ml.recommend import Filters, readable_languages, recommend_early
+
+log = logging.getLogger("uvicorn.error")
 
 router = APIRouter(prefix="/candidates", tags=["candidates"])
 
@@ -71,6 +78,7 @@ def get_candidate(candidate_id: int, conn=Depends(get_conn)):
     return CandidateDetail(
         **row,
         experiences=profile.get("experiences", []),
+        experience_periods=periods_of(profile),
         education=profile.get("education", []),
         languages=profile.get("languages", []),
         readable_languages=readable_languages(row["language_codes"], row["language"]),
@@ -78,6 +86,33 @@ def get_candidate(candidate_id: int, conn=Depends(get_conn)):
         experience_text=profile.get("experience_text"),
     )
 
+@router.put("/{candidate_id}/profile", response_model=CandidateDetail,
+            responses={403: {"description": "Test-set profiles cannot be edited"},
+                       404: {"description": "Unknown candidate"},
+                       409: {"description": "The candidate is not ready"}})
+def update_profile(candidate_id: int, edit: ProfileUpdate,
+                   conn=Depends(get_conn), models=Depends(get_models)):
+    """Save the candidate's corrections; re-embed only the fields whose text changed."""
+    row = _get_candidate(conn, candidate_id)
+    if row["source"] == "test_set":
+        raise HTTPException(403, "Test-set profiles are fixed: they are the evaluation data")
+    if row["status"] != "ready":
+        raise HTTPException(409, f"Candidate {candidate_id} is {row['status']}")
+    profile = apply_edit(row["profile"], edit.model_dump())
+    texts = candidate_field_texts(profile)
+    if "full" not in texts:
+        raise HTTPException(422, "The profile needs a title, skills or an experience section")
+
+    t0 = time.perf_counter()
+    # One atomic block: the profile and its vectors change together or not at all.
+    with embedding_lock, conn.transaction():
+        save_candidate(conn, row["cv_key"], profile, source=row["source"])
+        counts = {name: embed_candidates(conn, model, name, {candidate_id: texts})
+                  for name, model in models.items()}
+    log.info("candidate %s profile edited in %.2fs, (embedded, removed) per model: %s",
+             candidate_id, time.perf_counter() - t0, counts)
+    conn.commit()
+    return get_candidate(candidate_id, conn)
 
 @router.get("/{candidate_id}/recommendations", response_model=RecommendationsOut)
 def get_recommendations(
