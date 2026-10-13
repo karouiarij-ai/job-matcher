@@ -15,10 +15,10 @@ def unit(*xs):
 
 
 # Toy 3-d "embeddings": excel and microsoft excel point the same way,
-# word is close to excel but below the threshold, comptabilite is orthogonal.
+# word is related to excel (cosine 0.45) but below any threshold used here, comptabilite is orthogonal.
 VECTORS = SkillVectors(
     keys=["excel", "microsoft excel", "word", "comptabilite", "accounting"],
-    matrix=np.vstack([unit(1, 0, 0), unit(1, 0.05, 0), unit(1, 1, 0),
+    matrix=np.vstack([unit(1, 0, 0), unit(1, 0.05, 0), unit(1, 2, 0),
                       unit(0, 0, 1), unit(0, 0.1, 1)]))
 
 
@@ -43,7 +43,7 @@ def test_identical_and_close_skills_match_and_others_are_missing():
     assert [(o, c) for o, c, _ in match.matched] == [("excel", "Microsoft Excel"),
                                                      ("comptabilité", "Comptabilité")]
     assert match.matched[1][2] == 1.0                     # same key: exact match
-    assert match.missing == ["Word"]                      # similarity 0.71 < 0.9
+    assert match.missing == ["Word"]                      # similarity 0.49 < 0.9
     assert match.coverage == pytest.approx(2 / 3)
 
 
