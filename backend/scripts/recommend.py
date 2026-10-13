@@ -5,13 +5,17 @@ Usage (from the backend folder):
     python -m scripts.recommend cv_79f103cf --models main baseline -k 10
     python -m scripts.recommend cv_79f103cf --methods early tfidf
     python -m scripts.recommend cv_79f103cf --methods early late --models main
+    python -m scripts.recommend cv_79f103cf --methods late coverage --models main
     python -m scripts.recommend cv_79f103cf --city Tunis --city Ariana --min-score 0.5
     python -m scripts.recommend cv_79f103cf --no-language-filter
 
 Methods: 'early' and 'late' (early and late fusion, once per embedding model
 in --models) and 'tfidf' (lexical baseline, no embedding model). Late fusion
 lines end with the per-field similarities: s = skills, d = description,
-t = title (a dash when the field is missing on either side). With two lists or more, the
+t = title (a dash when the field is missing on either side). 'coverage' is
+late fusion with the skills field scored by skill coverage (ml/skills.py):
+its 's' value is the coverage, and a second line lists the matched skills
+count and the missing skills. With two lists or more, the
 pairwise overlaps are printed at the end: how many offers two lists share
 in their top k. For tfidf, the CV's heaviest terms are printed too.
 """
@@ -30,7 +34,7 @@ from ml.tfidf import build_tfidf_index, recommend_tfidf
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("cv_key", help="anonymous CV id, e.g. cv_79f103cf")
-    parser.add_argument("--methods", nargs="+", default=["early"], choices=["early", "late", "tfidf"])
+    parser.add_argument("--methods", nargs="+", default=["early"], choices=["early", "late", "coverage", "tfidf"])
     parser.add_argument("--models", nargs="+", default=["main"],
                         help="embedding models for early and late fusion")
     parser.add_argument("-k", type=int, default=10)
@@ -71,6 +75,13 @@ def main() -> None:
                         for f in ("skills", "description", "title")) + "]"
                 print(f"  {rank:>2}. {r.score:.3f}  {r.title}  ({r.city or '-'}, "
                       f"{r.contract_type or '-'}, {r.language}){fields}")
+                if r.skills is not None:
+                    m = r.skills
+                    n_req = len(m.matched) + len(m.missing)
+                    n_nice = len(m.matched_nice) + len(m.missing_nice)
+                    missing = ", ".join(m.missing[:6]) + (" ..." if len(m.missing) > 6 else "")
+                    print(f"        required {len(m.matched)}/{n_req}, nice {len(m.matched_nice)}/"
+                          f"{n_nice}; missing: {missing or '-'}")
 
         if "early" in args.methods:
             for alias in args.models:
@@ -85,6 +96,13 @@ def main() -> None:
                 t0 = time.perf_counter()
                 recs = recommend_late(conn, cid, model, args.k, filters)
                 show(f"late {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
+
+        if "coverage" in args.methods:
+            for alias in args.models:
+                model = resolve_model(alias)
+                t0 = time.perf_counter()
+                recs = recommend_late(conn, cid, model, args.k, filters, skills="coverage")
+                show(f"coverage {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
 
         if "tfidf" in args.methods:
             t0 = time.perf_counter()

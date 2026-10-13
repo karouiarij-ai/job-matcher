@@ -21,6 +21,18 @@ over the fields both sides have, in proportion to their weights. A field the
 extraction missed is not evidence of a bad match, so it should not pull the
 score to zero.
 
+Two variants of the skills component are compared in the experiments:
+
+    skills="cosine"     cosine between the two skill lists, each embedded as
+                        one vector (like the other fields)
+    skills="coverage"   share of the offer's skills the CV covers, matched
+                        skill by skill (ml/skills.py)
+
+The cosine variant averages a long skill list into one generic vector, so
+unrelated lists still score 0.55-0.75; coverage keeps every skill separate
+and is asymmetric (the offer's requirements against the CV). With coverage,
+every recommendation also carries its matched and missing skills.
+
 Every recommendation keeps its per-field breakdown (similarity, effective
 weight, contribution), which the interface shows to explain the score.
 
@@ -31,8 +43,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ml.recommend import Filters, Recommendation, offer_conditions, to_recommendations
+from ml.skills import CandidateSkills, SkillMatch, SkillVectors, load_skill_vectors, threshold_for
 
 DEFAULT_WEIGHTS = {"skills": 0.5, "description": 0.3, "title": 0.2}
+SKILL_MODES = ("cosine", "coverage")
 
 
 @dataclass
@@ -108,17 +122,78 @@ def rank_late(rows, weights: dict[str, float], k: int,
     return scored[:k]
 
 
+_skill_vectors: dict[str, tuple[int, SkillVectors]] = {}
+
+
+def skill_vectors(conn, model: str) -> SkillVectors:
+    """Skill embeddings of a model, cached and reloaded when new skills were embedded."""
+    count = conn.execute("SELECT count(*) FROM skill_embeddings WHERE model = %s",
+                         (model,)).fetchone()[0]
+    cached = _skill_vectors.get(model)
+    if cached is None or cached[0] != count:
+        _skill_vectors[model] = (count, load_skill_vectors(conn, model))
+    return _skill_vectors[model][1]
+
+
+def match_offer_skills(conn, candidate_id: int, model: str,
+                       offer_ids: list[int]) -> dict[int, SkillMatch]:
+    """Matched and missing skills of each offer for a candidate.
+
+    Usable with any ranking method, to explain the offers it returned.
+    A candidate without skills gets no match (an empty dict).
+    """
+    row = conn.execute("SELECT skills FROM candidates WHERE id = %s", (candidate_id,)).fetchone()
+    if not row or not row[0] or not offer_ids:
+        return {}
+    cand = CandidateSkills(row[0], skill_vectors(conn, model), threshold_for(model))
+    rows = conn.execute("SELECT id, required_skills, nice_to_have_skills FROM offers "
+                        "WHERE id = ANY(%s)", (list(offer_ids),))
+    return {oid: cand.match(req or [], nice or []) for oid, req, nice in rows}
+
+
+def with_coverage(rows, matches: dict[int, SkillMatch]):
+    """Replace the 'skills' similarity of each offer by its skill coverage.
+
+    Offers without any skill (coverage None) get no 'skills' value, so the
+    weight of that field is redistributed, as for any missing field.
+    """
+    offers = set()
+    for oid, field, similarity in rows:
+        offers.add(oid)
+        if field != "skills":
+            yield oid, field, similarity
+    for oid in offers:
+        match = matches.get(oid)
+        if match is not None and match.coverage is not None:
+            yield oid, "skills", match.coverage
+
+
 def recommend_late(conn, candidate_id: int, model: str, k: int = 10,
                    filters: Filters | None = None,
-                   weights: dict[str, float] | None = None) -> list[Recommendation]:
-    """Top-k offers for a candidate with late fusion, each with its score breakdown."""
+                   weights: dict[str, float] | None = None,
+                   skills: str = "cosine") -> list[Recommendation]:
+    """Top-k offers for a candidate with late fusion, each with its score breakdown.
+
+    skills="coverage" scores the skills field by skill coverage instead of
+    cosine similarity, and attaches the matched and missing skills.
+    """
+    if skills not in SKILL_MODES:
+        raise ValueError(f"skills must be one of {SKILL_MODES}, got {skills!r}")
     filters = filters or Filters()
     weights = check_weights(dict(weights or DEFAULT_WEIGHTS))
-    sql, params = build_late_query(filters, [f for f, w in weights.items() if w > 0])
+    fields = [f for f, w in weights.items() if w > 0]
+    sql, params = build_late_query(filters, fields)
     params.update(candidate_id=candidate_id, model=model)
-    ranked = rank_late(conn.execute(sql, params), weights, k, filters.min_score)
+    rows = list(conn.execute(sql, params))
+    matches: dict[int, SkillMatch] = {}
+    if skills == "coverage":
+        matches = match_offer_skills(conn, candidate_id, model, sorted({r[0] for r in rows}))
+        rows = list(with_coverage(rows, matches)) if matches else \
+            [r for r in rows if r[1] != "skills"]
+    ranked = rank_late(rows, weights, k, filters.min_score)
     recs = to_recommendations(conn, [(oid, score) for oid, score, _ in ranked])
     breakdowns = {oid: breakdown for oid, _, breakdown in ranked}
     for rec in recs:
         rec.breakdown = breakdowns[rec.offer_id]
+        rec.skills = matches.get(rec.offer_id)
     return recs

@@ -53,6 +53,8 @@ class Recommendation:
     score: float
     # Late fusion only: {field: FieldScore}, the per-field part of the score.
     breakdown: dict | None = None
+    # Skill-level explanation: a SkillMatch (matched and missing skills), see ml/skills.py.
+    skills: object | None = None
 
 
 def offer_languages(spoken: list[str]) -> list[str]:
