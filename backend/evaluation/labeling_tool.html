@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annotation CV – offres</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1db;
+    --accent: #2f5d8a; --accent-ink: #ffffff; --warn: #9a5b00; --warn-bg: #fff4e0;
+    --l0: #8a8984; --l1: #b07a1f; --l2: #3f7f8f; --l3: #2e7d4f; --chip: #efede8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --ink: #ecebe6; --muted: #a3a29c; --line: #34332f;
+      --accent: #7fb0e0; --accent-ink: #10202f; --warn: #f0b860; --warn-bg: #3a2c12;
+      --l0: #8f8e88; --l1: #d9a443; --l2: #6fb6c6; --l3: #6cc38f; --chip: #2a2a27;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  .grow { flex: 1; }
+  .progress { min-width: 180px; flex: 1; max-width: 360px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  button, select { font: inherit; color: inherit; background: var(--panel);
+                   border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .banner { padding: 8px 16px; background: var(--warn-bg); color: var(--warn); font-size: 14px; display: none; }
+  .banner.show { display: block; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+         gap: 12px; padding: 12px 16px; min-height: 0; }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                  padding: 14px 18px; overflow-y: auto; min-height: 0; }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 6px; line-height: 1.3; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+       margin: 16px 0 6px; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 14px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .text { white-space: pre-line; }
+  ul.plain { margin: 0; padding-left: 18px; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 12px; }
+  .warmup { display: inline-block; background: var(--warn-bg); color: var(--warn); border-radius: 4px;
+            padding: 1px 8px; font-size: 12px; font-weight: 600; margin-left: 6px; }
+  footer { background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px;
+           display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .labels { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lab { display: flex; flex-direction: column; align-items: flex-start; min-width: 132px;
+         padding: 6px 12px; border-width: 2px; }
+  .lab b { font-size: 18px; line-height: 1.1; }
+  .lab span { font-size: 12px; color: var(--muted); }
+  .lab[data-l="0"].on { border-color: var(--l0); background: color-mix(in srgb, var(--l0) 18%, var(--panel)); }
+  .lab[data-l="1"].on { border-color: var(--l1); background: color-mix(in srgb, var(--l1) 18%, var(--panel)); }
+  .lab[data-l="2"].on { border-color: var(--l2); background: color-mix(in srgb, var(--l2) 18%, var(--panel)); }
+  .lab[data-l="3"].on { border-color: var(--l3); background: color-mix(in srgb, var(--l3) 18%, var(--panel)); }
+  .side { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 220px; }
+  .side textarea { font: inherit; font-size: 14px; width: 100%; resize: vertical; min-height: 34px; height: 34px;
+                   background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  .nav { display: flex; gap: 6px; align-items: center; }
+  dialog { max-width: 820px; width: calc(100% - 32px); max-height: calc(100% - 48px); border: 1px solid var(--line);
+           border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dialog-body { padding: 8px 24px 20px; overflow-y: auto; max-height: calc(100vh - 140px); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px;
+                 border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  .dialog-body table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  .dialog-body th, .dialog-body td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .dialog-body h1 { font-size: 22px; }
+  .dialog-body h2 { font-size: 17px; margin-top: 20px; }
+  @media (max-width: 860px) {
+    body { display: block; height: auto; }
+    main { grid-template-columns: 1fr; }
+    section.panel { overflow: visible; }
+    footer { position: sticky; bottom: 0; }
+    .lab { min-width: 0; flex: 1; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Annotation CV – offres</h1>
+  <span class="small" id="who"></span>
+  <select id="cv-select" aria-label="Aller au CV"></select>
+  <div class="progress">
+    <div class="small" id="progress-text"></div>
+    <div class="bar"><div id="progress-bar"></div></div>
+  </div>
+  <span class="grow"></span>
+  <button id="btn-guide">Guide</button>
+  <button id="btn-import">Importer</button>
+  <button id="btn-export" class="primary">Exporter</button>
+  <input type="file" id="file-import" accept=".json,application/json" hidden>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <section class="panel" id="cv-panel" aria-label="Profil du candidat"></section>
+  <section class="panel" id="offer-panel" aria-label="Offre d'emploi"></section>
+</main>
+<footer>
+  <div class="labels" id="labels">
+    <button class="lab" data-l="3"><b>3</b><span>Très pertinente</span></button>
+    <button class="lab" data-l="2"><b>2</b><span>Pertinente, écart partiel</span></button>
+    <button class="lab" data-l="1"><b>1</b><span>Marginale</span></button>
+    <button class="lab" data-l="0"><b>0</b><span>Non pertinente</span></button>
+  </div>
+  <div class="side">
+    <label class="small"><input type="checkbox" id="unsure"> Incertain (U)</label>
+    <textarea id="note" placeholder="Note (N), facultative"></textarea>
+  </div>
+  <div class="nav">
+    <button id="btn-prev" title="Paire précédente (←)">←</button>
+    <span class="small" id="pos"></span>
+    <button id="btn-next" title="Paire suivante (→)">→</button>
+    <button id="btn-unlabeled" title="Prochaine paire non notée (J)">Non notée</button>
+  </div>
+</footer>
+
+<dialog id="guide">
+  <div class="dialog-head"><strong>Guide d'annotation</strong><button id="btn-close-guide">Fermer</button></div>
+  <div class="dialog-body">__GUIDE_HTML__</div>
+</dialog>
+
+<script id="kit-data" type="application/json">__KIT_JSON__</script>
+<script>
+(() => {
+  "use strict";
+  const KIT = JSON.parse(document.getElementById("kit-data").textContent);
+  const FORMAT = "jobmatcher-labels/1";
+  const KEY = `jobmatcher-labels:${KIT.kit_id}:${KIT.annotator}`;
+  const $ = (id) => document.getElementById(id);
+
+  // Flat list of pairs, in the order of the kit (CV by CV).
+  const PAIRS = [];
+  KIT.cvs.forEach((cv, ci) => cv.pairs.forEach((p) => PAIRS.push({ ...p, ci })));
+
+  // ------------------------------------------------------------ storage
+  let storageOk = true;
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) { storageOk = false; return {}; }
+  }
+  const saved = load();
+  const state = {
+    labels: saved.labels || {},
+    pos: Number.isInteger(saved.pos) ? Math.min(saved.pos, PAIRS.length - 1) : 0,
+    lastExport: saved.lastExport || null,
+    exportedAt: saved.exportedAt || {},     // pair id -> "at" of the last exported version
+  };
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      storageOk = true;
+    } catch (e) { storageOk = false; }
+    updateBanner();
+  }
+
+  // ------------------------------------------------------------ helpers
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const labeledCount = (filter) => PAIRS.filter((p) => (!filter || filter(p)) && state.labels[p.id]).length;
+  const unexported = () => Object.entries(state.labels)
+    .filter(([id, e]) => state.exportedAt[id] !== e.at).length;
+  const fmtYears = (y) => y == null ? "inconnue" :
+    (y < 1 ? `${Math.round(y * 12)} mois` : `${y.toFixed(1).replace(".", ",")} ans`);
+
+  function updateBanner() {
+    const b = $("banner");
+    const done = labeledCount() === PAIRS.length;
+    let msg = "";
+    if (!storageOk) {
+      msg = "Le navigateur n'enregistre pas les notes (navigation privée ?). Exportez souvent pour ne rien perdre.";
+    } else if (done) {
+      msg = unexported()
+        ? "Toutes les paires sont notées. Cliquez sur Exporter et envoyez le fichier."
+        : "Toutes les paires sont notées et exportées. Merci !";
+    } else if (unexported() >= 50) {
+      msg = `${unexported()} notes ne sont pas encore exportées. Pensez à cliquer sur Exporter.`;
+    }
+    b.textContent = msg;
+    b.classList.toggle("show", !!msg);
+  }
+
+  // ------------------------------------------------------------ rendering
+  let shownCv = -1;
+  let shownAt = performance.now();
+
+  function renderCv(ci) {
+    const cv = KIT.cvs[ci];
+    const p = cv.profile;
+    const nCv = KIT.cvs.length;
+    const facts = [
+      ["Expérience", fmtYears(p.years_of_experience)],
+      ["Formation", (p.education || []).map(esc).join("<br>") || "–"],
+      ["Langues", (p.languages || []).map(esc).join(", ") || "–"],
+    ];
+    $("cv-panel").innerHTML = `
+      <p class="kicker">Candidat ${ci + 1} / ${nCv}${cv.warmup ? '<span class="warmup">Échauffement</span>' : ""}</p>
+      <h2>${esc(p.title) || "<em>(titre non extrait)</em>"}</h2>
+      <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+      ${p.summary ? `<h3>Résumé (texte du CV)</h3><div class="text">${esc(p.summary)}</div>` : ""}
+      ${(p.experiences || []).length ? `<h3>Expériences</h3><ul class="plain">${p.experiences.map((e) =>
+        `<li>${esc(e.title)}${e.company ? ` <span class="small">· ${esc(e.company)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+      ${(p.skills || []).length ? `<h3>Compétences</h3><div class="chips">${p.skills.map((s) =>
+        `<span class="chip">${esc(s)}</span>`).join("")}</div>` : ""}
+      ${p.experience_text ? `<details><summary>Section expérience du CV (texte complet)</summary>
+        <div class="text small" style="margin-top:6px">${esc(p.experience_text)}</div></details>` : ""}`;
+    $("cv-panel").scrollTop = 0;
+  }
+
+  function renderOffer(o) {
+    const req = [
+      ["Contrat", o.contract_type], ["Expérience requise", o.experience],
+      ["Niveau d'études", o.education_level], ["Langues", o.languages],
+    ].filter(([, v]) => v);
+    $("offer-panel").innerHTML = `
+      <p class="kicker">Offre</p>
+      <h2>${esc(o.title)}</h2>
+      ${o.company ? `<div class="small" style="margin-bottom:8px">${esc(o.company)}</div>` : ""}
+      ${req.length ? `<dl class="facts">${req.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+      <h3>Description</h3>
+      <div class="text">${esc(o.description) || "<em>(pas de description)</em>"}</div>`;
+    $("offer-panel").scrollTop = 0;
+  }
+
+  function renderCvSelect() {
+    const sel = $("cv-select");
+    const cur = PAIRS[state.pos].ci;
+    sel.innerHTML = KIT.cvs.map((cv, ci) => {
+      const done = labeledCount((p) => p.ci === ci);
+      return `<option value="${ci}"${ci === cur ? " selected" : ""}>Candidat ${ci + 1}` +
+        `${cv.warmup ? " (échauffement)" : ""} · ${done}/${cv.pairs.length}</option>`;
+    }).join("");
+  }
+
+  function render() {
+    const pair = PAIRS[state.pos];
+    if (pair.ci !== shownCv) { renderCv(pair.ci); shownCv = pair.ci; }
+    renderOffer(KIT.offers[String(pair.offer_id)]);
+    const entry = state.labels[pair.id];
+    document.querySelectorAll(".lab").forEach((b) =>
+      b.classList.toggle("on", !!entry && entry.label === Number(b.dataset.l)));
+    $("unsure").checked = !!(entry ? entry.unsure : pending.unsure);
+    $("note").value = entry ? (entry.note || "") : pending.note;
+    const cvPairs = KIT.cvs[pair.ci].pairs;
+    const within = cvPairs.findIndex((p) => p.id === pair.id) + 1;
+    $("pos").textContent = `${within} / ${cvPairs.length}`;
+    const n = labeledCount();
+    $("progress-text").textContent = `${n} / ${PAIRS.length} paires notées`;
+    $("progress-bar").style.width = `${(100 * n / PAIRS.length).toFixed(1)}%`;
+    renderCvSelect();
+    updateBanner();
+    shownAt = performance.now();
+  }
+
+  // ------------------------------------------------------------ actions
+  let pending = { unsure: false, note: "" };   // flags typed before the label is given
+  let advanceTimer = null;
+
+  function elapsed() {
+    // Time on screen, capped so that a pause does not count as labeling time.
+    return Math.min((performance.now() - shownAt) / 1000, 300);
+  }
+
+  function go(pos) {
+    clearTimeout(advanceTimer);
+    if (pos < 0 || pos >= PAIRS.length) return;
+    flushNote();
+    state.pos = pos;
+    pending = { unsure: false, note: "" };
+    save();
+    render();
+  }
+
+  function setLabel(label) {
+    const pair = PAIRS[state.pos];
+    const prev = state.labels[pair.id];
+    state.labels[pair.id] = {
+      label,
+      unsure: $("unsure").checked,
+      note: $("note").value.trim(),
+      at: new Date().toISOString(),
+      seconds: Math.round(((prev ? prev.seconds || 0 : 0) + elapsed()) * 10) / 10,
+    };
+    save();
+    render();
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(() => go(state.pos + 1), 220);
+  }
+
+  function updateFlags() {
+    const pair = PAIRS[state.pos];
+    const entry = state.labels[pair.id];
+    const unsure = $("unsure").checked, note = $("note").value.trim();
+    if (!entry) { pending = { unsure, note }; return; }
+    if (entry.unsure === unsure && (entry.note || "") === note) return;
+    state.labels[pair.id] = { ...entry, unsure, note, at: new Date().toISOString() };
+    save();
+  }
+  const flushNote = () => updateFlags();
+
+  function nextUnlabeled() {
+    for (let k = 1; k <= PAIRS.length; k++) {
+      const i = (state.pos + k) % PAIRS.length;
+      if (!state.labels[PAIRS[i].id]) return go(i);
+    }
+  }
+
+  function exportLabels() {
+    flushNote();
+    const now = new Date();
+    const data = {
+      format: FORMAT, kit_id: KIT.kit_id, annotator: KIT.annotator,
+      exported_at: now.toISOString(), n_pairs: PAIRS.length,
+      n_labeled: labeledCount(), labels: state.labels,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    const stamp = now.toISOString().slice(0, 16).replace(/[-:T]/g, "");
+    a.href = URL.createObjectURL(blob);
+    a.download = `labels_${KIT.annotator}_${stamp}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    state.lastExport = data.exported_at;
+    state.exportedAt = Object.fromEntries(Object.entries(state.labels).map(([id, e]) => [id, e.at]));
+    save();
+  }
+
+  function importLabels(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data;
+      try { data = JSON.parse(reader.result); } catch (e) { alert("Fichier illisible."); return; }
+      if (data.format !== FORMAT || !data.labels) { alert("Ce fichier n'est pas un export de notes."); return; }
+      if (data.kit_id !== KIT.kit_id) { alert("Ce fichier vient d'un autre jeu d'annotation."); return; }
+      if (data.annotator !== KIT.annotator &&
+          !confirm(`Ce fichier appartient à « ${data.annotator} », pas à « ${KIT.annotator} ». Importer quand même ?`)) return;
+      const known = new Set(PAIRS.map((p) => p.id));
+      let added = 0, updated = 0;
+      for (const [id, e] of Object.entries(data.labels)) {
+        if (!known.has(id) || ![0, 1, 2, 3].includes(e.label) || typeof e.at !== "string") continue;
+        const cur = state.labels[id];
+        if (!cur) { state.labels[id] = e; added++; }
+        else if (e.at > cur.at) { state.labels[id] = e; updated++; }
+      }
+      save(); render();
+      alert(`${added} notes ajoutées, ${updated} mises à jour.`);
+    };
+    reader.readAsText(file);
+  }
+
+  // ------------------------------------------------------------ events
+  document.querySelectorAll(".lab").forEach((b) =>
+    b.addEventListener("click", () => setLabel(Number(b.dataset.l))));
+  $("btn-prev").onclick = () => go(state.pos - 1);
+  $("btn-next").onclick = () => go(state.pos + 1);
+  $("btn-unlabeled").onclick = nextUnlabeled;
+  $("btn-export").onclick = exportLabels;
+  $("btn-import").onclick = () => $("file-import").click();
+  $("file-import").onchange = (e) => { if (e.target.files[0]) importLabels(e.target.files[0]); e.target.value = ""; };
+  $("btn-guide").onclick = () => $("guide").showModal();
+  $("btn-close-guide").onclick = () => $("guide").close();
+  $("cv-select").onchange = (e) => {
+    const ci = Number(e.target.value);
+    const first = PAIRS.findIndex((p) => p.ci === ci && !state.labels[p.id]);
+    go(first >= 0 ? first : PAIRS.findIndex((p) => p.ci === ci));
+  };
+  $("unsure").onchange = updateFlags;
+  $("note").addEventListener("change", updateFlags);
+
+  document.addEventListener("keydown", (e) => {
+    if ($("guide").open) return;
+    if (e.target.tagName === "TEXTAREA") {
+      if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) { e.preventDefault(); updateFlags(); e.target.blur(); }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (["0", "1", "2", "3"].includes(e.key)) { e.preventDefault(); setLabel(Number(e.key)); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); go(state.pos + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(state.pos - 1); }
+    else if (e.key.toLowerCase() === "u") { $("unsure").checked = !$("unsure").checked; updateFlags(); }
+    else if (e.key.toLowerCase() === "n") { e.preventDefault(); $("note").focus(); }
+    else if (e.key.toLowerCase() === "j") { nextUnlabeled(); }
+  });
+  window.addEventListener("beforeunload", flushNote);
+
+  $("who").textContent = `Annotateur : ${KIT.annotator}`;
+  document.title = `Annotation · ${KIT.annotator}`;
+  render();
+  if (!saved.labels) $("guide").showModal();      // first opening: read the guide first
+})();
+</script>
+</body>
+</html>
