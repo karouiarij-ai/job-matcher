@@ -25,8 +25,8 @@ Two variants of the skills component are compared in the experiments:
 
     skills="cosine"     cosine between the two skill lists, each embedded as
                         one vector (like the other fields)
-    skills="coverage"   share of the offer's skills the CV covers, matched
-                        skill by skill (ml/skills.py)
+    skills="coverage"   IDF-weighted, smoothed share of the offer's skills the
+                        CV covers, matched skill by skill (ml/skills.py)
 
 The cosine variant averages a long skill list into one generic vector, so
 unrelated lists still score 0.55-0.75; coverage keeps every skill separate
@@ -43,7 +43,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ml.recommend import Filters, Recommendation, offer_conditions, to_recommendations
-from ml.skills import CandidateSkills, SkillMatch, SkillVectors, load_skill_vectors, threshold_for
+from ml.skills import (CandidateSkills, SkillMatch, SkillVectors, SkillWeights, load_skill_vectors,
+                       threshold_for)
 
 DEFAULT_WEIGHTS = {"skills": 0.5, "description": 0.3, "title": 0.2}
 SKILL_MODES = ("cosine", "coverage")
@@ -135,17 +136,43 @@ def skill_vectors(conn, model: str) -> SkillVectors:
     return _skill_vectors[model][1]
 
 
+_skill_weights: dict[str, object] = {}
+
+
+def skill_weights(conn) -> SkillWeights:
+    """IDF weights of skills across the offer catalogue, recomputed when offers change."""
+    stamp = conn.execute("SELECT count(*), max(id) FROM offers WHERE NOT is_duplicate").fetchone()
+    if _skill_weights.get("stamp") != tuple(stamp):
+        lists = ((req or []) + (nice or []) for req, nice in conn.execute(
+            "SELECT required_skills, nice_to_have_skills FROM offers WHERE NOT is_duplicate"))
+        _skill_weights.update(stamp=tuple(stamp), weights=SkillWeights(lists))
+    return _skill_weights["weights"]
+
+
+def candidate_text(profile: dict | None) -> str:
+    """CV text searched for skill mentions: title, summary and experience."""
+    profile = profile or {}
+    return "\n".join(str(profile[k]) for k in ("title", "summary", "experience_text")
+                     if profile.get(k))
+
+
 def match_offer_skills(conn, candidate_id: int, model: str,
                        offer_ids: list[int]) -> dict[int, SkillMatch]:
     """Matched and missing skills of each offer for a candidate.
 
     Usable with any ranking method, to explain the offers it returned.
-    A candidate without skills gets no match (an empty dict).
+    A candidate with neither a skill list nor any CV text gets no match
+    (an empty dict).
     """
-    row = conn.execute("SELECT skills FROM candidates WHERE id = %s", (candidate_id,)).fetchone()
-    if not row or not row[0] or not offer_ids:
+    row = conn.execute("SELECT skills, profile FROM candidates WHERE id = %s",
+                       (candidate_id,)).fetchone()
+    if not row or not offer_ids:
         return {}
-    cand = CandidateSkills(row[0], skill_vectors(conn, model), threshold_for(model))
+    cv_skills, text = row[0] or [], candidate_text(row[1])
+    if not cv_skills and not text:
+        return {}
+    cand = CandidateSkills(cv_skills, skill_vectors(conn, model), threshold_for(model),
+                           text=text, weights=skill_weights(conn))
     rows = conn.execute("SELECT id, required_skills, nice_to_have_skills FROM offers "
                         "WHERE id = ANY(%s)", (list(offer_ids),))
     return {oid: cand.match(req or [], nice or []) for oid, req, nice in rows}
@@ -154,8 +181,9 @@ def match_offer_skills(conn, candidate_id: int, model: str,
 def with_coverage(rows, matches: dict[int, SkillMatch]):
     """Replace the 'skills' similarity of each offer by its skill coverage.
 
-    Offers without any skill (coverage None) get no 'skills' value, so the
-    weight of that field is redistributed, as for any missing field.
+    Every matched offer gets a coverage, a neutral 0.5 when it lists no
+    skill (smoothing, see ml/skills.py), so the skills field is never
+    dropped for an offer whose skills could not be extracted.
     """
     offers = set()
     for oid, field, similarity in rows:
@@ -163,9 +191,8 @@ def with_coverage(rows, matches: dict[int, SkillMatch]):
         if field != "skills":
             yield oid, field, similarity
     for oid in offers:
-        match = matches.get(oid)
-        if match is not None and match.coverage is not None:
-            yield oid, "skills", match.coverage
+        if oid in matches:
+            yield oid, "skills", matches[oid].coverage
 
 
 def recommend_late(conn, candidate_id: int, model: str, k: int = 10,

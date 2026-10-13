@@ -1,30 +1,50 @@
 """Skill-level matching: which skills of an offer does the candidate have?
 
-Each skill is embedded on its own (scripts/embed_skills.py). For every skill
-an offer asks for, the closest skill of the CV is found by cosine similarity:
-above a threshold the offer skill is *matched*, otherwise it is *missing*.
+For every skill an offer asks for, the candidate is checked in this order:
 
-    coverage = (matched required + 0.5 * matched nice-to-have)
-               / (required + 0.5 * nice-to-have)
+1. list    the CV's skill list contains the same skill (same normalized key);
+2. text    the skill is mentioned word for word in the CV's title, summary
+           or experience (normalized text, whole words only);
+3. vector  the closest skill of the CV's list, by cosine similarity of the
+           skill embeddings (scripts/embed_skills.py), is above the threshold.
+
+The skill is *matched* by the first rule that applies, *missing* otherwise.
+Rule 2 exists because many CVs list only tools in their skills section
+(Excel, SAGE) while the domain itself (comptabilité, fiscalité) appears in
+the experience. An exact mention is evidence; a fuzzy match of a skill
+against whole sentences would match anything related, so rule 2 is lexical.
+Keys shorter than 3 characters ("c#", "r") are not searched in the text:
+they occur by accident in ordinary words and abbreviations.
+
+Coverage, the skills component of late fusion, is a weighted and smoothed
+share of the offer's skills that the candidate has:
+
+    coverage = (sum of weights of matched skills + 1) / (sum of all weights + 2)
+
+- Weights: each skill weighs its inverse document frequency across the offer
+  catalogue, scaled so that an average skill occurrence weighs 1. Generic
+  skills found in hundreds of offers (communication, équipe) weigh little;
+  specific ones (Sage, IFRS) weigh a lot. Nice-to-have skills count half.
+- Smoothing (Laplace's rule of succession, i.e. a prior of 0.5 worth two
+  average skills): one matched skill out of one gives 0.67, not 1.0, and an
+  offer without any skill gets a neutral 0.5. Small denominators are weak
+  evidence, and the score should say so.
 
 Why coverage rather than one cosine between two skill lists:
 - It is asymmetric, like a recruiter's question: does the candidate have
   what the job asks for? Extra skills on the CV are not penalized.
 - A long CV list (median 21 skills) is not averaged into a generic vector.
-- The matched and missing lists shown on each card are the exact reason
+- The matched and missing skills shown on each card are the exact reason
   for the score, so the explanation is faithful to the ranking.
 
-Nice-to-have skills count half: missing one should cost less than missing
-a requirement. Identical skills (same normalized key) match with similarity
-1 without using the vectors.
-
-The threshold depends on the model, because their similarity scales differ.
-It is calibrated on hand-written pairs of equivalent and of related but
-different skills (ml/skill_pairs.py, scripts/calibrate_skill_threshold.py),
+The vector threshold depends on the model, because their similarity scales
+differ. It is calibrated on hand-written pairs of equivalent and of related
+but different skills (ml/skill_pairs.py, scripts/calibrate_skill_threshold.py),
 never on the labeled test set.
 """
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -45,6 +65,8 @@ THRESHOLDS: dict[str, float] = {
 DEFAULT_THRESHOLD = 0.60
 
 NICE_TO_HAVE_WEIGHT = 0.5
+PRIOR_MATCHED, PRIOR_TOTAL = 1.0, 2.0      # smoothing: prior of 0.5 worth two average skills
+MIN_TEXT_KEY_LENGTH = 3
 
 
 def skill_key(skill) -> str:
@@ -76,6 +98,10 @@ def parse_vector(text: str) -> np.ndarray:
     return np.array(text.strip("[]").split(","), dtype=np.float32)
 
 
+def threshold_for(model: str) -> float:
+    return THRESHOLDS.get(model, DEFAULT_THRESHOLD)
+
+
 @dataclass
 class SkillVectors:
     """Embeddings of skills for one model, looked up by normalized key."""
@@ -104,56 +130,131 @@ def load_skill_vectors(conn, model: str) -> SkillVectors:
     return SkillVectors(keys, np.vstack(rows) if rows else np.zeros((0, dim), np.float32))
 
 
+class SkillWeights:
+    """IDF weight of each skill across the offer catalogue.
+
+    idf = ln((N + 1) / (df + 1)) + 1, as in scikit-learn's smoothed IDF, where
+    N is the number of offers and df the number of offers listing the skill.
+    Weights are divided by the mean IDF over all skill occurrences, so an
+    average skill of an average offer weighs 1. A skill never seen in the
+    catalogue gets the weight of the rarest skills (df = 0).
+    """
+
+    def __init__(self, offer_skill_lists):
+        n_offers, df = 0, {}
+        for skills in offer_skill_lists:
+            n_offers += 1
+            for key in {skill_key(s) for s in skills or []} - {""}:
+                df[key] = df.get(key, 0) + 1
+        self.n_offers = n_offers
+        idf = {k: math.log((n_offers + 1) / (d + 1)) + 1 for k, d in df.items()}
+        occurrences = sum(df.values())
+        self.scale = (sum(idf[k] * df[k] for k in df) / occurrences) if occurrences else 1.0
+        self.weights = {k: v / self.scale for k, v in idf.items()}
+        self.unseen = (math.log(n_offers + 1) + 1) / self.scale
+
+    def __call__(self, skill) -> float:
+        return self.weights.get(skill_key(skill), self.unseen)
+
+
+@dataclass
+class SkillHit:
+    """One skill of an offer and how the candidate covers it."""
+    skill: str                    # the offer's skill, as written in the offer
+    required: bool                # False: nice-to-have
+    weight: float                 # IDF weight, halved for nice-to-have skills
+    via: str | None = None        # 'list', 'text', 'vector', or None when missing
+    cv_skill: str | None = None   # the CV skill that matched ('list' and 'vector')
+    similarity: float = 0.0       # 1.0 for 'list' and 'text', the cosine for 'vector'
+
+    @property
+    def matched(self) -> bool:
+        return self.via is not None
+
+
 @dataclass
 class SkillMatch:
     """How the CV covers one offer's skills."""
-    matched: list[tuple[str, str, float]]   # (offer skill, closest CV skill, similarity)
-    missing: list[str]                      # offer skills without a close CV skill
-    matched_nice: list[tuple[str, str, float]]
-    missing_nice: list[str]
+    hits: list[SkillHit]
+
+    def _select(self, required: bool, matched: bool) -> list[SkillHit]:
+        return [h for h in self.hits if h.required == required and h.matched == matched]
 
     @property
-    def coverage(self) -> float | None:
-        """Weighted share of the offer's skills the CV covers; None if the offer has none."""
-        req = len(self.matched) + len(self.missing)
-        nice = len(self.matched_nice) + len(self.missing_nice)
-        total = req + NICE_TO_HAVE_WEIGHT * nice
-        if total == 0:
-            return None
-        return (len(self.matched) + NICE_TO_HAVE_WEIGHT * len(self.matched_nice)) / total
+    def matched(self) -> list[SkillHit]:
+        return self._select(True, True)
+
+    @property
+    def missing(self) -> list[SkillHit]:
+        return self._select(True, False)
+
+    @property
+    def matched_nice(self) -> list[SkillHit]:
+        return self._select(False, True)
+
+    @property
+    def missing_nice(self) -> list[SkillHit]:
+        return self._select(False, False)
+
+    @property
+    def coverage(self) -> float:
+        """Smoothed, weighted share of the offer's skills the CV covers (0.5 if none)."""
+        total = sum(h.weight for h in self.hits)
+        got = sum(h.weight for h in self.hits if h.matched)
+        return (got + PRIOR_MATCHED) / (total + PRIOR_TOTAL)
+
+
+def normalize_text(text) -> str:
+    """CV text normalized like skill keys, with punctuation turned into spaces.
+
+    '+', '#' and '.' are kept inside words so that 'c++', 'c#' and 'node.js'
+    can still be found.
+    """
+    key = skill_key(text)
+    return " ".join(re.sub(r"[^\w+#.]+", " ", key).split())
 
 
 class CandidateSkills:
-    """A candidate's skills, ready to be matched against any offer."""
+    """A candidate's skills and CV text, ready to be matched against any offer."""
 
-    def __init__(self, cv_skills, vectors: SkillVectors, threshold: float):
+    def __init__(self, cv_skills, vectors: SkillVectors, threshold: float,
+                 text: str = "", weights: SkillWeights | None = None):
         self.skills = unique_skills(cv_skills)
         self.keys = [skill_key(s) for s in self.skills]
         self.by_key = dict(zip(self.keys, self.skills))
         self.vectors = vectors
         self.threshold = threshold
-        embedded = [k for k in self.keys if k in vectors]
-        self._embedded = embedded
-        self._matrix = vectors.vectors(embedded) if embedded else None
-        self._cache: dict[str, tuple[str | None, float]] = {}
+        self.text = f" {normalize_text(text)} "
+        self.weights = weights
+        self._embedded = [k for k in self.keys if k in vectors]
+        self._matrix = vectors.vectors(self._embedded) if self._embedded else None
+        self._cache: dict[str, tuple[str | None, str | None, float]] = {}
 
-    def closest(self, offer_skill: str) -> tuple[str | None, float]:
-        """Closest CV skill to an offer skill, and their similarity.
+    def mentions(self, key: str) -> bool:
+        """True if the normalized key appears as whole words in the CV text."""
+        if len(key) < MIN_TEXT_KEY_LENGTH:
+            return False
+        needle = normalize_text(key)
+        return bool(needle) and re.search(rf"(?<![\w+#]){re.escape(needle)}(?![\w+#])",
+                                          self.text) is not None
 
-        An identical key gives similarity 1. A skill without an embedding
-        (on either side) can only match identically.
-        """
+    def find(self, offer_skill: str) -> tuple[str | None, str | None, float]:
+        """(via, cv_skill, similarity) for an offer skill; via is None if missing."""
         key = skill_key(offer_skill)
         if key in self._cache:
             return self._cache[key]
         if key in self.by_key:
-            result = (self.by_key[key], 1.0)
-        elif self._matrix is None or key not in self.vectors:
-            result = (None, 0.0)
-        else:
+            result = ("list", self.by_key[key], 1.0)
+        elif self.mentions(key):
+            result = ("text", None, 1.0)
+        elif self._matrix is not None and key in self.vectors:
             sims = self._matrix @ self.vectors.vectors([key])[0]
             best = int(np.argmax(sims))
-            result = (self.by_key[self._embedded[best]], float(sims[best]))
+            sim = float(sims[best])
+            cv_skill = self.by_key[self._embedded[best]]
+            result = ("vector" if sim >= self.threshold else None, cv_skill, sim)
+        else:
+            result = (None, None, 0.0)
         self._cache[key] = result
         return result
 
@@ -165,17 +266,12 @@ class CandidateSkills:
         req = unique_skills(required)
         req_keys = {skill_key(s) for s in req}
         nice = [s for s in unique_skills(nice_to_have) if skill_key(s) not in req_keys]
-        out = SkillMatch([], [], [], [])
-        for skills, matched, missing in ((req, out.matched, out.missing),
-                                         (nice, out.matched_nice, out.missing_nice)):
+        hits = []
+        for skills, is_required in ((req, True), (nice, False)):
             for s in skills:
-                cv_skill, sim = self.closest(s)
-                if cv_skill is not None and sim >= self.threshold:
-                    matched.append((s, cv_skill, sim))
-                else:
-                    missing.append(s)
-        return out
-
-
-def threshold_for(model: str) -> float:
-    return THRESHOLDS.get(model, DEFAULT_THRESHOLD)
+                weight = (self.weights(s) if self.weights else 1.0) * \
+                    (1.0 if is_required else NICE_TO_HAVE_WEIGHT)
+                via, cv_skill, sim = self.find(s)
+                hits.append(SkillHit(s, is_required, weight, via,
+                                     cv_skill if via else None, sim if via else 0.0))
+        return SkillMatch(hits)

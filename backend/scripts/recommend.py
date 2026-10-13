@@ -15,7 +15,7 @@ lines end with the per-field similarities: s = skills, d = description,
 t = title (a dash when the field is missing on either side). 'coverage' is
 late fusion with the skills field scored by skill coverage (ml/skills.py):
 its 's' value is the coverage, and a second line lists the matched skills
-count and the missing skills. With two lists or more, the
+count, the missing required skills and the skills found in the CV text. With two lists or more, the
 pairwise overlaps are printed at the end: how many offers two lists share
 in their top k. For tfidf, the CV's heaviest terms are printed too.
 """
@@ -79,9 +79,12 @@ def main() -> None:
                     m = r.skills
                     n_req = len(m.matched) + len(m.missing)
                     n_nice = len(m.matched_nice) + len(m.missing_nice)
-                    missing = ", ".join(m.missing[:6]) + (" ..." if len(m.missing) > 6 else "")
+                    missing = ", ".join(h.skill for h in m.missing[:6]) + \
+                        (" ..." if len(m.missing) > 6 else "")
+                    in_text = ", ".join(h.skill for h in m.matched + m.matched_nice if h.via == "text")
                     print(f"        required {len(m.matched)}/{n_req}, nice {len(m.matched_nice)}/"
-                          f"{n_nice}; missing: {missing or '-'}")
+                          f"{n_nice}; missing: {missing or '-'}"
+                          + (f"; found in CV text: {in_text}" if in_text else ""))
 
         if "early" in args.methods:
             for alias in args.models:
