@@ -20,10 +20,10 @@ count, the missing required skills and the skills found in the CV text. With two
 pairwise overlaps are printed at the end: how many offers two lists share
 in their top k. For tfidf, the CV's heaviest terms are printed too.
 
---rules adds the experience and education rules to late fusion and coverage
-(RULE_WEIGHTS instead of the three-field weights): the per-field values gain
-x = experience and e = education, and a line shows the candidate's years and
-degree level against the offer's requirements.
+--rules applies the experience and education penalties to late fusion and
+coverage (RULE_PENALTIES): a line under each offer shows the candidate's
+years and degree level against the offer's requirements, each rule's fit and
+the share of the score it removes, and the score before penalties.
 """
 import argparse
 import itertools
@@ -32,7 +32,7 @@ import time
 
 from ml.embeddings import resolve_model
 from ml.fields import candidate_field_texts
-from ml.late_fusion import DEFAULT_WEIGHTS, RULE_WEIGHTS, recommend_late
+from ml.late_fusion import RULE_PENALTIES, recommend_late
 from ml.recommend import Filters, candidate_languages, candidate_profile, recommend_early
 from ml.tfidf import build_tfidf_index, recommend_tfidf
 
@@ -49,11 +49,9 @@ def main() -> None:
     parser.add_argument("--min-score", type=float)
     parser.add_argument("--no-language-filter", action="store_true")
     parser.add_argument("--rules", action="store_true",
-                        help="add the experience and education rules to late fusion")
+                        help="apply the experience and education penalties to late fusion")
     args = parser.parse_args()
-    weights = RULE_WEIGHTS if args.rules else DEFAULT_WEIGHTS
-    letters = {"skills": "s", "description": "d", "title": "t",
-               "experience": "x", "education": "e"}
+    penalties = RULE_PENALTIES if args.rules else None
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     import psycopg
@@ -82,8 +80,8 @@ def main() -> None:
                 fields = ""
                 if r.breakdown is not None:
                     fields = "  [" + " ".join(
-                        f"{letters[f]} {r.breakdown[f].similarity:.2f}" if f in r.breakdown
-                        else f"{letters[f]} -" for f in weights) + "]"
+                        f"{f[0]} {r.breakdown[f].similarity:.2f}" if f in r.breakdown else f"{f[0]} -"
+                        for f in ("skills", "description", "title")) + "]"
                 print(f"  {rank:>2}. {r.score:.3f}  {r.title}  ({r.city or '-'}, "
                       f"{r.contract_type or '-'}, {r.language}){fields}")
                 if r.skills is not None:
@@ -97,7 +95,7 @@ def main() -> None:
                           f"{n_nice}; missing: {missing or '-'}"
                           + (f"; found in CV text: {in_text}" if in_text else ""))
                 if r.rules is not None:
-                    print(f"        {r.rules.describe()}")
+                    print(f"        {r.rules.describe(penalties)}; before {r.base_score:.3f}")
 
         if "early" in args.methods:
             for alias in args.models:
@@ -110,15 +108,15 @@ def main() -> None:
             for alias in args.models:
                 model = resolve_model(alias)
                 t0 = time.perf_counter()
-                recs = recommend_late(conn, cid, model, args.k, filters, weights)
+                recs = recommend_late(conn, cid, model, args.k, filters, penalties=penalties)
                 show(f"late{' +rules' if args.rules else ''} {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
 
         if "coverage" in args.methods:
             for alias in args.models:
                 model = resolve_model(alias)
                 t0 = time.perf_counter()
-                recs = recommend_late(conn, cid, model, args.k, filters, weights,
-                                      skills="coverage")
+                recs = recommend_late(conn, cid, model, args.k, filters, skills="coverage",
+                                      penalties=penalties)
                 show(f"coverage{' +rules' if args.rules else ''} {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
 
         if "tfidf" in args.methods:

@@ -2,9 +2,9 @@ import math
 
 import pytest
 
-from ml.rules import (EDUCATION_LEVELS, YearsRange, candidate_education_level, degree_level,
-                      education_score, experience_score, match_rules, parse_experience,
-                      parse_offer_education)
+from ml.rules import (EDUCATION_LEVELS, YearsRange, candidate_education_level, check_penalties,
+                      degree_level, education_score, experience_score, match_rules,
+                      parse_experience, parse_offer_education)
 
 
 # ---------------------------------------------------------------- experience
@@ -136,3 +136,33 @@ def test_match_rules_keeps_only_known_components():
     assert m.scores() == {"education": 0.5}
     assert m.describe() == "exp ?; edu Bac+3 vs Bac+5"
     assert match_rules(2.0, None, None, "Bac").scores() == {}
+
+
+PENALTIES = {"experience": 0.1, "education": 0.1}
+
+
+def test_factor_removes_alpha_times_the_missing_fit():
+    m = match_rules(14.2, 3, "Entre 2 et 5 ans", "Bac + 3")      # the accountant case
+    assert m.losses(PENALTIES)["education"] == pytest.approx(0.075)
+    assert m.factor(PENALTIES) == pytest.approx(1 - 0.1 * (1 - m.experience) - 0.075)
+    assert m.describe(PENALTIES) == \
+        "exp 14.2 vs 2-5 yrs (0.63, -3.7%); edu Bac vs Bac+3 (0.25, -7.5%)"
+
+
+def test_factor_is_one_for_a_perfect_fit_or_unknown_rules():
+    assert match_rules(3.0, 8, "Entre 2 et 5 ans", "Bac + 5").factor(PENALTIES) == 1.0
+    assert match_rules(None, None, "Entre 2 et 5 ans", "Bac + 5").factor(PENALTIES) == 1.0
+    assert match_rules(0.0, 0, "Plus que 10 ans", "Doctorat").factor({}) == 1.0
+
+
+def test_factor_stays_in_zero_one():
+    worst = match_rules(0.0, 0, "Plus que 10 ans", "Doctorat")
+    assert worst.factor({"experience": 0.5, "education": 0.5}) == pytest.approx(
+        1 - 0.5 * (1 - 1 / 11) - 0.5)
+
+
+@pytest.mark.parametrize("penalties", [{"salary": 0.1}, {"experience": -0.1},
+                                       {"experience": 0.6, "education": 0.6}])
+def test_invalid_penalties_are_rejected(penalties):
+    with pytest.raises(ValueError):
+        check_penalties(penalties)

@@ -12,9 +12,18 @@ ans") and 10 education levels ("Bac + 3", "Formations professionnelles").
 Candidate side: years of experience computed from the CV's date ranges
 (processing/cv_dates.py) and the degrees listed in the parsed profile.
 
+How the rules enter the score: as penalties on the similarity score, not
+as more terms of the weighted sum (ml/late_fusion.py). A requirement only
+matters for an offer whose content is relevant: meeting the degree of an
+unrelated job does not make it a better match. With penalty strengths
+alpha_r:
+
+    factor = 1 - sum_r alpha_r * (1 - rule_r)          score = S * factor
+
+A perfect fit keeps S; a full mismatch on one rule removes alpha_r of it.
+
 Unknown on either side (no requirement, no dates, no recognized degree):
-the rule returns None and late fusion drops the component, redistributing
-its weight, as it does for an empty field. Missing data is not evidence of a
+the rule returns None and costs nothing. Missing data is not evidence of a
 bad match.
 
 Experience score, for an offer range [lo, hi] and y years of experience:
@@ -204,6 +213,19 @@ def education_score(candidate: int | None, required: int | None) -> float | None
 
 # ---------------------------------------------------------------- per offer
 
+RULE_FIELDS = ("experience", "education")
+
+
+def check_penalties(penalties: dict[str, float]) -> dict[str, float]:
+    """Validate penalty strengths: known rules, each in [0, 1], summing to at
+    most 1, so the factor stays in [0, 1]."""
+    unknown = set(penalties) - set(RULE_FIELDS)
+    if unknown:
+        raise ValueError(f"unknown rules: {sorted(unknown)}")
+    if any(not 0 <= a <= 1 for a in penalties.values()) or sum(penalties.values()) > 1 + 1e-9:
+        raise ValueError("rule penalties must be in [0, 1] and sum to at most 1")
+    return penalties
+
 @dataclass
 class RuleMatch:
     """Inputs and scores of the two rules for one offer, for explanations."""
@@ -219,12 +241,28 @@ class RuleMatch:
         return {f: s for f, s in (("experience", self.experience),
                                   ("education", self.education)) if s is not None}
 
-    def describe(self) -> str:
-        """One line for the CLI: 'exp 3.7 vs 2-5 yrs; edu Bac+5 vs Bac+3'."""
+    def losses(self, penalties: dict[str, float]) -> dict[str, float]:
+        """Share of the similarity score each known rule removes: alpha * (1 - rule)."""
+        return {f: penalties.get(f, 0) * (1 - s) for f, s in self.scores().items()}
+
+    def factor(self, penalties: dict[str, float]) -> float:
+        """Multiplier applied to the similarity score, in [0, 1]."""
+        return 1 - sum(self.losses(penalties).values())
+
+    def describe(self, penalties: dict[str, float] | None = None) -> str:
+        """One line for the CLI: 'exp 3.7 vs 2-5 yrs; edu Bac+5 vs Bac+3',
+        with each rule's score and the share it removes when penalties are given."""
+        losses = self.losses(penalties) if penalties else {}
+
+        def cost(field: str, score: float) -> str:
+            return f" ({score:.2f}, -{100 * losses[field]:.1f}%)" if field in losses else ""
+
         exp = "exp ?" if self.experience is None else \
-            f"exp {self.years:.1f} vs {self.required_years.label()}"
+            f"exp {self.years:.1f} vs {self.required_years.label()}" + \
+            cost("experience", self.experience)
         edu = "edu ?" if self.education is None else \
-            f"edu {EDUCATION_LEVELS[self.level]} vs {EDUCATION_LEVELS[self.required_level]}"
+            f"edu {EDUCATION_LEVELS[self.level]} vs {EDUCATION_LEVELS[self.required_level]}" + \
+            cost("education", self.education)
         return f"{exp}; {edu}"
 
 

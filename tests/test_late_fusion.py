@@ -1,8 +1,7 @@
 import pytest
 
-from ml.late_fusion import (DEFAULT_WEIGHTS, RULE_WEIGHTS, build_late_query, check_weights, fuse,
-                            rank_late, recommend_late, with_rules)
-from ml.rules import match_rules
+from ml.late_fusion import (DEFAULT_WEIGHTS, RULE_PENALTIES, build_late_query, check_weights, fuse,
+                            rank_late, recommend_late)
 from ml.recommend import Filters, build_early_query
 
 
@@ -13,8 +12,7 @@ def test_default_weights_sum_to_one_and_favor_skills():
 
 @pytest.mark.parametrize("weights", [{"skills": 0.6, "title": 0.6},
                                      {"skills": 1.2, "title": -0.2},
-                                     {"skills": 0.5, "salary": 0.5},
-                                     {"experience": 0.5, "education": 0.5}])
+                                     {"skills": 0.5, "education": 0.5}])
 def test_invalid_weights_are_rejected(weights):
     with pytest.raises(ValueError):
         check_weights(weights)
@@ -90,29 +88,30 @@ def test_recommend_late_attaches_the_breakdown_to_each_offer():
     assert recs[1].breakdown["skills"].weight == pytest.approx(0.5 / 0.7)
 
 
-def test_rule_weights_sum_to_one_keep_skills_first_and_rules_small():
-    assert check_weights(dict(RULE_WEIGHTS)) == RULE_WEIGHTS
-    assert max(RULE_WEIGHTS, key=RULE_WEIGHTS.get) == "skills"
-    assert RULE_WEIGHTS["experience"] + RULE_WEIGHTS["education"] <= 0.25
 
-
-def test_with_rules_adds_only_the_known_rule_components():
-    rows = [(1, "skills", 0.6), (2, "title", 0.5)]
-    rules = {1: match_rules(3.0, 8, "Entre 2 et 5 ans", "Bac + 3"),
-             2: match_rules(None, 8, "Entre 2 et 5 ans", None)}
-    out = sorted(with_rules(rows, rules))
-    assert out == [(1, "education", 1.0), (1, "experience", 1.0), (1, "skills", 0.6),
-                   (2, "title", 0.5)]
+def test_rank_late_applies_factors_before_the_minimum_score():
+    rows = [(1, "skills", 0.8), (2, "skills", 0.7)]
+    weights = {"skills": 1.0}
+    ranked = rank_late(rows, weights, k=10, factors={1: 0.8})
+    assert [(oid, round(score, 3)) for oid, score, _ in ranked] == [(2, 0.7), (1, 0.64)]
+    assert ranked[1][2]["skills"].similarity == 0.8            # breakdown stays the similarity
+    assert [oid for oid, _, _ in rank_late(rows, weights, k=10, min_score=0.65,
+                                           factors={1: 0.8})] == [2]
 
 
 class RulesConn(FakeConn):
     """FakeConn that also answers the two queries of match_offer_rules."""
 
+    def __init__(self, rows, candidate):
+        super().__init__(rows)
+        self.candidate = candidate
+
     def execute(self, sql, params=None):
         if "years_of_experience" in sql:
-            return FakeResult((1.0, ["Licence en gestion"]))
+            return FakeResult(self.candidate)
         if "raw->>'experience'" in sql:
-            req = {10: ("Entre 1 et 2 ans", "Bac + 3"), 11: ("Entre 5 et 10 ans", "Bac + 5")}
+            req = {10: ("Entre 1 et 2 ans", "Bac"), 11: ("Entre 5 et 10 ans", "Bac + 5"),
+                   12: ("Entre 1 et 2 ans", "Bac + 3")}
             return iter([(oid, *req[oid]) for oid in params[0]])
         return super().execute(sql, params)
 
@@ -125,16 +124,38 @@ class FakeResult:
         return self.row
 
 
-def test_recommend_late_with_rules_lets_requirements_reorder_close_offers():
-    # Offer 11 is slightly closer by similarity, but asks for 5-10 years and a
-    # Bac + 5 from a candidate with 1 year and a Licence (Bac + 3).
+def test_penalties_lower_scores_in_proportion_and_attach_the_details():
+    # Candidate: 1 year, Licence (Bac + 3).
     rows = [(10, "skills", 0.60), (10, "description", 0.60), (10, "title", 0.60),
             (11, "skills", 0.62), (11, "description", 0.62), (11, "title", 0.62)]
-    without = recommend_late(RulesConn(rows), candidate_id=7, model="m", k=5)
-    assert [r.offer_id for r in without] == [11, 10] and without[0].rules is None
-    recs = recommend_late(RulesConn(rows), candidate_id=7, model="m", k=5, weights=RULE_WEIGHTS)
+    conn = RulesConn(rows, (1.0, ["Licence en gestion"]))
+    without = recommend_late(conn, candidate_id=7, model="m", k=5)
+    assert [r.offer_id for r in without] == [11, 10]
+    assert without[0].rules is None and without[0].base_score is None
+    recs = recommend_late(conn, candidate_id=7, model="m", k=5, penalties=RULE_PENALTIES)
     assert [r.offer_id for r in recs] == [10, 11]
-    assert recs[0].breakdown["experience"].similarity == 1.0
-    assert recs[1].breakdown["experience"].similarity == pytest.approx(2 / 6)
-    assert recs[1].breakdown["education"].similarity == pytest.approx(0.5)
-    assert recs[1].rules.describe() == "exp 1.0 vs 5-10 yrs; edu Bac+3 vs Bac+5"
+    assert recs[0].score == pytest.approx(0.60)                # fits both rules: no penalty
+    # Offer 11 asks for 5-10 years (fit 2/6) and a Bac + 5 (fit 0.5).
+    factor = 1 - 0.1 * (1 - 2 / 6) - 0.1 * (1 - 0.5)
+    assert recs[1].base_score == pytest.approx(0.62)
+    assert recs[1].score == pytest.approx(0.62 * factor)
+    assert set(recs[1].breakdown) == {"skills", "description", "title"}
+
+
+def test_a_requirement_does_not_lift_an_unrelated_offer():
+    # Candidate with a Bac only: the relevant offer (12) asks for a Bac + 3,
+    # the unrelated one (10) only for a Bac. The penalty is proportional to
+    # the score, so it cannot reverse a clear similarity gap.
+    rows = [(10, "skills", 0.50), (12, "skills", 0.60)]
+    conn = RulesConn(rows, (1.5, ["Baccalauréat économie et gestion"]))
+    recs = recommend_late(conn, candidate_id=7, model="m", k=5, weights={"skills": 1.0},
+                          penalties=RULE_PENALTIES)
+    assert [r.offer_id for r in recs] == [12, 10]
+    assert recs[0].score == pytest.approx(0.60 * (1 - 0.1 * 0.75))
+
+
+def test_rules_are_not_late_fusion_fields():
+    with pytest.raises(ValueError):
+        check_weights({"skills": 0.9, "experience": 0.1})
+    with pytest.raises(ValueError):
+        recommend_late(RulesConn([], (1.0, [])), 7, "m", penalties={"salary": 0.1})

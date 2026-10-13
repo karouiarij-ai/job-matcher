@@ -57,6 +57,8 @@ class Recommendation:
     skills: object | None = None
     # Experience and education rules: a RuleMatch, see ml/rules.py.
     rules: object | None = None
+    # Score before the requirement penalties (late fusion with rules only).
+    base_score: float | None = None
 
 
 def offer_languages(spoken: list[str]) -> list[str]:
