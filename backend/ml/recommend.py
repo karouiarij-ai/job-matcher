@@ -65,10 +65,15 @@ def missing_blocking_languages(spoken: list[str]) -> list[str]:
     """Blocking languages the candidate does not speak (ISO codes, sorted)."""
     return sorted(BLOCKING_LANGUAGES - set(spoken))
 
-def build_early_query(filters: Filters) -> tuple[str, dict]:
-    """SQL and parameters for early-fusion ranking (candidate_id, model, k bound later)."""
-    where = ["c.candidate_id = %(candidate_id)s", "c.model = %(model)s", "c.field = 'full'",
-             "NOT o.is_duplicate", "o.is_active"]
+def offer_conditions(filters: Filters) -> tuple[list[str], dict]:
+    """Hard filters on the offers table (alias `o`), shared by every ranking method.
+
+    Early fusion, late fusion and the TF-IDF baseline all call this function,
+    so they rank exactly the same set of eligible offers and differ only in
+    how they score them. The minimum score is not included: its scale
+    depends on the scoring method.
+    """
+    where = ["NOT o.is_duplicate", "o.is_active"]
     params: dict = {}
     if filters.languages:
         # Offers whose language is unknown are kept: the filter only removes
@@ -88,6 +93,20 @@ def build_early_query(filters: Filters) -> tuple[str, dict]:
     if filters.contract_types:
         where.append("o.contract_type = ANY(%(contract_types)s)")
         params["contract_types"] = filters.contract_types
+    return where, params
+
+
+def build_eligible_query(filters: Filters) -> tuple[str, dict]:
+    """SQL and parameters returning the ids of the offers that pass the hard filters."""
+    where, params = offer_conditions(filters)
+    return f"SELECT o.id FROM offers o WHERE {' AND '.join(where)} ORDER BY o.id", params
+
+
+def build_early_query(filters: Filters) -> tuple[str, dict]:
+    """SQL and parameters for early-fusion ranking (candidate_id, model, k bound later)."""
+    where, params = offer_conditions(filters)
+    where = ["c.candidate_id = %(candidate_id)s", "c.model = %(model)s", "c.field = 'full'",
+             *where]
     if filters.min_score is not None:
         where.append("-(e.embedding <#> c.embedding) >= %(min_score)s")
         params["min_score"] = filters.min_score
@@ -136,3 +155,32 @@ def candidate_languages(conn, candidate_id: int) -> list[str]:
     if row is None:
         return []
     return readable_languages(list(row[0] or []), row[1])
+
+
+SELECT_OFFER_CARDS = """
+SELECT id, title, company, city, contract_type, language, url
+FROM offers WHERE id = ANY(%s)
+"""
+
+
+def eligible_offer_ids(conn, filters: Filters) -> set[int]:
+    """Ids of the offers that pass the hard filters."""
+    sql, params = build_eligible_query(filters)
+    return {row[0] for row in conn.execute(sql, params)}
+
+
+def to_recommendations(conn, scored: list[tuple[int, float]]) -> list[Recommendation]:
+    """Turn ranked (offer_id, score) pairs into Recommendations, keeping their order.
+
+    Used by the methods that score offers in Python rather than in SQL.
+    """
+    if not scored:
+        return []
+    cards = {row[0]: row for row in conn.execute(SELECT_OFFER_CARDS, ([oid for oid, _ in scored],))}
+    return [Recommendation(*cards[oid], score=score) for oid, score in scored if oid in cards]
+
+
+def candidate_profile(conn, candidate_id: int) -> dict | None:
+    """The parsed profile of a candidate, or None if the candidate does not exist."""
+    row = conn.execute("SELECT profile FROM candidates WHERE id = %s", (candidate_id,)).fetchone()
+    return row[0] if row else None
