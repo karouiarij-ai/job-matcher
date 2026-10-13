@@ -1,21 +1,24 @@
-"""Candidate endpoints: CV upload, list, profile, profile edit, and recommendations (early fusion)."""
+"""Candidate endpoints: CV upload, list, profile, profile edit, and explained recommendations."""
 import logging
 import time
-from dataclasses import asdict
+from typing import Literal
 
 from fastapi import (APIRouter, BackgroundTasks, Depends, HTTPException, Query,
                      Response, UploadFile)
 from psycopg.rows import dict_row
 
 from app.db import get_conn, pool
+from app.explain import recommendation_out
 from app.models import get_models
 from app.schemas import (AppliedFilters, CandidateDetail, CandidateSummary,
                          ProfileUpdate, RecommendationOut, RecommendationsOut)
 from app.uploads import (INSERT_UPLOAD, MAX_BYTES, RETRY_UPLOAD, embedding_lock,
                          file_type, process_upload, store_file, upload_key)
-from ml.candidate_store import embed_candidates, save_candidate
+from ml.candidate_store import embed_candidates, embed_new_skills, save_candidate
 from ml.embeddings import MODELS, resolve_model
 from ml.fields import candidate_field_texts
+from ml.late_fusion import (DEFAULT_WEIGHTS, RULE_PENALTIES, match_offer_rules, match_offer_skills,
+                            recommend_late)
 from ml.profile_edit import apply_edit, periods_of
 from ml.recommend import Filters, readable_languages, recommend_early
 
@@ -109,6 +112,8 @@ def update_profile(candidate_id: int, edit: ProfileUpdate,
         save_candidate(conn, row["cv_key"], profile, source=row["source"])
         counts = {name: embed_candidates(conn, model, name, {candidate_id: texts})
                   for name, model in models.items()}
+        for name, model in models.items():
+            embed_new_skills(conn, model, name, profile.get("skills") or [])
     log.info("candidate %s profile edited in %.2fs, (embedded, removed) per model: %s",
              candidate_id, time.perf_counter() - t0, counts)
     conn.commit()
@@ -118,6 +123,14 @@ def update_profile(candidate_id: int, edit: ProfileUpdate,
 def get_recommendations(
     candidate_id: int,
     model: str = Query("main", description="Model alias: " + ", ".join(MODELS)),
+    fusion: Literal["early", "late"] = Query(
+        "early", description="early: one vector per document; late: weighted per-field similarities"),
+    skills: Literal["cosine", "coverage"] = Query(
+        "coverage", description="Late fusion: score the skills field by cosine or by skill coverage"),
+    rules: bool = Query(True, description="Late fusion: lower scores by the experience and "
+                                          "education requirement penalties"),
+    explain: bool = Query(True, description="Attach matched and missing skills and the "
+                                            "requirements to every offer, whatever the fusion"),
     k: int = Query(10, ge=1, le=100),
     city: list[str] = Query(default=[]),
     contract: list[str] = Query(default=[]),
@@ -125,6 +138,14 @@ def get_recommendations(
     language_filter: bool = True,
     conn=Depends(get_conn),
 ):
+    """Top-k offers for a candidate, best first.
+
+    The default is the early-fusion ranking; fusion=late gives each offer its
+    per-field breakdown. With explain (the default), every offer also carries
+    its matched and missing skills and the experience and education
+    requirements: with early fusion, or late fusion without rules, they only
+    explain the offer and do not change its score (penalty 0).
+    """
     if model not in MODELS:
         raise HTTPException(422, f"Unknown model {model!r}; expected one of {sorted(MODELS)}")
     row = _get_candidate(conn, candidate_id)
@@ -141,10 +162,39 @@ def get_recommendations(
     spoken = readable_languages(row["language_codes"], row["language"])
     filters = Filters(languages=(spoken or None) if language_filter else None,
                       cities=city, contract_types=contract, min_score=min_score)
-    recs = recommend_early(conn, candidate_id, model_name, k, filters)
+    penalties = RULE_PENALTIES if fusion == "late" and rules else None
+    if fusion == "late":
+        recs = recommend_late(conn, candidate_id, model_name, k, filters,
+                              skills=skills, penalties=penalties)
+    else:
+        recs = recommend_early(conn, candidate_id, model_name, k, filters)
+
+    if explain:
+        attach_explanations(conn, candidate_id, model_name, recs)
     return RecommendationsOut(
-        candidate_id=candidate_id, model=model_name, fusion="early", k=k,
+        candidate_id=candidate_id, model=model_name, fusion=fusion,
+        skills_mode=skills if fusion == "late" else None,
+        weights=dict(DEFAULT_WEIGHTS) if fusion == "late" else None,
+        penalties=dict(penalties) if penalties else None, k=k,
         filters=AppliedFilters(languages=filters.languages, cities=city,
                                contract_types=contract, min_score=min_score),
-        items=[RecommendationOut(**asdict(r)) for r in recs],
+        items=[recommendation_out(r, penalties) for r in recs],
     )
+
+
+def attach_explanations(conn, candidate_id: int, model_name: str, recs) -> None:
+    """Add the skills and requirements to the offers that the ranking did not explain.
+
+    Late fusion with coverage and rules already attached them; early fusion,
+    and late fusion with cosine skills or without rules, did not.
+    """
+    need_skills = [r.offer_id for r in recs if r.skills is None]
+    if need_skills:
+        matches = match_offer_skills(conn, candidate_id, model_name, need_skills)
+        for r in recs:
+            r.skills = r.skills or matches.get(r.offer_id)
+    need_rules = [r.offer_id for r in recs if r.rules is None]
+    if need_rules:
+        found = match_offer_rules(conn, candidate_id, need_rules)
+        for r in recs:
+            r.rules = r.rules or found.get(r.offer_id)

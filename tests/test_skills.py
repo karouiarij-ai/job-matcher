@@ -8,7 +8,7 @@ from ml.skill_pairs import DIFFERENT, EQUIVALENT
 from ml.skills import (CandidateSkills, SkillHit, SkillMatch, SkillVectors, SkillWeights,
                        normalize_text, parse_vector, skill_key, unique_skills)
 from scripts.calibrate_skill_threshold import best_threshold
-from scripts.embed_skills import distinct_skills
+from ml.skills import distinct_skills
 
 
 def unit(*xs):

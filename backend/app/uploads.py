@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-from ml.candidate_store import embed_candidates, save_candidate
+from ml.candidate_store import embed_candidates, embed_new_skills, save_candidate
 from ml.fields import candidate_field_texts
 from processing.cv_parse import CVParseError, parse_cv_file
 from processing.cv_text import CVTextError
@@ -91,6 +91,7 @@ def process_upload(pool, candidate_id: int, cv_key: str, path: Path, models: dic
                 save_candidate(conn, cv_key, profile, source="upload")
                 for model_name, model in models.items():
                     embed_candidates(conn, model, model_name, {candidate_id: texts})
+                    embed_new_skills(conn, model, model_name, profile.get("skills") or [])
                 conn.execute(MARK_READY, (candidate_id,))
         log.info("candidate %s ready in %.1fs", candidate_id, time.perf_counter() - t0)
     except (CVParseError, CVTextError) as exc:

@@ -119,6 +119,16 @@ class SkillVectors:
         return self.matrix[[self.index[k] for k in keys]]
 
 
+def distinct_skills(raw_skills) -> dict[str, str]:
+    """{key: first clean spelling} for every non-empty skill."""
+    out: dict[str, str] = {}
+    for s in raw_skills:
+        key = skill_key(s)
+        if key and key not in out:
+            out[key] = clean_skill(s)
+    return out
+
+
 def load_skill_vectors(conn, model: str) -> SkillVectors:
     """All skill embeddings of one model."""
     keys, rows = [], []

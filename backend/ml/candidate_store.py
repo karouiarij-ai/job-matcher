@@ -12,6 +12,7 @@ import hashlib
 from psycopg.types.json import Jsonb
 
 from ml.embeddings import embed_texts, to_pgvector
+from ml.skills import distinct_skills
 
 UPSERT_CANDIDATE = """
 INSERT INTO candidates (cv_key, source, title, language, language_codes, location,
@@ -107,3 +108,37 @@ def embed_candidates(conn, model, model_name: str,
         for cid, field in to_delete:
             cur.execute(DELETE_FIELD, (cid, model_name, field))
     return len(rows), len(to_delete)
+
+INSERT_SKILL = """
+INSERT INTO skill_embeddings (model, skill_key, skill, embedding)
+VALUES (%s, %s, %s, %s::vector)
+ON CONFLICT (model, skill_key) DO NOTHING
+"""
+
+
+def embed_new_skills(conn, model, model_name: str, skills, batch: int = 256,
+                     progress=None) -> int:
+    """Embed the skills that have no vector yet for this model; returns how many.
+
+    Skill matching (ml/skills.py) finds a close skill only when both skills
+    have a vector, so the skills of a CV uploaded or edited in the
+    application are embedded with its fields. Skills are identified by their
+    normalized key, so a skill already embedded (from an offer or another CV)
+    is not embedded again.
+    """
+    wanted = distinct_skills(skills)
+    if not wanted:
+        return 0
+    done = {row[0] for row in conn.execute(
+        "SELECT skill_key FROM skill_embeddings WHERE model = %s AND skill_key = ANY(%s)",
+        (model_name, list(wanted)))}
+    todo = [(k, text) for k, text in wanted.items() if k not in done]
+    for start in range(0, len(todo), batch):
+        part = todo[start:start + batch]
+        vectors, _ = embed_texts(model, [text for _, text in part])
+        with conn.cursor() as cur:
+            cur.executemany(INSERT_SKILL, [(model_name, k, text, to_pgvector(v))
+                                           for (k, text), v in zip(part, vectors)])
+        if progress:
+            progress(start + len(part), len(todo))
+    return len(todo)
