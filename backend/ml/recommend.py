@@ -51,6 +51,8 @@ class Recommendation:
     language: str | None
     url: str | None
     score: float
+    # Late fusion only: {field: FieldScore}, the per-field part of the score.
+    breakdown: dict | None = None
 
 
 def offer_languages(spoken: list[str]) -> list[str]:
