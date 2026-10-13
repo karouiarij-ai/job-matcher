@@ -6,8 +6,8 @@ import pytest
 
 from evaluation.kit import (LABELS_FORMAT, TEMPLATE, build_kit, markdown_to_html, merge_labels,
                             offer_for_display, profile_for_display, read_export, render_tool)
-from evaluation.pooling import (extend_cv_pool, pair_id, pool_stats, select_subset, shuffled,
-                                union_runs)
+from evaluation.pooling import (extend_cv_pool, labeling_order, pair_id, pool_stats, select_subset,
+                                shuffled, union_runs)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,6 +82,14 @@ def test_subset_is_reproducible_and_respects_exclusions():
 
 def test_subset_never_exceeds_the_available_cvs():
     assert len(select_subset({"a": "IT", "b": "HR"}, 10)) == 2
+
+
+def test_labeling_order_puts_warmups_then_shared_cvs_first():
+    subsets = {"a2": {"cvs": ["cv_d", "cv_b"], "warmup": "cv_e"}}
+    assert labeling_order(["cv_a", "cv_b", "cv_c", "cv_d", "cv_e"], subsets) == \
+        ["cv_e", "cv_d", "cv_b", "cv_a", "cv_c"]
+    assert labeling_order(["cv_a", "cv_b"], {}) == ["cv_a", "cv_b"]
+    assert labeling_order(["cv_a"], {"a2": {"cvs": ["cv_z"], "warmup": None}}) == ["cv_a"]
 
 
 def test_pool_stats_counts_pairs_rounds_and_unique_contributions():

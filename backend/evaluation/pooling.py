@@ -105,6 +105,24 @@ def select_subset(sectors: Mapping[str, str], n: int, seed: str = "second-annota
     return picked
 
 
+def labeling_order(cv_keys: Iterable[str], subsets: Mapping[str, Mapping]) -> list[str]:
+    """Order in which the main annotator labels the CVs: shared CVs first.
+
+    The warm-up CVs of the other annotators come first (both annotators label
+    them and compare, which calibrates the guide before any counted label),
+    then the CVs shared with another annotator (so agreement can be measured
+    as soon as they finish), then the rest. Each group keeps the input order.
+    """
+    keys = list(cv_keys)
+    warmups = [s.get("warmup") for s in subsets.values()]
+    shared = [k for s in subsets.values() for k in s.get("cvs", [])]
+    order = []
+    for k in warmups + shared + keys:
+        if k in keys and k not in order:
+            order.append(k)
+    return order
+
+
 def pool_size(pool: dict) -> int:
     """Number of pairs in a pool."""
     return sum(len(cv["pairs"]) for cv in pool["cvs"].values())

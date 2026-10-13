@@ -52,6 +52,7 @@
   .text { white-space: pre-line; }
   ul.plain { margin: 0; padding-left: 18px; }
   details summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 12px; }
+  .cvkey { text-transform: none; letter-spacing: 0; font-family: ui-monospace, Consolas, monospace; margin-left: 6px; }
   .warmup { display: inline-block; background: var(--warn-bg); color: var(--warn); border-radius: 4px;
             padding: 1px 8px; font-size: 12px; font-weight: 600; margin-left: 6px; }
   footer { background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px;
@@ -208,7 +209,7 @@
       ["Langues", (p.languages || []).map(esc).join(", ") || "–"],
     ];
     $("cv-panel").innerHTML = `
-      <p class="kicker">Candidat ${ci + 1} / ${nCv}${cv.warmup ? '<span class="warmup">Échauffement</span>' : ""}</p>
+      <p class="kicker">Candidat ${ci + 1} / ${nCv} <span class="cvkey">${esc(cv.cv_key)}</span>${cv.warmup ? '<span class="warmup">Échauffement</span>' : ""}</p>
       <h2>${esc(p.title) || "<em>(titre non extrait)</em>"}</h2>
       <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
       ${p.summary ? `<h3>Résumé (texte du CV)</h3><div class="text">${esc(p.summary)}</div>` : ""}
@@ -241,7 +242,7 @@
     const cur = PAIRS[state.pos].ci;
     sel.innerHTML = KIT.cvs.map((cv, ci) => {
       const done = labeledCount((p) => p.ci === ci);
-      return `<option value="${ci}"${ci === cur ? " selected" : ""}>Candidat ${ci + 1}` +
+      return `<option value="${ci}"${ci === cur ? " selected" : ""}>Candidat ${ci + 1} · ${esc(cv.cv_key)}` +
         `${cv.warmup ? " (échauffement)" : ""} · ${done}/${cv.pairs.length}</option>`;
     }).join("");
   }

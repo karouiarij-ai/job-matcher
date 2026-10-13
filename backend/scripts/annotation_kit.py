@@ -40,8 +40,8 @@ from pathlib import Path
 
 from evaluation.kit import (build_kit, merge_labels, offer_for_display, profile_for_display,
                             read_export, render_tool)
-from evaluation.pooling import (DEFAULT_DEPTH, extend_cv_pool, pair_id, pool_stats, select_subset,
-                                union_runs)
+from evaluation.pooling import (DEFAULT_DEPTH, extend_cv_pool, labeling_order, pair_id, pool_stats,
+                                select_subset, union_runs)
 
 ROOT = Path(__file__).resolve().parents[2]
 ANNOTATION_DIR = ROOT / "data" / "annotation"
@@ -203,7 +203,17 @@ def cmd_kit(args) -> None:
     pooled = sorted(pool["cvs"])
     warmup = None
     if args.all:
-        cv_keys = pooled
+        # Warm-ups and CVs shared with other annotators first (see labeling_order)
+        others = {k: v for k, v in read_json(SUBSETS_FILE, {}).items() if k != args.annotator}
+        if not others:
+            print("WARNING no other annotator's subset yet: generate their kit first "
+                  "so that shared CVs come first in this one")
+        cv_keys = labeling_order(pooled, others)
+        shared = {k for s in others.values() for k in s.get("cvs", []) + [s.get("warmup")]}
+        n_shared = sum(1 for k in cv_keys if k in shared)
+        if n_shared:
+            print(f"First {n_shared} CVs are shared with: {', '.join(others)} "
+                  f"(warm-up first: {', '.join(s['warmup'] for s in others.values() if s.get('warmup'))})")
     else:
         subsets = read_json(SUBSETS_FILE, {})
         chosen = subsets.get(args.annotator)
