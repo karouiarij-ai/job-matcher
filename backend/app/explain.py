@@ -18,6 +18,7 @@ import math
 
 from app.schemas import (EducationRuleOut, ExperienceRuleOut, FieldScoreOut, RecommendationOut,
                          RequirementsOut, SkillOut, SkillsOut)
+from ml.late_fusion import FIELDS
 from ml.recommend import Recommendation
 from ml.rules import EDUCATION_LEVELS, RuleMatch
 from ml.skills import SkillHit, SkillMatch
@@ -55,8 +56,10 @@ def recommendation_out(rec: Recommendation, penalties: dict[str, float] | None =
     """API form of one recommendation; `penalties` are those applied to its score."""
     breakdown = None
     if rec.breakdown is not None:
+        # Fixed order (skills, description, title), whatever order the rows came in.
         breakdown = [FieldScoreOut(field=f, similarity=fs.similarity, weight=fs.weight,
-                                   contribution=fs.contribution) for f, fs in rec.breakdown.items()]
+                                   contribution=fs.contribution)
+                     for f in FIELDS if (fs := rec.breakdown.get(f)) is not None]
     return RecommendationOut(
         offer_id=rec.offer_id, title=rec.title, company=rec.company, city=rec.city,
         contract_type=rec.contract_type, language=rec.language, url=rec.url,

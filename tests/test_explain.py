@@ -30,8 +30,8 @@ def test_late_recommendation_with_breakdown_skills_and_penalties():
                          SkillHit("comptabilité", True, 1.0, "text", None, 1.0),
                          SkillHit("SAP", True, 1.0),
                          SkillHit("Excel", False, 0.5, "vector", "MS Excel", 0.8)])
-    rec = make_rec(breakdown={"skills": FieldScore(0.7, 0.5), "description": FieldScore(0.6, 0.3),
-                              "title": FieldScore(0.8, 0.2)},
+    rec = make_rec(breakdown={"title": FieldScore(0.8, 0.2), "description": FieldScore(0.6, 0.3),
+                              "skills": FieldScore(0.7, 0.5)},              # any input order
                    skills=skills, rules=rules, base_score=0.69)
     out = recommendation_out(rec, PENALTIES)
 
