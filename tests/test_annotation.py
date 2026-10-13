@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from evaluation.kit import (LABELS_FORMAT, TEMPLATE, build_kit, markdown_to_html, merge_labels,
-                            offer_for_display, profile_for_display, read_export, render_tool)
+from evaluation.kit import (LABELS_FORMAT, TEMPLATE, build_kit, cv_sections_for_display,
+                            markdown_to_html, merge_labels, offer_for_display, profile_for_display,
+                            read_export, render_tool)
 from evaluation.pooling import (extend_cv_pool, labeling_order, pair_id, pool_stats, select_subset,
                                 shuffled, union_runs)
 
@@ -120,6 +121,35 @@ def test_offer_display_shows_the_job_board_text_not_computed_fields():
     assert shown == {"id": 7, "title": "Comptable", "company": "ACME", "contract_type": "CDI",
                      "experience": "Entre 2 et 5 ans", "education_level": "Bac + 3",
                      "languages": "Français Anglais", "description": "Tenue des comptes"}
+
+
+def test_cv_sections_keep_the_cv_order_and_hide_personal_parts():
+    sections = {
+        "header": "Consultant Test et Validation\nNé le 12/03/1990\nNationalité : tunisienne\n"
+                  "Célibataire\nTunis 2000",
+        "summary": "Testeur expérimenté.",
+        "contact": "Ariana",
+        "experience": "Komax Testing Tunisia\n2015 - présent\nContrôle qualité produit",
+        "education": "Ingénieur en génie électrique, 2013",
+        "interests": "Football",
+        "skills": "  ",
+    }
+    shown = cv_sections_for_display(sections)
+    assert [s["name"] for s in shown] == ["En-tête", "Profil", "Expérience", "Formation"]
+    assert shown[0]["text"] == "Consultant Test et Validation"
+    assert "Contrôle qualité produit" in shown[2]["text"]
+
+
+def test_header_without_a_title_line_is_dropped():
+    assert cv_sections_for_display({"header": "28 ans\nMariée", "experience": "x"}) == \
+        [{"name": "Expérience", "text": "x"}]
+
+
+def test_kit_carries_cv_sections_when_available():
+    kit = build_kit(make_pool(), "a2", ["cv_a", "cv_b"], PROFILES, OFFERS,
+                    cv_texts={"cv_a": [{"name": "Expérience", "text": "x"}]})
+    assert kit["cvs"][0]["sections"] == [{"name": "Expérience", "text": "x"}]
+    assert kit["cvs"][1]["sections"] is None             # fallback: the parsed profile
 
 
 # ---------------------------------------------------------------- guide

@@ -14,9 +14,16 @@ not on the systems being evaluated:
   skills extracted by the LLM are not shown: they feed the coverage method,
   and showing them would lead annotators to judge the extraction, which is
   circular.
-- CV: the parsed profile without its location (location is a hard filter
-  the candidate sets, not part of relevance), plus the verbatim summary and
-  experience sections, so a parsing error can be corrected by reading them.
+- CV: the CV's own text, section by section, after the parser's redaction
+  of name, email, phone, links and street address. Same principle as for
+  offers: the parsed profile (title, experiences, degrees, skills, years)
+  is what the systems use, so judging it would hide parsing errors from the
+  evaluation (a job or a degree the parser missed is still in the CV the
+  annotator reads). The contact, interests and header sections are left
+  out, keeping from the header only short lines without digits or personal
+  words (usually the job title). Location is not part of relevance: it is a
+  hard filter the candidate sets. When the CV file is not available, the
+  tool falls back to the parsed profile.
 - Never shown: scores, ranks, the systems that retrieved the offer, city.
 """
 from __future__ import annotations
@@ -47,6 +54,53 @@ def profile_for_display(profile: dict | None) -> dict:
     ]
     for name in ("education", "languages", "skills"):
         out[name] = list(out[name] or [])
+    return out
+
+
+SECTION_LABELS = {
+    "summary": "Profil", "experience": "Expérience", "education": "Formation",
+    "skills": "Compétences", "projects": "Projets", "certifications": "Certifications",
+    "languages": "Langues",
+}
+HIDDEN_SECTIONS = {"contact", "interests"}
+PERSONAL_WORDS = re.compile(
+    r"\b(nee?|date de naissance|naissance|born|birth|age|nationalite|nationality|celibataire|"
+    r"mariee?|married|single|etat civil|marital|permis|driving|adresse|address|sexe|gender)\b")
+
+
+def _fold(text: str) -> str:
+    import unicodedata
+    text = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def header_lines(header: str, max_lines: int = 3) -> str:
+    """The few header lines worth showing: usually the job title.
+
+    Lines with digits (age, birth date, postal code) or personal words
+    (nationality, marital status, driving licence) are dropped.
+    """
+    keep = []
+    for line in header.splitlines():
+        line = line.strip(" \t·|•-–")
+        if (line and len(line.split()) <= 10 and not re.search(r"\d", line)
+                and not PERSONAL_WORDS.search(_fold(line))):
+            keep.append(line)
+    return "\n".join(keep[:max_lines])
+
+
+def cv_sections_for_display(sections: dict[str, str]) -> list[dict]:
+    """The sections of a redacted CV the annotator reads, in the CV's own order."""
+    out = []
+    for name, text in sections.items():
+        if name in HIDDEN_SECTIONS or not text.strip():
+            continue
+        if name == "header":
+            text = header_lines(text)
+            if text:
+                out.append({"name": "En-tête", "text": text})
+            continue
+        out.append({"name": SECTION_LABELS.get(name, name.capitalize()), "text": text.strip()})
     return out
 
 
@@ -140,13 +194,16 @@ def markdown_to_html(text: str) -> str:
 
 # ---------------------------------------------------------------- kit
 def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str, dict],
-              offers: dict[int, dict], warmup: str | None = None) -> dict:
+              offers: dict[int, dict], warmup: str | None = None,
+              cv_texts: dict[str, list[dict]] | None = None) -> dict:
     """The data embedded in one annotator's tool.
 
     cv_keys: the CVs to judge, in order. warmup: an extra CV shown first,
     judged to practise the guide; its labels are kept but excluded from the
-    agreement measure.
+    agreement measure. cv_texts: the redacted CV sections to show
+    (cv_sections_for_display); a CV without them is shown by its profile.
     """
+    cv_texts = cv_texts or {}
     order = ([warmup] if warmup else []) + [c for c in cv_keys if c != warmup]
     cvs = []
     for cv_key in order:
@@ -157,6 +214,7 @@ def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str
             "cv_key": cv_key,
             "warmup": cv_key == warmup,
             "profile": profiles[cv_key],
+            "sections": cv_texts.get(cv_key),
             "pairs": [{"id": pair_id(cv_key, p["offer_id"]), "offer_id": p["offer_id"]}
                       for p in entry["pairs"]],
         })

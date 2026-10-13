@@ -36,7 +36,7 @@ Jugez sur le **sens**, pas sur les mots communs : une offre « Ouvrier en mainte
 - **Diplôme exigé nettement supérieur** à celui du candidat : une note de moins.
 - **L'offre correspond à un ancien poste**, pas au métier visé aujourd'hui : **2** au plus si le candidat a plusieurs années dans ce métier, **1** si l'expérience était courte ou ancienne.
 - **Offre vague ou multi-postes** (« plusieurs profils », description très courte) : jugez sur le poste le plus proche du candidat parmi ceux décrits ; sans information exploitable, **0** ou **1**.
-- **Profil mal extrait** : si un champ du profil semble faux (titre, compétences), fiez-vous aux sections recopiées du CV (résumé, expérience).
+- **CV affiché tel quel** : le CV est montré section par section, sans nom ni coordonnées. Lisez-le en entier (profil, expériences, formation) : l'expérience se calcule à partir des dates indiquées dans le CV.
 
 ## À ignorer
 

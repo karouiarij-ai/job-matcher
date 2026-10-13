@@ -38,8 +38,8 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from evaluation.kit import (build_kit, merge_labels, offer_for_display, profile_for_display,
-                            read_export, render_tool)
+from evaluation.kit import (build_kit, cv_sections_for_display, merge_labels, offer_for_display,
+                            profile_for_display, read_export, render_tool)
 from evaluation.pooling import (DEFAULT_DEPTH, extend_cv_pool, labeling_order, pair_id, pool_stats,
                                 select_subset, union_runs)
 
@@ -49,7 +49,8 @@ POOL_FILE = ANNOTATION_DIR / "pool.json"
 SUBSETS_FILE = ANNOTATION_DIR / "subsets.json"
 LABELS_DIR = ANNOTATION_DIR / "labels"
 GUIDE_FILE = ROOT / "docs" / "annotation_guide.md"
-SECTORS_CSV = ROOT / "data" / "cvs" / "sectors.csv"
+CVS_DIR = ROOT / "data" / "cvs"
+SECTORS_CSV = CVS_DIR / "sectors.csv"
 
 METHODS = ("early", "late", "late+rules", "coverage", "coverage+rules")
 DEFAULT_MODELS = ("main", "baseline")
@@ -196,6 +197,34 @@ def load_display_data(pool: dict, cv_keys: list[str]) -> tuple[dict, dict]:
     return profiles, offers
 
 
+def load_cv_texts(cv_keys: list[str]) -> dict[str, list[dict]]:
+    """Redacted CV sections, read again from the source files.
+
+    The parser's local index (data/cvs/parsed/index.json, never committed)
+    maps each anonymous id to its file name. The text goes through the same
+    extraction and redaction as for parsing, so names and contact details are
+    removed exactly as they were for the systems.
+    """
+    from processing.cv_sections import redact_contact, split_sections
+    from processing.cv_text import extract_cv_text
+
+    index = read_json(CVS_DIR / "parsed" / "index.json", {})
+    files = {p.name: p for p in CVS_DIR.rglob("*")
+             if p.suffix.lower() in {".pdf", ".docx"} and "excluded" not in p.parts[-2]}
+    texts, missing = {}, []
+    for cv_key in cv_keys:
+        path = files.get(index.get(cv_key, ""))
+        if path is None:
+            missing.append(cv_key)
+            continue
+        text, _contact = redact_contact(extract_cv_text(str(path)).text)
+        texts[cv_key] = cv_sections_for_display(split_sections(text))
+    if missing:
+        print(f"WARNING CV file not found for {len(missing)} CVs, shown by their parsed "
+              f"profile instead: {', '.join(missing)}")
+    return texts
+
+
 def cmd_kit(args) -> None:
     from scripts.cv_stats import load_sectors
 
@@ -234,7 +263,8 @@ def cmd_kit(args) -> None:
             print(f"Warm-up: {warmup} ({chosen['sectors'].get(warmup, '?')})")
     keys = ([warmup] if warmup else []) + cv_keys
     profiles, offers = load_display_data(pool, keys)
-    kit = build_kit(pool, args.annotator, cv_keys, profiles, offers, warmup)
+    kit = build_kit(pool, args.annotator, cv_keys, profiles, offers, warmup,
+                    cv_texts=load_cv_texts(keys))
     out = ANNOTATION_DIR / f"kit_{args.annotator}.html"
     out.write_text(render_tool(kit, GUIDE_FILE.read_text(encoding="utf-8")), encoding="utf-8")
     n = sum(len(c["pairs"]) for c in kit["cvs"])

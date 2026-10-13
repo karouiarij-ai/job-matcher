@@ -203,13 +203,21 @@
     const cv = KIT.cvs[ci];
     const p = cv.profile;
     const nCv = KIT.cvs.length;
+    const kicker = `<p class="kicker">Candidat ${ci + 1} / ${nCv} <span class="cvkey">${esc(cv.cv_key)}</span>` +
+      `${cv.warmup ? '<span class="warmup">Échauffement</span>' : ""}</p>`;
+    if (cv.sections && cv.sections.length) {
+      // The CV as written (contact details removed), section by section.
+      $("cv-panel").innerHTML = kicker + `<h2>CV</h2>` + cv.sections.map((s) =>
+        `<h3>${esc(s.name)}</h3><div class="text">${esc(s.text)}</div>`).join("");
+      $("cv-panel").scrollTop = 0;
+      return;
+    }
     const facts = [
       ["Expérience", fmtYears(p.years_of_experience)],
       ["Formation", (p.education || []).map(esc).join("<br>") || "–"],
       ["Langues", (p.languages || []).map(esc).join(", ") || "–"],
     ];
-    $("cv-panel").innerHTML = `
-      <p class="kicker">Candidat ${ci + 1} / ${nCv} <span class="cvkey">${esc(cv.cv_key)}</span>${cv.warmup ? '<span class="warmup">Échauffement</span>' : ""}</p>
+    $("cv-panel").innerHTML = kicker + `
       <h2>${esc(p.title) || "<em>(titre non extrait)</em>"}</h2>
       <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
       ${p.summary ? `<h3>Résumé (texte du CV)</h3><div class="text">${esc(p.summary)}</div>` : ""}
