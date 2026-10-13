@@ -209,13 +209,17 @@ def markdown_to_html(text: str) -> str:
 # ---------------------------------------------------------------- kit
 def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str, dict],
               offers: dict[int, dict], warmup: str | None = None,
-              cv_texts: dict[str, list[dict]] | None = None) -> dict:
+              cv_texts: dict[str, list[dict]] | None = None,
+              only_pairs: set[str] | None = None, min_seconds_positive: float = 3.0) -> dict:
     """The data embedded in one annotator's tool.
 
     cv_keys: the CVs to judge, in order. warmup: an extra CV shown first,
     judged to practise the guide; its labels are kept but excluded from the
     agreement measure. cv_texts: the redacted CV sections to show
     (cv_sections_for_display); a CV without them is shown by its profile.
+    only_pairs: keep only these pairs (a review kit); CVs left with none are
+    dropped. min_seconds_positive: the tool refuses a 2 or 3 given before
+    this many seconds on screen, the time needed to read the requirements.
     """
     cv_texts = cv_texts or {}
     order = ([warmup] if warmup else []) + [c for c in cv_keys if c != warmup]
@@ -224,13 +228,18 @@ def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str
         entry = pool["cvs"].get(cv_key)
         if entry is None:
             raise KeyError(f"{cv_key} is not in the pool")
+        pairs = [{"id": pair_id(cv_key, p["offer_id"]), "offer_id": p["offer_id"]}
+                 for p in entry["pairs"]]
+        if only_pairs is not None:
+            pairs = [p for p in pairs if p["id"] in only_pairs]
+            if not pairs:
+                continue
         cvs.append({
             "cv_key": cv_key,
             "warmup": cv_key == warmup,
             "profile": profiles[cv_key],
             "sections": cv_texts.get(cv_key),
-            "pairs": [{"id": pair_id(cv_key, p["offer_id"]), "offer_id": p["offer_id"]}
-                      for p in entry["pairs"]],
+            "pairs": pairs,
         })
     used = {p["offer_id"] for cv in cvs for p in cv["pairs"]}
     missing = used - set(offers)
@@ -240,6 +249,7 @@ def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str
         "kit_id": pool["kit_id"],
         "annotator": annotator,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "min_seconds_positive": min_seconds_positive,
         "cvs": cvs,
         "offers": {str(oid): offers[oid] for oid in sorted(used)},
     }
@@ -258,6 +268,32 @@ def render_tool(kit: dict, guide_markdown: str, template: str | None = None) -> 
 
 
 # ---------------------------------------------------------------- labels
+def select_review_pairs(labels: dict, positive_seconds: float = 4.0, one_seconds: float = 3.0,
+                        min_cv_pairs: int = 10) -> dict[str, list[str]]:
+    """Labels to judge again, blind, because they were given too fast to be reliable.
+
+    A 2 or 3 depends on details (seniority, degree, internship, languages)
+    that cannot be read in a few seconds, so fast positive labels are
+    re-judged; fast 1s too, with a shorter limit. A fast 0 is kept: an
+    unrelated title is enough to rule an offer out. Whole CVs labeled 0
+    throughout are re-judged as well, to catch relevant offers missed at
+    speed. Returns {reason: [pair ids]}; a pair is listed under one reason.
+    """
+    reasons: dict[str, list[str]] = {"fast_2_or_3": [], "fast_1": [], "all_zero_cv": []}
+    by_cv: dict[str, list[str]] = {}
+    for pid, e in labels.items():
+        by_cv.setdefault(pid.split(":")[0], []).append(pid)
+        secs = e.get("seconds") or 0
+        if e["label"] >= 2 and secs < positive_seconds:
+            reasons["fast_2_or_3"].append(pid)
+        elif e["label"] == 1 and secs < one_seconds:
+            reasons["fast_1"].append(pid)
+    for cv, pids in sorted(by_cv.items()):
+        if len(pids) >= min_cv_pairs and all(labels[p]["label"] == 0 for p in pids):
+            reasons["all_zero_cv"].extend(pids)
+    return {k: sorted(v) for k, v in reasons.items()}
+
+
 def valid_label(entry) -> bool:
     return (isinstance(entry, dict) and entry.get("label") in LABELS
             and isinstance(entry.get("at"), str))

@@ -6,7 +6,7 @@ import pytest
 
 from evaluation.kit import (LABELS_FORMAT, TEMPLATE, build_kit, cv_sections_for_display,
                             markdown_to_html, mask_name, merge_labels, offer_for_display, profile_for_display,
-                            read_export, render_tool)
+                            read_export, render_tool, select_review_pairs)
 from evaluation.pooling import (extend_cv_pool, labeling_order, pair_id, pool_stats, select_subset,
                                 shuffled, union_runs)
 
@@ -245,6 +245,30 @@ def test_merge_keeps_the_latest_judgment_and_skips_bad_entries():
     assert merged["cv_a:1"]["label"] == 3 and merged["cv_a:2"]["label"] == 1
     assert merged["cv_a:3"]["label"] == 1 and "cv_z:9" not in merged
     assert counts == {"added": 1, "updated": 1, "unchanged": 1, "unknown_pair": 2, "invalid": 1}
+
+
+def timed(label, seconds):
+    return {"label": label, "at": "2026-10-13T20:00:00Z", "seconds": seconds}
+
+
+def test_review_selects_fast_positive_labels_and_all_zero_cvs():
+    labels = {
+        "cv_a:1": timed(3, 2.0), "cv_a:2": timed(3, 9.0), "cv_a:3": timed(2, 3.9),
+        "cv_a:4": timed(1, 1.5), "cv_a:5": timed(1, 3.5), "cv_a:6": timed(0, 0.5),
+    } | {f"cv_z:{i}": timed(0, 0.8) for i in range(12)} | {f"cv_s:{i}": timed(0, 0.8) for i in range(3)}
+    reasons = select_review_pairs(labels)
+    assert reasons["fast_2_or_3"] == ["cv_a:1", "cv_a:3"]
+    assert reasons["fast_1"] == ["cv_a:4"]
+    assert len(reasons["all_zero_cv"]) == 12 and all(p.startswith("cv_z:") for p in reasons["all_zero_cv"])
+    # a fast 0 alone is kept, and a short all-zero CV is too small to flag
+
+
+def test_review_kit_keeps_only_the_selected_pairs():
+    kit = build_kit(make_pool(), "arij-review", ["cv_a", "cv_b"], PROFILES, OFFERS,
+                    only_pairs={"cv_a:11"})
+    assert [c["cv_key"] for c in kit["cvs"]] == ["cv_a"]
+    assert [p["id"] for p in kit["cvs"][0]["pairs"]] == ["cv_a:11"]
+    assert set(kit["offers"]) == {"11"} and kit["min_seconds_positive"] == 3.0
 
 
 def test_read_export_checks_the_format(tmp_path):

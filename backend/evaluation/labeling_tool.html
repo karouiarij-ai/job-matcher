@@ -180,6 +180,7 @@
 
   function updateBanner() {
     const b = $("banner");
+    if (typeof flashTimer !== "undefined") clearTimeout(flashTimer);
     const done = labeledCount() === PAIRS.length;
     let msg = "";
     if (!storageOk) {
@@ -294,8 +295,25 @@
     render();
   }
 
+  let flashTimer = null;
+  function flash(msg) {
+    const b = $("banner");
+    b.textContent = msg;
+    b.classList.add("show");
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(updateBanner, 3500);
+  }
+
   function setLabel(label) {
     const pair = PAIRS[state.pos];
+    // A 2 or 3 depends on the requirements and the description, which take a few
+    // seconds to read; a 0 can be given from an unrelated title.
+    const minSecs = KIT.min_seconds_positive || 0;
+    if (label >= 2 && elapsed() < minSecs) {
+      flash(`Une note de ${label} demande de lire les exigences et la description de l'offre ` +
+            `(au moins ${minSecs} s). Relisez puis notez à nouveau.`);
+      return;
+    }
     const prev = state.labels[pair.id];
     state.labels[pair.id] = {
       label,

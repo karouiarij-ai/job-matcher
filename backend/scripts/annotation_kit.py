@@ -6,6 +6,7 @@ Usage (from the backend folder):
     python -m scripts.annotation_kit kit --annotator arij --all
     python -m scripts.annotation_kit kit --annotator a2 --subset 8
     python -m scripts.annotation_kit import path/to/labels_arij_202610142130.json
+    python -m scripts.annotation_kit review --source arij
     python -m scripts.annotation_kit status
 
 pool    Ranks the catalogue for every test-set CV with each system and adds the
@@ -18,6 +19,9 @@ kit     Writes data/annotation/kit_<annotator>.html: the self-contained tool,
         warm-up CV, saved in subsets.json so later kits keep the same CVs.
 import  Merges a labels file exported by the tool into
         data/annotation/labels/<annotator>.json (latest judgment wins).
+review  Writes data/annotation/kit_<source>-review.html with the pairs labeled
+        too fast (2s and 3s under 4 s, 1s under 3 s, CVs labeled 0 throughout),
+        to judge again without seeing the first label.
 status  Progress, label distribution and labeling time per annotator, and the
         number of pairs labeled by both.
 
@@ -39,7 +43,8 @@ from datetime import datetime
 from pathlib import Path
 
 from evaluation.kit import (build_kit, cv_sections_for_display, mask_name, merge_labels,
-                            offer_for_display, profile_for_display, read_export, render_tool)
+                            offer_for_display, profile_for_display, read_export, render_tool,
+                            select_review_pairs)
 from evaluation.pooling import (DEFAULT_DEPTH, extend_cv_pool, labeling_order, pair_id, pool_stats,
                                 select_subset, union_runs)
 
@@ -262,19 +267,58 @@ def cmd_kit(args) -> None:
                       "sectors": {k: sectors[k] for k in picked + warm}}
             subsets[args.annotator] = chosen
             write_json(SUBSETS_FILE, subsets)
+        if chosen.get("pairs"):
+            write_kit(pool, args.annotator, chosen["cvs"], None, set(chosen["pairs"]))
+            return
         cv_keys, warmup = chosen["cvs"], chosen["warmup"]
         print("CVs: " + ", ".join(f"{k} ({chosen['sectors'].get(k, '?')})" for k in cv_keys))
         if warmup:
             print(f"Warm-up: {warmup} ({chosen['sectors'].get(warmup, '?')})")
+    write_kit(pool, args.annotator, cv_keys, warmup)
+
+
+def write_kit(pool: dict, annotator: str, cv_keys: list[str], warmup: str | None,
+              only_pairs: set[str] | None = None) -> None:
     keys = ([warmup] if warmup else []) + cv_keys
     profiles, offers = load_display_data(pool, keys)
-    kit = build_kit(pool, args.annotator, cv_keys, profiles, offers, warmup,
-                    cv_texts=load_cv_texts(keys))
-    out = ANNOTATION_DIR / f"kit_{args.annotator}.html"
+    kit = build_kit(pool, annotator, cv_keys, profiles, offers, warmup,
+                    cv_texts=load_cv_texts(keys), only_pairs=only_pairs)
+    out = ANNOTATION_DIR / f"kit_{annotator}.html"
     out.write_text(render_tool(kit, GUIDE_FILE.read_text(encoding="utf-8")), encoding="utf-8")
     n = sum(len(c["pairs"]) for c in kit["cvs"])
     print(f"{out.relative_to(ROOT)}: {len(kit['cvs'])} CVs, {n} pairs, "
-          f"{out.stat().st_size / 1e6:.1f} MB (about {n * 25 / 3600:.1f} h at 25 s per pair)")
+          f"{out.stat().st_size / 1e6:.1f} MB (about {n * 15 / 3600:.1f} h at 15 s per pair)")
+
+
+def cmd_review(args) -> None:
+    """Re-judge, blind, the labels given too fast: a separate kit and labels file.
+
+    The review is stored under its own annotator id (<source>-review), so the
+    tool starts empty and the earlier label is not shown: anchoring on it
+    would defeat the purpose. The pairs labeled in both passes then measure
+    the annotator's own consistency (test-retest), and the evaluation uses
+    the review label where there is one.
+    """
+    pool = load_pool()
+    source = read_json(LABELS_DIR / f"{args.source}.json")
+    if source is None:
+        raise SystemExit(f"No labels imported for {args.source}")
+    reasons = select_review_pairs(source["labels"], args.positive_seconds, args.one_seconds)
+    pairs = sorted({p for ps in reasons.values() for p in ps})
+    for reason, ps in reasons.items():
+        print(f"  {reason:<14} {len(ps)} pairs")
+    if not pairs:
+        print("Nothing to review.")
+        return
+    name = f"{args.source}-review"
+    cvs = [k for k in sorted(pool["cvs"]) if any(p.startswith(k + ":") for p in pairs)]
+    subsets = read_json(SUBSETS_FILE, {})
+    subsets[name] = {"cvs": cvs, "warmup": None, "pairs": pairs, "source": args.source,
+                     "rule": {"positive_seconds": args.positive_seconds,
+                              "one_seconds": args.one_seconds},
+                     "reasons": reasons}
+    write_json(SUBSETS_FILE, subsets)
+    write_kit(pool, name, cvs, None, set(pairs))
 
 
 def cmd_import(args) -> None:
@@ -310,7 +354,8 @@ def cmd_status(args) -> None:
         assigned = subsets.get(name)
         cvs = ([assigned["warmup"]] if assigned and assigned.get("warmup") else []) + \
               (assigned["cvs"] if assigned else sorted(pool["cvs"]))
-        todo = {pair_id(k, p["offer_id"]) for k in cvs for p in pool["cvs"][k]["pairs"]}
+        todo = set(assigned["pairs"]) if assigned and assigned.get("pairs") else \
+            {pair_id(k, p["offer_id"]) for k in cvs for p in pool["cvs"][k]["pairs"]}
         done = [labels[p] for p in todo if p in labels]
         dist = Counter(e["label"] for e in done)
         secs = [e["seconds"] for e in done if e.get("seconds")]
@@ -318,19 +363,27 @@ def cmd_status(args) -> None:
               f"labels 0/1/2/3 = {'/'.join(str(dist.get(i, 0)) for i in range(4))}  "
               f"unsure {sum(1 for e in done if e.get('unsure'))}"
               + (f"  median {statistics.median(secs):.0f} s per pair" if secs else ""))
-        left = [k for k in cvs if any(pair_id(k, p["offer_id"]) not in labels
-                                      for p in pool["cvs"][k]["pairs"])]
+        left = sorted({p.split(":")[0] for p in todo if p not in labels})
         if left:
             print(f"  CVs not finished ({len(left)}): {', '.join(left[:8])}{' ...' if len(left) > 8 else ''}")
-    names = list(labeled)
+    # a review pass is compared after its source: "arij -> arij-review"
+    names = sorted(labeled, key=lambda n: (n.removesuffix("-review"), n.endswith("-review")))
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             warm = {subsets.get(n, {}).get("warmup") for n in (a, b)} - {None}
             both = [p for p in labeled[a] if p in labeled[b] and p.split(":")[0] not in warm]
             same = sum(1 for p in both if labeled[a][p]["label"] == labeled[b][p]["label"])
             if both:
+                near = sum(1 for p in both
+                           if abs(labeled[a][p]["label"] - labeled[b][p]["label"]) <= 1)
                 print(f"\n{a} and {b}: {len(both)} pairs labeled by both (warm-up excluded), "
-                      f"same label on {same} ({100 * same / len(both):.0f} %)")
+                      f"same label on {same} ({100 * same / len(both):.0f} %), "
+                      f"within one point on {near} ({100 * near / len(both):.0f} %)")
+                moves = Counter((labeled[a][p]["label"], labeled[b][p]["label"]) for p in both
+                                if labeled[a][p]["label"] != labeled[b][p]["label"])
+                if moves:
+                    print(f"  changes {a} -> {b}: " + ", ".join(
+                        f"{x}->{y}: {n}" for (x, y), n in moves.most_common()))
 
 
 def main() -> None:
@@ -348,10 +401,17 @@ def main() -> None:
     p = sub.add_parser("import", help="merge an exported labels file")
     p.add_argument("file", type=Path)
     p.add_argument("--annotator", help="store under this id instead of the one in the file")
+    p = sub.add_parser("review", help="re-judge, blind, the labels given too fast")
+    p.add_argument("--source", default="arij", help="annotator whose labels are reviewed")
+    p.add_argument("--positive-seconds", type=float, default=4.0,
+                   help="re-judge 2s and 3s given faster than this")
+    p.add_argument("--one-seconds", type=float, default=3.0,
+                   help="re-judge 1s given faster than this")
     sub.add_parser("status", help="labeling progress and overlap")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    {"pool": cmd_pool, "kit": cmd_kit, "import": cmd_import, "status": cmd_status}[args.command](args)
+    {"pool": cmd_pool, "kit": cmd_kit, "import": cmd_import, "review": cmd_review,
+     "status": cmd_status}[args.command](args)
 
 
 if __name__ == "__main__":
