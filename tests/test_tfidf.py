@@ -34,6 +34,12 @@ def test_programming_language_names_are_kept_whole():
     assert tokens(index, "fin.") == ["fin"]
 
 
+def test_dates_and_numbers_are_not_terms():
+    index = make_index(ngram_range=(1, 1))
+    assert tokens(index, "Aug 2023 – Present, janvier 2019, 11 ans") == ["present", "ans"]
+    assert tokens(index, "3D, S4HANA, Office 365") == ["3d", "s4hana", "office"]
+
+
 def test_c_is_not_a_stop_word_but_elisions_are():
     assert "c" not in STOP_WORDS and "r" not in STOP_WORDS
     assert {"d", "l", "qu", "h", "f"} <= set(STOP_WORDS)

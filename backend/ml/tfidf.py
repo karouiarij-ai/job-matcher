@@ -21,6 +21,10 @@ Design choices:
   and the corpus mixes French and English.
 - French and English function words are removed (stop words). Single
   letters "c" and "r" are kept because they are programming languages.
+- Dates are not content: a token must contain a letter, so years and
+  numbers ("2023", "11") are dropped, and month names in English and
+  French are stop words. Experience sections are full of dates, which
+  would otherwise match any offer that mentions a year.
 - The token pattern keeps "c++", "c#", "node.js" and "asp.net" whole.
 - Unigrams and bigrams are used, so "service client" and "ressources
   humaines" count as terms of their own.
@@ -76,13 +80,22 @@ def strip_accents(text: str) -> str:
                    if not unicodedata.combining(ch))
 
 
-# Stop words are compared with tokens after lowercasing and accent removal.
-STOP_WORDS = sorted({strip_accents(w) for w in FRENCH_STOP_WORDS | ENGLISH_STOP_WORDS})
+# Month names and abbreviations, in English and French (experience dates).
+MONTHS = frozenset("""
+january february march april may june july august september october november december
+jan feb mar apr jun jul aug sep sept oct nov dec
+janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre
+janv fev avr juil
+""".split())
 
-# A token starts with a letter or digit and may contain "+" and "#" (c++, c#)
-# and inner dots followed by letters or digits (node.js, asp.net). A final
-# dot ("fin.") is not part of the token.
-TOKEN_PATTERN = r"(?u)\b\w[\w+#]*(?:\.\w+)*"
+# Stop words are compared with tokens after lowercasing and accent removal.
+STOP_WORDS = sorted({strip_accents(w) for w in FRENCH_STOP_WORDS | ENGLISH_STOP_WORDS | MONTHS})
+
+# A token contains at least one letter (the lookahead), so pure numbers such
+# as years are not tokens. It starts with a letter or digit and may contain
+# "+" and "#" (c++, c#) and inner dots followed by letters or digits
+# (node.js, asp.net). A final dot ("fin.") is not part of the token.
+TOKEN_PATTERN = r"(?u)\b(?=\w*[^\W\d_])\w[\w+#]*(?:\.\w+)*"
 
 DEFAULT_PARAMS = dict(strip_accents="unicode", lowercase=True, token_pattern=TOKEN_PATTERN,
                       stop_words=STOP_WORDS, ngram_range=(1, 2), min_df=2, max_df=0.5,
