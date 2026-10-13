@@ -31,13 +31,18 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-# Calibrated thresholds, per model (scripts/calibrate_skill_threshold.py).
-# Placeholders until the calibration has been run.
+# Calibrated thresholds, per model (scripts/calibrate_skill_threshold.py, on the
+# 42 equivalent and 42 different pairs of ml/skill_pairs.py):
+#   main      0.599  balanced accuracy 0.869 (equivalent kept 90%, different rejected 83%)
+#   baseline  0.571  balanced accuracy 0.714 (equivalent kept 52%, different rejected 90%)
+# The baseline misses almost every French/English translation, as expected from
+# an English model. Rounded to two decimals; models without a calibrated value
+# use the main model's threshold.
 THRESHOLDS: dict[str, float] = {
-    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": 0.75,
-    "sentence-transformers/all-MiniLM-L6-v2": 0.75,
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": 0.60,
+    "sentence-transformers/all-MiniLM-L6-v2": 0.57,
 }
-DEFAULT_THRESHOLD = 0.75
+DEFAULT_THRESHOLD = 0.60
 
 NICE_TO_HAVE_WEIGHT = 0.5
 
