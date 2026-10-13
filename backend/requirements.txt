@@ -7,4 +7,5 @@ pydantic-settings>=2.4
 requests>=2.31
 beautifulsoup4>=4.12
 lxml>=5.0
-python-multipart==0.0.32scikit-learn>=1.5
+python-multipart==0.0.32
+scikit-learn>=1.5
