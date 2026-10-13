@@ -12,8 +12,22 @@ vectors already stored for early fusion's sibling fields (ml/fields.py):
 
 These are the hand-set weights of experiment E2. They follow the order of
 importance a recruiter would give (skills first, then experience, then the
-title), and are later tuned on labeled pairs (experiment E3). Education is
-not an embedded field of the offers: it is handled as a rule component.
+title), and are later tuned on labeled pairs (experiment E3).
+
+Rule components (ml/rules.py): two more fields compare the offer's
+requirements with the profile by explicit rules rather than embeddings,
+because they are quantities: years of experience against the required range,
+and the highest degree against the required education level. Their scores
+are in [0, 1] like the similarities, so they enter the same weighted sum and
+appear in the same breakdown. RULE_WEIGHTS adds them to the hand-set
+weights:
+
+    skills 0.4, description 0.25, title 0.15, experience 0.1, education 0.1
+
+The rules adjust a match rather than define one, so they keep small weights.
+They are not hard filters: requirements are often loose in practice, and an
+offer slightly above the candidate's experience is still worth showing, with
+a lower score.
 
 Missing fields: when a field is empty on either side (an offer whose skills
 could not be extracted, a CV without a title), its weight is redistributed
@@ -43,10 +57,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ml.recommend import Filters, Recommendation, offer_conditions, to_recommendations
+from ml.rules import RuleMatch, candidate_education_level, match_rules
 from ml.skills import (CandidateSkills, SkillMatch, SkillVectors, SkillWeights, load_skill_vectors,
                        threshold_for)
 
+EMBEDDED_FIELDS = ("skills", "description", "title")
+RULE_FIELDS = ("experience", "education")
+FIELDS = EMBEDDED_FIELDS + RULE_FIELDS
 DEFAULT_WEIGHTS = {"skills": 0.5, "description": 0.3, "title": 0.2}
+RULE_WEIGHTS = {"skills": 0.4, "description": 0.25, "title": 0.15,
+                "experience": 0.1, "education": 0.1}
 SKILL_MODES = ("cosine", "coverage")
 
 
@@ -61,14 +81,17 @@ class FieldScore:
 
 
 def check_weights(weights: dict[str, float]) -> dict[str, float]:
-    """Validate weights: known fields, non-negative, summing to 1."""
-    unknown = set(weights) - set(DEFAULT_WEIGHTS)
+    """Validate weights: known fields, non-negative, summing to 1, and at
+    least one embedded field (the rules alone cannot rank offers)."""
+    unknown = set(weights) - set(FIELDS)
     if unknown:
         raise ValueError(f"unknown late-fusion fields: {sorted(unknown)}")
     if any(w < 0 for w in weights.values()):
         raise ValueError("late-fusion weights must be non-negative")
     if abs(sum(weights.values()) - 1) > 1e-6:
         raise ValueError(f"late-fusion weights must sum to 1, got {sum(weights.values()):.4f}")
+    if not any(weights.get(f, 0) > 0 for f in EMBEDDED_FIELDS):
+        raise ValueError(f"late fusion needs a positive weight on one of {EMBEDDED_FIELDS}")
     return weights
 
 
@@ -178,6 +201,35 @@ def match_offer_skills(conn, candidate_id: int, model: str,
     return {oid: cand.match(req or [], nice or []) for oid, req, nice in rows}
 
 
+def match_offer_rules(conn, candidate_id: int, offer_ids: list[int]) -> dict[int, RuleMatch]:
+    """Experience and education rules of each offer for a candidate.
+
+    Usable with any ranking method, to explain the offers it returned. The
+    candidate's level and years are read once; the offers' requirements come
+    from the "Détails de l'annonce" block stored in offers.raw.
+    """
+    row = conn.execute("SELECT years_of_experience, profile->'education' FROM candidates "
+                       "WHERE id = %s", (candidate_id,)).fetchone()
+    if not row or not offer_ids:
+        return {}
+    years, level = row[0], candidate_education_level(row[1])
+    rows = conn.execute("SELECT id, raw->>'experience', raw->>'education_level' FROM offers "
+                        "WHERE id = ANY(%s)", (list(offer_ids),))
+    return {oid: match_rules(years, level, exp, edu) for oid, exp, edu in rows}
+
+
+def with_rules(rows, rules: dict[int, RuleMatch]):
+    """Add one row per known rule component to the similarity rows."""
+    offers = set()
+    for row in rows:
+        offers.add(row[0])
+        yield row
+    for oid in offers:
+        if oid in rules:
+            for field, score in rules[oid].scores().items():
+                yield oid, field, score
+
+
 def with_coverage(rows, matches: dict[int, SkillMatch]):
     """Replace the 'skills' similarity of each offer by its skill coverage.
 
@@ -202,13 +254,15 @@ def recommend_late(conn, candidate_id: int, model: str, k: int = 10,
     """Top-k offers for a candidate with late fusion, each with its score breakdown.
 
     skills="coverage" scores the skills field by skill coverage instead of
-    cosine similarity, and attaches the matched and missing skills.
+    cosine similarity, and attaches the matched and missing skills. Weights
+    on 'experience' or 'education' (RULE_WEIGHTS) add the rule components
+    and attach their details.
     """
     if skills not in SKILL_MODES:
         raise ValueError(f"skills must be one of {SKILL_MODES}, got {skills!r}")
     filters = filters or Filters()
     weights = check_weights(dict(weights or DEFAULT_WEIGHTS))
-    fields = [f for f, w in weights.items() if w > 0]
+    fields = [f for f in EMBEDDED_FIELDS if weights.get(f, 0) > 0]
     sql, params = build_late_query(filters, fields)
     params.update(candidate_id=candidate_id, model=model)
     rows = list(conn.execute(sql, params))
@@ -217,10 +271,15 @@ def recommend_late(conn, candidate_id: int, model: str, k: int = 10,
         matches = match_offer_skills(conn, candidate_id, model, sorted({r[0] for r in rows}))
         rows = list(with_coverage(rows, matches)) if matches else \
             [r for r in rows if r[1] != "skills"]
+    rules: dict[int, RuleMatch] = {}
+    if any(weights.get(f, 0) > 0 for f in RULE_FIELDS):
+        rules = match_offer_rules(conn, candidate_id, sorted({r[0] for r in rows}))
+        rows = list(with_rules(rows, rules))
     ranked = rank_late(rows, weights, k, filters.min_score)
     recs = to_recommendations(conn, [(oid, score) for oid, score, _ in ranked])
     breakdowns = {oid: breakdown for oid, _, breakdown in ranked}
     for rec in recs:
         rec.breakdown = breakdowns[rec.offer_id]
         rec.skills = matches.get(rec.offer_id)
+        rec.rules = rules.get(rec.offer_id)
     return recs

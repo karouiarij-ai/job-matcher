@@ -55,6 +55,8 @@ class Recommendation:
     breakdown: dict | None = None
     # Skill-level explanation: a SkillMatch (matched and missing skills), see ml/skills.py.
     skills: object | None = None
+    # Experience and education rules: a RuleMatch, see ml/rules.py.
+    rules: object | None = None
 
 
 def offer_languages(spoken: list[str]) -> list[str]:

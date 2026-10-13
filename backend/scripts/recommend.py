@@ -6,6 +6,7 @@ Usage (from the backend folder):
     python -m scripts.recommend cv_79f103cf --methods early tfidf
     python -m scripts.recommend cv_79f103cf --methods early late --models main
     python -m scripts.recommend cv_79f103cf --methods late coverage --models main
+    python -m scripts.recommend cv_79f103cf --methods late coverage --rules
     python -m scripts.recommend cv_79f103cf --city Tunis --city Ariana --min-score 0.5
     python -m scripts.recommend cv_79f103cf --no-language-filter
 
@@ -18,6 +19,11 @@ its 's' value is the coverage, and a second line lists the matched skills
 count, the missing required skills and the skills found in the CV text. With two lists or more, the
 pairwise overlaps are printed at the end: how many offers two lists share
 in their top k. For tfidf, the CV's heaviest terms are printed too.
+
+--rules adds the experience and education rules to late fusion and coverage
+(RULE_WEIGHTS instead of the three-field weights): the per-field values gain
+x = experience and e = education, and a line shows the candidate's years and
+degree level against the offer's requirements.
 """
 import argparse
 import itertools
@@ -26,7 +32,7 @@ import time
 
 from ml.embeddings import resolve_model
 from ml.fields import candidate_field_texts
-from ml.late_fusion import recommend_late
+from ml.late_fusion import DEFAULT_WEIGHTS, RULE_WEIGHTS, recommend_late
 from ml.recommend import Filters, candidate_languages, candidate_profile, recommend_early
 from ml.tfidf import build_tfidf_index, recommend_tfidf
 
@@ -42,7 +48,12 @@ def main() -> None:
     parser.add_argument("--contract", action="append", default=[])
     parser.add_argument("--min-score", type=float)
     parser.add_argument("--no-language-filter", action="store_true")
+    parser.add_argument("--rules", action="store_true",
+                        help="add the experience and education rules to late fusion")
     args = parser.parse_args()
+    weights = RULE_WEIGHTS if args.rules else DEFAULT_WEIGHTS
+    letters = {"skills": "s", "description": "d", "title": "t",
+               "experience": "x", "education": "e"}
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     import psycopg
@@ -71,8 +82,8 @@ def main() -> None:
                 fields = ""
                 if r.breakdown is not None:
                     fields = "  [" + " ".join(
-                        f"{f[0]} {r.breakdown[f].similarity:.2f}" if f in r.breakdown else f"{f[0]} -"
-                        for f in ("skills", "description", "title")) + "]"
+                        f"{letters[f]} {r.breakdown[f].similarity:.2f}" if f in r.breakdown
+                        else f"{letters[f]} -" for f in weights) + "]"
                 print(f"  {rank:>2}. {r.score:.3f}  {r.title}  ({r.city or '-'}, "
                       f"{r.contract_type or '-'}, {r.language}){fields}")
                 if r.skills is not None:
@@ -85,6 +96,8 @@ def main() -> None:
                     print(f"        required {len(m.matched)}/{n_req}, nice {len(m.matched_nice)}/"
                           f"{n_nice}; missing: {missing or '-'}"
                           + (f"; found in CV text: {in_text}" if in_text else ""))
+                if r.rules is not None:
+                    print(f"        {r.rules.describe()}")
 
         if "early" in args.methods:
             for alias in args.models:
@@ -97,15 +110,16 @@ def main() -> None:
             for alias in args.models:
                 model = resolve_model(alias)
                 t0 = time.perf_counter()
-                recs = recommend_late(conn, cid, model, args.k, filters)
-                show(f"late {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
+                recs = recommend_late(conn, cid, model, args.k, filters, weights)
+                show(f"late{' +rules' if args.rules else ''} {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
 
         if "coverage" in args.methods:
             for alias in args.models:
                 model = resolve_model(alias)
                 t0 = time.perf_counter()
-                recs = recommend_late(conn, cid, model, args.k, filters, skills="coverage")
-                show(f"coverage {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
+                recs = recommend_late(conn, cid, model, args.k, filters, weights,
+                                      skills="coverage")
+                show(f"coverage{' +rules' if args.rules else ''} {alias}: {model}", recs, (time.perf_counter() - t0) * 1000)
 
         if "tfidf" in args.methods:
             t0 = time.perf_counter()
