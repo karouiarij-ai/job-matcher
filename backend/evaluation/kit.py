@@ -104,6 +104,20 @@ def cv_sections_for_display(sections: dict[str, str]) -> list[dict]:
     return out
 
 
+def mask_name(sections: list[dict], name: str | None, mask: str = "[nom]") -> list[dict]:
+    """Mask every word of the detected name in the shown sections.
+
+    Second safety layer after the redaction, which removes the name where it
+    stands as a line or a title part: here each of its words (3 letters or
+    more) is masked wherever it appears, e.g. "Mme Doe" or "J. Doe".
+    """
+    words = [w for w in re.split(r"[\s'’-]+", name or "") if len(w) >= 3]
+    if not words:
+        return sections
+    pattern = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, words)) + r")(?!\w)", re.I)
+    return [dict(s, text=pattern.sub(mask, s["text"])) for s in sections]
+
+
 def offer_for_display(offer_id: int, title: str, company: str | None, contract_type: str | None,
                       description: str | None, raw: dict | None) -> dict:
     """The parts of an offer the annotator sees: what the job board shows, nothing computed."""

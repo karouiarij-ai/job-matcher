@@ -97,3 +97,22 @@ def test_weak_heading_does_not_send_interests_back_to_skills():
 def test_weak_heading_can_still_open_a_new_section():
     sections = split_sections("Profil\nJunior\nTechnologies\nJava, Spring")
     assert sections["skills"] == "Java, Spring"
+
+def test_name_inside_a_title_line_is_removed():
+    cv = ("CV – Jane Doe – Accounting Assistant (EN, junior)\nJunior Accounting Assistant\n"
+          "Tunis, Tunisia\nExperience\nAccounting assistant 2022 - 2024\nJane Doe")
+    text, info = redact_contact(cv)
+    assert info.name == "Jane Doe"
+    assert "Jane" not in text and "Doe" not in text
+    assert text.startswith("CV – Accounting Assistant (EN, junior)\n")
+    assert "Accounting assistant 2022 - 2024" in text
+
+
+def test_name_and_title_separated_by_a_bar():
+    text, info = redact_contact("Jane Doe | Comptable\nExpérience\nComptable 2019 - 2021")
+    assert info.name == "Jane Doe" and "Jane" not in text and "Comptable" in text
+
+
+def test_place_names_in_a_title_line_are_not_a_name():
+    _, info = redact_contact("Tunis | Ariana\nExpérience\nComptable 2019 - 2021")
+    assert info.name is None

@@ -108,6 +108,29 @@ class ContactInfo:
     addresses: list[str] = field(default_factory=list)
 
 
+# Separators between the parts of a title line: "CV – Jane Doe – Comptable", "Jane Doe | Comptable"
+TITLE_PARTS = re.compile(r"\s+[–—|·-]\s+|\s*[|·]\s*")
+CV_WORDS = {"cv", "curriculum", "vitae", "resume"}
+DOUBLE_SEPARATOR = re.compile(r"\s*[–—|·-](?:\s*[–—|·-])+\s*")   # left where a name was cut out
+
+
+def name_in_title_line(line: str) -> str | None:
+    """The name inside a title line such as "CV – Jane Doe – Comptable", or None.
+
+    A part is taken for a name only when another part of the line is a CV
+    marker or contains a job word, so a line like "Tunis | Ariana" is left alone.
+    """
+    parts = [p.strip() for p in TITLE_PARTS.split(line) if p.strip()]
+    if len(parts) < 2:
+        return None
+    for i, part in enumerate(parts):
+        others = parts[:i] + parts[i + 1:]
+        if looks_like_name(part) and any(
+                fold(o) in CV_WORDS or set(fold(o).split()) & (JOB_WORDS | CV_WORDS) for o in others):
+            return part
+    return None
+
+
 def looks_like_name(line: str) -> bool:
     tokens = line.split()
     if not 2 <= len(tokens) <= 4:
@@ -161,10 +184,18 @@ def redact_contact(text: str) -> tuple[str, ContactInfo]:
         if heading_key(candidate) is None and looks_like_name(candidate):
             info.name = candidate
             break
+        if heading_key(candidate) is None and (inline := name_in_title_line(candidate)):
+            info.name = inline
+            break
     if info.name:
-        # Remove every line that is the name, wherever it is (some CVs repeat it).
+        # Remove every line that is the name, wherever it is (some CVs repeat it),
+        # and the name where it appears inside a line ("CV – Jane Doe – Comptable").
         target = fold(info.name)
-        lines = ["" if fold(collapse_spaced_letters(line)) == target else line for line in lines]
+        inline = re.compile(r"\s+".join(map(re.escape, info.name.split())), re.I)
+        lines = ["" if fold(collapse_spaced_letters(line)) == target
+                 else _tidy_separators(DOUBLE_SEPARATOR.sub(" – ", inline.sub(" ", line)))
+                 if inline.search(line) else line
+                 for line in lines]
 
     cleaned: list[str] = []
     section = None

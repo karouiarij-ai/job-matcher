@@ -38,8 +38,8 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from evaluation.kit import (build_kit, cv_sections_for_display, merge_labels, offer_for_display,
-                            profile_for_display, read_export, render_tool)
+from evaluation.kit import (build_kit, cv_sections_for_display, mask_name, merge_labels,
+                            offer_for_display, profile_for_display, read_export, render_tool)
 from evaluation.pooling import (DEFAULT_DEPTH, extend_cv_pool, labeling_order, pair_id, pool_stats,
                                 select_subset, union_runs)
 
@@ -211,17 +211,22 @@ def load_cv_texts(cv_keys: list[str]) -> dict[str, list[dict]]:
     index = read_json(CVS_DIR / "parsed" / "index.json", {})
     files = {p.name: p for p in CVS_DIR.rglob("*")
              if p.suffix.lower() in {".pdf", ".docx"} and "excluded" not in p.parts[-2]}
-    texts, missing = {}, []
+    texts, missing, no_name = {}, [], []
     for cv_key in cv_keys:
         path = files.get(index.get(cv_key, ""))
         if path is None:
             missing.append(cv_key)
             continue
-        text, _contact = redact_contact(extract_cv_text(str(path)).text)
-        texts[cv_key] = cv_sections_for_display(split_sections(text))
+        text, contact = redact_contact(extract_cv_text(str(path)).text)
+        if not contact.name:
+            no_name.append(cv_key)
+        texts[cv_key] = mask_name(cv_sections_for_display(split_sections(text)), contact.name)
     if missing:
         print(f"WARNING CV file not found for {len(missing)} CVs, shown by their parsed "
               f"profile instead: {', '.join(missing)}")
+    if no_name:
+        print(f"CHECK no name detected in {len(no_name)} CVs: open them in the tool and make "
+              f"sure no name is visible before sending a kit: {', '.join(no_name)}")
     return texts
 
 

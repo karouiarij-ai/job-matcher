@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from evaluation.kit import (LABELS_FORMAT, TEMPLATE, build_kit, cv_sections_for_display,
-                            markdown_to_html, merge_labels, offer_for_display, profile_for_display,
+                            markdown_to_html, mask_name, merge_labels, offer_for_display, profile_for_display,
                             read_export, render_tool)
 from evaluation.pooling import (extend_cv_pool, labeling_order, pair_id, pool_stats, select_subset,
                                 shuffled, union_runs)
@@ -143,6 +143,15 @@ def test_cv_sections_keep_the_cv_order_and_hide_personal_parts():
 def test_header_without_a_title_line_is_dropped():
     assert cv_sections_for_display({"header": "28 ans\nMariée", "experience": "x"}) == \
         [{"name": "Expérience", "text": "x"}]
+
+
+def test_every_word_of_the_name_is_masked():
+    sections = [{"name": "Profil", "text": "Mme Doe, comptable. Contact : J. Doe-Martin"},
+                {"name": "Expérience", "text": "Doelan SARL 2019"}]
+    out = mask_name(sections, "Jane Doe-Martin")
+    assert out[0]["text"] == "Mme [nom], comptable. Contact : J. [nom]-[nom]"
+    assert out[1]["text"] == "Doelan SARL 2019"                 # whole words only
+    assert mask_name(sections, None) == sections
 
 
 def test_kit_carries_cv_sections_when_available():
