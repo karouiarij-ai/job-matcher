@@ -22,6 +22,9 @@ import  Merges a labels file exported by the tool into
 adjudicate  Writes data/annotation/kit_<reference>-adjudicated.html with the
         pairs where two annotators differ by 2+ points, both labels shown,
         to settle together once both have finished.
+freeze  Writes data/annotation/qrels.json: the final label of every pooled
+        pair (first pass < review < adjudication), the ground truth of the
+        experiments. Fails if a pooled pair has no label.
 review  Writes data/annotation/kit_<source>-review.html with the pairs labeled
         too fast (2s and 3s under 4 s, 1s under 3 s, CVs labeled 0 throughout),
         to judge again without seeing the first label.
@@ -387,6 +390,67 @@ def report_agreement(pool: dict, subsets: dict, reference: str, other: str) -> N
         print(f"  {cv}: {len(pairs)} pairs, exact {sum(i == j for i, j in pairs) / len(pairs):.0%}, kappa {k}")
 
 
+QRELS_FILE = ANNOTATION_DIR / "qrels.json"
+
+
+def build_qrels(pool: dict, reference: str, layers: dict[str, dict]) -> dict:
+    """The frozen ground truth: one final label per pooled pair, with its provenance.
+
+    layers: {layer name: labels}, applied in order (first pass, review,
+    adjudication); the last layer that labeled a pair gives its label.
+    Every pooled pair must be labeled: a missing judgment would silently
+    count as not relevant.
+    """
+    labels: dict[str, int] = {}
+    source: dict[str, str] = {}
+    for name, layer in layers.items():
+        for pid, e in layer.items():
+            labels[pid] = e["label"]
+            source[pid] = name
+    pooled = all_pair_ids(pool)
+    missing = sorted(pooled - labels.keys())
+    if missing:
+        raise SystemExit(f"{len(missing)} pooled pairs have no label, e.g. {missing[:3]}")
+    by_cv: dict[str, dict[str, int]] = {}
+    for pid in sorted(pooled):
+        cv, oid = pid.split(":")
+        by_cv.setdefault(cv, {})[oid] = labels[pid]
+    return {
+        "format": "jobmatcher-qrels/1",
+        "kit_id": pool["kit_id"],
+        "frozen_at": datetime.now().isoformat(timespec="seconds"),
+        "reference": reference,
+        "layers": list(layers),
+        "scale": {"0": "not relevant", "1": "marginal", "2": "relevant", "3": "highly relevant"},
+        "relevant_from": 2,
+        "catalog": pool["rounds"][-1].get("catalog") if pool.get("rounds") else None,
+        "source_counts": dict(Counter(source.values())),
+        "qrels": by_cv,
+    }
+
+
+def cmd_freeze(args) -> None:
+    """Write data/annotation/qrels.json, the ground truth used by every experiment."""
+    pool = load_pool()
+    layers = {}
+    for suffix in ("", "-review", "-adjudicated"):
+        data = read_json(LABELS_DIR / f"{args.reference}{suffix}.json")
+        if data:
+            layers[f"{args.reference}{suffix}"] = data["labels"]
+    qrels = build_qrels(pool, args.reference, layers)
+    write_json(QRELS_FILE, qrels)
+    flat = [l for cv in qrels["qrels"].values() for l in cv.values()]
+    dist = Counter(flat)
+    relevant = {cv: sum(l >= 2 for l in ls.values()) for cv, ls in qrels["qrels"].items()}
+    print(f"{QRELS_FILE.relative_to(ROOT)}: {len(flat)} pairs, {len(relevant)} CVs, "
+          f"labels 0/1/2/3 = {'/'.join(str(dist.get(i, 0)) for i in range(4))}")
+    print("final label from: " + ", ".join(f"{k} {v}" for k, v in qrels["source_counts"].items()))
+    none = sorted(cv for cv, n in relevant.items() if n == 0)
+    print(f"relevant offers (2+) per CV: median {statistics.median(relevant.values()):.0f}, "
+          f"min {min(relevant.values())}, max {max(relevant.values())}"
+          + (f"; none for {', '.join(none)}" if none else ""))
+
+
 def cmd_import(args) -> None:
     pool = load_pool()
     data = read_export(args.file)
@@ -471,6 +535,8 @@ def main() -> None:
     p = sub.add_parser("import", help="merge an exported labels file")
     p.add_argument("file", type=Path)
     p.add_argument("--annotator", help="store under this id instead of the one in the file")
+    p = sub.add_parser("freeze", help="write the final labels to qrels.json")
+    p.add_argument("--reference", default="arij")
     p = sub.add_parser("adjudicate", help="settle together the large disagreements")
     p.add_argument("--reference", default="arij")
     p.add_argument("--other", default="a2")
@@ -486,7 +552,7 @@ def main() -> None:
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     {"pool": cmd_pool, "kit": cmd_kit, "import": cmd_import, "review": cmd_review,
-     "adjudicate": cmd_adjudicate,
+     "adjudicate": cmd_adjudicate, "freeze": cmd_freeze,
      "status": cmd_status}[args.command](args)
 
 

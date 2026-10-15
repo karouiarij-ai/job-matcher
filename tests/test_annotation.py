@@ -302,3 +302,17 @@ def test_shown_labels_reach_the_kit_only_when_given():
                     only_pairs={"cv_a:10"}, shown_labels={"cv_a:10": {"arij": 3, "a2": 0}})
     assert kit["shown_labels"] == {"cv_a:10": {"arij": 3, "a2": 0}}
     assert build_kit(make_pool(), "a2", ["cv_a"], PROFILES, OFFERS)["shown_labels"] == {}
+
+
+def test_qrels_take_the_last_layer_and_require_every_pair():
+    from scripts.annotation_kit import build_qrels
+    pool = make_pool() | {"rounds": [{"catalog": {"max_offer_id": 99}}]}
+    first = {p: timed(0, 5) for p in ["cv_a:10", "cv_a:11", "cv_a:12", "cv_b:11", "cv_b:13"]}
+    q = build_qrels(pool, "arij", {"arij": first, "arij-review": {"cv_a:10": timed(3, 9)},
+                                   "arij-adjudicated": {"cv_b:13": timed(2, 9)}})
+    assert q["qrels"] == {"cv_a": {"10": 3, "11": 0, "12": 0}, "cv_b": {"11": 0, "13": 2}}
+    assert q["source_counts"] == {"arij": 3, "arij-review": 1, "arij-adjudicated": 1}
+    assert q["catalog"] == {"max_offer_id": 99}
+    del first["cv_b:13"]
+    with pytest.raises(SystemExit):
+        build_qrels(pool, "arij", {"arij": first})
