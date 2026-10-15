@@ -210,7 +210,8 @@ def markdown_to_html(text: str) -> str:
 def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str, dict],
               offers: dict[int, dict], warmup: str | None = None,
               cv_texts: dict[str, list[dict]] | None = None,
-              only_pairs: set[str] | None = None, min_seconds_positive: float = 3.0) -> dict:
+              only_pairs: set[str] | None = None, min_seconds_positive: float = 3.0,
+              shown_labels: dict[str, dict[str, int]] | None = None) -> dict:
     """The data embedded in one annotator's tool.
 
     cv_keys: the CVs to judge, in order. warmup: an extra CV shown first,
@@ -220,6 +221,8 @@ def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str
     only_pairs: keep only these pairs (a review kit); CVs left with none are
     dropped. min_seconds_positive: the tool refuses a 2 or 3 given before
     this many seconds on screen, the time needed to read the requirements.
+    shown_labels: {pair id: {annotator: label}} displayed with each pair, for
+    an adjudication kit only (never in a labeling kit: it must stay blind).
     """
     cv_texts = cv_texts or {}
     order = ([warmup] if warmup else []) + [c for c in cv_keys if c != warmup]
@@ -250,6 +253,7 @@ def build_kit(pool: dict, annotator: str, cv_keys: list[str], profiles: dict[str
         "annotator": annotator,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "min_seconds_positive": min_seconds_positive,
+        "shown_labels": shown_labels or {},
         "cvs": cvs,
         "offers": {str(oid): offers[oid] for oid in sorted(used)},
     }
@@ -292,6 +296,24 @@ def select_review_pairs(labels: dict, positive_seconds: float = 4.0, one_seconds
         if len(pids) >= min_cv_pairs and all(labels[p]["label"] == 0 for p in pids):
             reasons["all_zero_cv"].extend(pids)
     return {k: sorted(v) for k, v in reasons.items()}
+
+
+def final_labels(*layers: dict) -> dict[str, int]:
+    """The label of each pair, later layers overriding earlier ones.
+
+    Order for the reference annotator: first pass, then blind review, then
+    adjudication, e.g. final_labels(arij, arij_review, arij_adjudicated).
+    """
+    out: dict[str, int] = {}
+    for layer in layers:
+        for pid, e in (layer or {}).items():
+            out[pid] = e["label"]
+    return out
+
+
+def disagreements(a: dict[str, int], b: dict[str, int], min_diff: int = 2) -> list[str]:
+    """Pairs labeled by both annotators whose labels differ by at least min_diff points."""
+    return sorted(p for p in a.keys() & b.keys() if abs(a[p] - b[p]) >= min_diff)
 
 
 def valid_label(entry) -> bool:

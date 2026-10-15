@@ -19,6 +19,9 @@ kit     Writes data/annotation/kit_<annotator>.html: the self-contained tool,
         warm-up CV, saved in subsets.json so later kits keep the same CVs.
 import  Merges a labels file exported by the tool into
         data/annotation/labels/<annotator>.json (latest judgment wins).
+adjudicate  Writes data/annotation/kit_<reference>-adjudicated.html with the
+        pairs where two annotators differ by 2+ points, both labels shown,
+        to settle together once both have finished.
 review  Writes data/annotation/kit_<source>-review.html with the pairs labeled
         too fast (2s and 3s under 4 s, 1s under 3 s, CVs labeled 0 throughout),
         to judge again without seeing the first label.
@@ -42,9 +45,9 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from evaluation.kit import (build_kit, cv_sections_for_display, mask_name, merge_labels,
-                            offer_for_display, profile_for_display, read_export, render_tool,
-                            select_review_pairs)
+from evaluation.kit import (build_kit, cv_sections_for_display, disagreements, final_labels,
+                            mask_name, merge_labels, offer_for_display, profile_for_display,
+                            read_export, render_tool, select_review_pairs)
 from evaluation.pooling import (DEFAULT_DEPTH, extend_cv_pool, labeling_order, pair_id, pool_stats,
                                 select_subset, union_runs)
 
@@ -268,7 +271,8 @@ def cmd_kit(args) -> None:
             subsets[args.annotator] = chosen
             write_json(SUBSETS_FILE, subsets)
         if chosen.get("pairs"):
-            write_kit(pool, args.annotator, chosen["cvs"], None, set(chosen["pairs"]))
+            write_kit(pool, args.annotator, chosen["cvs"], None, set(chosen["pairs"]),
+                      chosen.get("shown"))
             return
         cv_keys, warmup = chosen["cvs"], chosen["warmup"]
         print("CVs: " + ", ".join(f"{k} ({chosen['sectors'].get(k, '?')})" for k in cv_keys))
@@ -278,11 +282,13 @@ def cmd_kit(args) -> None:
 
 
 def write_kit(pool: dict, annotator: str, cv_keys: list[str], warmup: str | None,
-              only_pairs: set[str] | None = None) -> None:
+              only_pairs: set[str] | None = None,
+              shown_labels: dict[str, dict[str, int]] | None = None) -> None:
     keys = ([warmup] if warmup else []) + cv_keys
     profiles, offers = load_display_data(pool, keys)
     kit = build_kit(pool, annotator, cv_keys, profiles, offers, warmup,
-                    cv_texts=load_cv_texts(keys), only_pairs=only_pairs)
+                    cv_texts=load_cv_texts(keys), only_pairs=only_pairs,
+                    shown_labels=shown_labels)
     out = ANNOTATION_DIR / f"kit_{annotator}.html"
     out.write_text(render_tool(kit, GUIDE_FILE.read_text(encoding="utf-8")), encoding="utf-8")
     n = sum(len(c["pairs"]) for c in kit["cvs"])
@@ -319,6 +325,66 @@ def cmd_review(args) -> None:
                      "reasons": reasons}
     write_json(SUBSETS_FILE, subsets)
     write_kit(pool, name, cvs, None, set(pairs))
+
+
+def layered_labels(name: str) -> dict[str, int]:
+    """An annotator's final labels: first pass, then -review, then -adjudicated."""
+    layers = [(read_json(LABELS_DIR / f"{name}{suffix}.json") or {}).get("labels", {})
+              for suffix in ("", "-review", "-adjudicated")]
+    return final_labels(*layers)
+
+
+def cmd_adjudicate(args) -> None:
+    """Pairs where two annotators differ by min_diff points or more, to settle together.
+
+    Unlike labeling and review, adjudication is not blind: both annotators
+    have finished, they look at each pair with both earlier labels shown,
+    discuss, and the reference annotator enters the agreed label (stored
+    under <reference>-adjudicated, which then overrides the earlier ones).
+    The agreement measure is computed on the raw labels, before adjudication.
+    """
+    pool = load_pool()
+    ref, other = layered_labels(args.reference), layered_labels(args.other)
+    pairs = disagreements(ref, other, args.min_diff)
+    if not pairs:
+        print("No disagreement of that size.")
+        return
+    name = f"{args.reference}-adjudicated"
+    shown = {p: {args.reference: ref[p], args.other: other[p]} for p in pairs}
+    cvs = [k for k in sorted(pool["cvs"]) if any(p.startswith(k + ":") for p in pairs)]
+    print(f"{len(pairs)} pairs differ by {args.min_diff}+ points, in {len(cvs)} CVs")
+    subsets = read_json(SUBSETS_FILE, {})
+    subsets[name] = {"cvs": cvs, "warmup": None, "pairs": pairs, "shown": shown,
+                     "source": [args.reference, args.other], "min_diff": args.min_diff}
+    write_json(SUBSETS_FILE, subsets)
+    write_kit(pool, name, cvs, None, set(pairs), shown)
+
+
+def report_agreement(pool: dict, subsets: dict, reference: str, other: str) -> None:
+    """Weighted kappa: reference after review, before adjudication, vs the other's raw labels."""
+    from evaluation.agreement import kappa_ci, weighted_kappa
+
+    ref = final_labels(*[(read_json(LABELS_DIR / f"{reference}{s}.json") or {}).get("labels", {})
+                         for s in ("", "-review")])
+    oth = layered_labels(other)
+    warm = (subsets.get(other) or {}).get("warmup")
+    shared = sorted(p for p in ref.keys() & oth.keys() if p.split(":")[0] != warm)
+    if not shared:
+        return
+    by_cv: dict[str, list[tuple[int, int]]] = {}
+    for p in shared:
+        by_cv.setdefault(p.split(":")[0], []).append((ref[p], oth[p]))
+    a = [ref[p] for p in shared]
+    b = [oth[p] for p in shared]
+    lo, hi = kappa_ci(by_cv)
+    exact = sum(x == y for x, y in zip(a, b)) / len(a)
+    print(f"\nAgreement {reference} (after review) vs {other}, warm-up excluded: {len(shared)} pairs, "
+          f"{len(by_cv)} CVs, exact {exact:.0%}, quadratic kappa {weighted_kappa(a, b):.2f} "
+          f"[95% CI {lo:.2f}-{hi:.2f}], linear kappa {weighted_kappa(a, b, weights='linear'):.2f}")
+    for cv, pairs in sorted(by_cv.items()):
+        x, y = zip(*pairs)
+        k = f"{weighted_kappa(list(x), list(y)):.2f}" if len(set(x) | set(y)) > 1 else "-"
+        print(f"  {cv}: {len(pairs)} pairs, exact {sum(i == j for i, j in pairs) / len(pairs):.0%}, kappa {k}")
 
 
 def cmd_import(args) -> None:
@@ -384,6 +450,10 @@ def cmd_status(args) -> None:
                 if moves:
                     print(f"  changes {a} -> {b}: " + ", ".join(
                         f"{x}->{y}: {n}" for (x, y), n in moves.most_common()))
+    for name, sub in subsets.items():
+        if sub.get("warmup") and (LABELS_DIR / f"{name}.json").exists() \
+                and (LABELS_DIR / f"{args.reference}.json").exists():
+            report_agreement(pool, subsets, args.reference, name)
 
 
 def main() -> None:
@@ -401,16 +471,22 @@ def main() -> None:
     p = sub.add_parser("import", help="merge an exported labels file")
     p.add_argument("file", type=Path)
     p.add_argument("--annotator", help="store under this id instead of the one in the file")
+    p = sub.add_parser("adjudicate", help="settle together the large disagreements")
+    p.add_argument("--reference", default="arij")
+    p.add_argument("--other", default="a2")
+    p.add_argument("--min-diff", type=int, default=2)
     p = sub.add_parser("review", help="re-judge, blind, the labels given too fast")
     p.add_argument("--source", default="arij", help="annotator whose labels are reviewed")
     p.add_argument("--positive-seconds", type=float, default=4.0,
                    help="re-judge 2s and 3s given faster than this")
     p.add_argument("--one-seconds", type=float, default=3.0,
                    help="re-judge 1s given faster than this")
-    sub.add_parser("status", help="labeling progress and overlap")
+    p = sub.add_parser("status", help="labeling progress and overlap")
+    p.add_argument("--reference", default="arij", help="annotator whose labels are the reference")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     {"pool": cmd_pool, "kit": cmd_kit, "import": cmd_import, "review": cmd_review,
+     "adjudicate": cmd_adjudicate,
      "status": cmd_status}[args.command](args)
 
 

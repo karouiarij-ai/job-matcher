@@ -6,7 +6,8 @@ import pytest
 
 from evaluation.kit import (LABELS_FORMAT, TEMPLATE, build_kit, cv_sections_for_display,
                             markdown_to_html, mask_name, merge_labels, offer_for_display, profile_for_display,
-                            read_export, render_tool, select_review_pairs)
+                            read_export, render_tool, select_review_pairs, final_labels,
+                            disagreements)
 from evaluation.pooling import (extend_cv_pool, labeling_order, pair_id, pool_stats, select_subset,
                                 shuffled, union_runs)
 
@@ -279,3 +280,25 @@ def test_read_export_checks_the_format(tmp_path):
     bad.write_text(json.dumps({"labels": {}}))
     with pytest.raises(ValueError):
         read_export(bad)
+
+
+def test_final_labels_layer_review_and_adjudication():
+    first = {"x:1": timed(3, 2), "x:2": timed(0, 1), "x:3": timed(2, 9)}
+    review = {"x:1": timed(2, 9)}
+    adjudicated = {"x:1": timed(1, 20), "x:3": timed(3, 20)}
+    assert final_labels(first, review, adjudicated) == {"x:1": 1, "x:2": 0, "x:3": 3}
+    assert final_labels(first, None) == {"x:1": 3, "x:2": 0, "x:3": 2}
+
+
+def test_disagreements_keep_only_large_gaps_on_shared_pairs():
+    a = {"x:1": 3, "x:2": 1, "x:3": 0, "x:4": 2}
+    b = {"x:1": 0, "x:2": 2, "x:3": 2}
+    assert disagreements(a, b) == ["x:1", "x:3"]
+    assert disagreements(a, b, min_diff=1) == ["x:1", "x:2", "x:3"]
+
+
+def test_shown_labels_reach_the_kit_only_when_given():
+    kit = build_kit(make_pool(), "arij-adjudicated", ["cv_a"], PROFILES, OFFERS,
+                    only_pairs={"cv_a:10"}, shown_labels={"cv_a:10": {"arij": 3, "a2": 0}})
+    assert kit["shown_labels"] == {"cv_a:10": {"arij": 3, "a2": 0}}
+    assert build_kit(make_pool(), "a2", ["cv_a"], PROFILES, OFFERS)["shown_labels"] == {}

@@ -52,6 +52,8 @@
   .text { white-space: pre-line; }
   ul.plain { margin: 0; padding-left: 18px; }
   details summary { cursor: pointer; color: var(--accent); font-size: 14px; margin-top: 12px; }
+  .adjudicate { background: var(--warn-bg); color: var(--warn); border-radius: 6px;
+                padding: 6px 10px; margin: 0 0 10px; font-size: 14px; }
   .cvkey { text-transform: none; letter-spacing: 0; font-family: ui-monospace, Consolas, monospace; margin-left: 6px; }
   .warmup { display: inline-block; background: var(--warn-bg); color: var(--warn); border-radius: 4px;
             padding: 1px 8px; font-size: 12px; font-weight: 600; margin-left: 6px; }
@@ -260,6 +262,13 @@
     const pair = PAIRS[state.pos];
     if (pair.ci !== shownCv) { renderCv(pair.ci); shownCv = pair.ci; }
     renderOffer(KIT.offers[String(pair.offer_id)]);
+    const shown = (KIT.shown_labels || {})[pair.id];
+    if (shown) {
+      $("offer-panel").insertAdjacentHTML("afterbegin",
+        `<p class="adjudicate">Notes précédentes : ${Object.entries(shown).map(([who, l]) =>
+          `<b>${esc(who)}</b> ${l}`).join(" · ")}. Relisez le CV et l'offre, ` +
+        `discutez, puis donnez la note retenue.</p>`);
+    }
     const entry = state.labels[pair.id];
     document.querySelectorAll(".lab").forEach((b) =>
       b.classList.toggle("on", !!entry && entry.label === Number(b.dataset.l)));
