@@ -5,6 +5,7 @@ parser's CandidateProfile is an internal format (it carries parse_meta,
 debugging information), while these schemas are what the front end relies on.
 Each side can then change without breaking the other.
 """
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -155,3 +156,65 @@ class ProfileUpdate(BaseModel):
     education: list[Item] = Field(max_length=10)
     languages: list[Item] = Field(max_length=10)
     experience_periods: list[Period] = Field(max_length=30)
+
+# ---------- Reactions ----------
+
+Action = Literal["like", "dismiss", "save", "unsave", "open"]
+# Actions that take a card off the deck: it is not recommended again.
+SWIPE_ACTIONS = ("like", "dismiss", "save")
+
+
+class FeedbackIn(BaseModel):
+    """One reaction to a recommended offer, as sent by the interface."""
+    model_config = ConfigDict(extra="forbid")
+    offer_id: int
+    action: Action
+    position: int | None = Field(None, ge=1, description="Rank of the card when it was shown")
+    score: float | None = Field(None, ge=-1, le=1, description="Match score when it was shown")
+
+
+class FeedbackOut(BaseModel):
+    id: int
+    candidate_id: int
+    offer_id: int
+    action: Action
+    created_at: datetime
+
+
+class SavedOfferOut(BaseModel):
+    """An offer the candidate saved and did not unsave since."""
+    offer_id: int
+    title: str
+    company: str | None
+    city: str | None
+    contract_type: str | None
+    url: str | None
+    is_active: bool                      # False once the offer has expired
+    saved_at: datetime
+
+
+# ---------- Filters and admin ----------
+
+class FacetValue(BaseModel):
+    value: str
+    count: int
+
+
+class FacetsOut(BaseModel):
+    """Values the filters can take, with the number of active offers for each."""
+    cities: list[FacetValue]
+    contract_types: list[FacetValue]
+
+
+class RankConfigOut(BaseModel):
+    model: str                           # alias, e.g. "main"
+    fusion: Literal["early", "late"]
+    skills: Literal["cosine", "coverage"]
+    rules: bool
+
+
+class AdminConfigOut(BaseModel):
+    """What the admin lab can choose from, and the candidate interface's configuration."""
+    candidate_config: RankConfigOut
+    models: dict[str, str]               # alias -> full Hugging Face name
+    embedded_models: list[str]           # aliases with candidate embeddings in the database

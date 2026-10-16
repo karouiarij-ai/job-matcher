@@ -1,7 +1,9 @@
 """Check the recommendations endpoint against the ranking code, end to end.
 
-The API must be running (uvicorn app.main:app, in another window). For one
-CV, this script:
+The API must be running (uvicorn app.main:app, in another window), with
+ADMIN_TOKEN set in .env: the check ranks a test-set CV through the admin
+routes, the only ones that can choose the fusion method. For one CV, this
+script:
 
 1. asks the API for late-fusion recommendations and ranks the same CV
    in-process with recommend_late: same offers, same scores (parity);
@@ -35,19 +37,23 @@ def main() -> None:
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+    from app.config import settings
+    if not settings.admin_token:
+        raise SystemExit("Set ADMIN_TOKEN in .env: this check uses the admin routes.")
     http = requests.Session()
     http.trust_env = False          # a corporate proxy must not intercept calls to localhost
+    http.headers["X-Admin-Token"] = settings.admin_token
     try:
         http.get(f"{args.url}/health", timeout=10).raise_for_status()
     except requests.RequestException as exc:
         raise SystemExit(f"API not reachable at {args.url} ({exc.__class__.__name__}).\n"
                          "Start it in another window, from backend: uvicorn app.main:app")
 
-    candidates = http.get(f"{args.url}/candidates", timeout=30).json()
+    candidates = http.get(f"{args.url}/admin/candidates", timeout=30).json()
     cid = next((c["id"] for c in candidates if c["cv_key"] == args.cv_key), None)
     if cid is None:
         raise SystemExit(f"Unknown CV {args.cv_key}")
-    base = f"{args.url}/candidates/{cid}/recommendations"
+    base = f"{args.url}/admin/candidates/{cid}/recommendations"
     checks: list[tuple[str, bool]] = []
 
     # 1. Late fusion: API vs in-process ranking
@@ -74,7 +80,7 @@ def main() -> None:
         print(f"  {i['title']}: {describe(i)}")
 
     # 3. Early fusion explanations
-    early = http.get(base, params={"k": args.k}, timeout=120).json()
+    early = http.get(base, params={"fusion": "early", "k": args.k}, timeout=120).json()
     save(early, f"api_early_{args.cv_key}.json")
     checks.append(("early: offers explained (skills, requirements), no breakdown",
                    bool(early["items"]) and all(i["skills"] and i["requirements"]

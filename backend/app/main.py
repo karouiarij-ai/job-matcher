@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, Request
 
 from app.db import get_conn, pool
 from app.models import load_models
-from app.routers import candidates
+from app.routers import admin, candidates, offers
 from app.uploads import recover_interrupted
 
 @asynccontextmanager
@@ -18,6 +18,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Job Matcher API", lifespan=lifespan)
 app.include_router(candidates.router)
+app.include_router(offers.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")
@@ -26,9 +28,3 @@ def health(request: Request, conn=Depends(get_conn)):
     vec = conn.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'").fetchone()
     return {"status": "ok", "postgres": pg, "pgvector": vec[0] if vec else None,
             "models": sorted(request.app.state.models)}
-
-@app.get("/offers/stats")
-def offer_stats(conn=Depends(get_conn)):
-    rows = conn.execute("SELECT source, count(*) FILTER (WHERE is_active), count(*) "
-                        "FROM offers GROUP BY source").fetchall()
-    return [{"source": s, "active": a, "total": t} for s, a, t in rows]

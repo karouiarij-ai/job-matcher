@@ -121,7 +121,7 @@ def test_embed_new_skills_embeds_only_missing_keys(monkeypatch):
 # ---------------------------------------------------------------- endpoint helper
 
 def test_attach_explanations_fills_only_what_the_ranking_did_not_explain(monkeypatch):
-    import app.routers.candidates as router
+    import app.ranking as router
 
     asked = {}
 
