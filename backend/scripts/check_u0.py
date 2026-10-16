@@ -53,7 +53,14 @@ def main() -> None:
     # 2. Admin token
     status = http.get(f"{url}/admin/config", timeout=30).status_code
     checks.append((f"admin: no token refused (status {status})", status == 401))
-    config = http.get(f"{url}/admin/config", headers=admin, timeout=30).json()
+    resp = http.get(f"{url}/admin/config", headers=admin, timeout=30)
+    if resp.status_code != 200:
+        detail = resp.json().get("detail", resp.text) if resp.content else ""
+        hint = {503: "the running API has no ADMIN_TOKEN: restart uvicorn after editing .env",
+                401: "the token in .env differs from the one the API loaded: restart uvicorn"}
+        raise SystemExit(f"/admin/config answered {resp.status_code} ({detail}).\n"
+                         f"Likely cause: {hint.get(resp.status_code, 'see the API window')}.")
+    config = resp.json()
     print("Candidate configuration:", config["candidate_config"])
     print("Models with candidate embeddings:", ", ".join(config["embedded_models"]))
     checks.append(("admin: config readable with the token", "candidate_config" in config))
