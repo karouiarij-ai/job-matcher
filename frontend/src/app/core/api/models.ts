@@ -1,0 +1,204 @@
+/**
+ * Types of the FastAPI responses: a mirror of backend/app/schemas.py.
+ *
+ * schemas.py is the contract between the backend and this front end. When a
+ * schema changes there, the matching interface changes here; the names are
+ * kept identical (snake_case) so the two files can be compared line by line.
+ */
+
+export type CandidateStatus = 'processing' | 'ready' | 'failed';
+export type Fusion = 'early' | 'late';
+export type SkillsMode = 'cosine' | 'coverage';
+export type FeedbackAction = 'like' | 'dismiss' | 'save' | 'unsave' | 'open';
+
+export interface Health {
+  status: string;
+  postgres: string;
+  pgvector: string | null;
+  models: string[];
+}
+
+export interface ExperienceOut {
+  title: string;
+  company: string | null;
+}
+
+/** A date range of professional experience, as 'YYYY-MM'; end null means "present". */
+export interface Period {
+  start: string;
+  end: string | null;
+}
+
+export interface CandidateSummary {
+  id: number;
+  cv_key: string;
+  source: string;
+  status: CandidateStatus;
+  error: string | null;
+  title: string | null;
+  language: string | null;
+  location: string | null;
+  years_of_experience: number | null;
+}
+
+export interface CandidateDetail extends CandidateSummary {
+  skills: string[];
+  experiences: ExperienceOut[];
+  experience_periods: Period[];
+  education: string[];
+  languages: string[];
+  language_codes: string[];
+  readable_languages: string[];
+  summary: string | null;
+  experience_text: string | null;
+}
+
+export interface ProfileUpdate {
+  title: string | null;
+  location: string | null;
+  skills: string[];
+  experiences: ExperienceOut[];
+  education: string[];
+  languages: string[];
+  experience_periods: Period[];
+}
+
+export interface FieldScoreOut {
+  field: 'skills' | 'description' | 'title';
+  similarity: number;
+  weight: number;
+  contribution: number;
+}
+
+export interface SkillOut {
+  skill: string;
+  via: 'list' | 'text' | 'vector' | null;
+  cv_skill: string | null;
+}
+
+export interface SkillsOut {
+  coverage: number;
+  matched: SkillOut[];
+  missing: SkillOut[];
+  matched_nice: SkillOut[];
+  missing_nice: SkillOut[];
+}
+
+export interface ExperienceRuleOut {
+  candidate_years: number;
+  min_years: number;
+  max_years: number | null;
+  fit: number;
+  penalty: number;
+}
+
+export interface EducationRuleOut {
+  candidate_level: string;
+  required_level: string;
+  fit: number;
+  penalty: number;
+}
+
+export interface RequirementsOut {
+  experience: ExperienceRuleOut | null;
+  education: EducationRuleOut | null;
+}
+
+export interface RecommendationOut {
+  offer_id: number;
+  title: string;
+  company: string | null;
+  city: string | null;
+  contract_type: string | null;
+  language: string | null;
+  url: string | null;
+  score: number;
+  base_score: number | null;
+  breakdown: FieldScoreOut[] | null;
+  skills: SkillsOut | null;
+  requirements: RequirementsOut | null;
+}
+
+export interface AppliedFilters {
+  languages: string[] | null;
+  cities: string[];
+  contract_types: string[];
+  min_score: number | null;
+}
+
+export interface RecommendationsOut {
+  candidate_id: number;
+  model: string;
+  fusion: Fusion;
+  skills_mode: SkillsMode | null;
+  weights: Record<string, number> | null;
+  penalties: Record<string, number> | null;
+  k: number;
+  filters: AppliedFilters;
+  items: RecommendationOut[];
+}
+
+export interface FeedbackIn {
+  offer_id: number;
+  action: FeedbackAction;
+  position?: number | null;
+  score?: number | null;
+}
+
+export interface FeedbackOut {
+  id: number;
+  candidate_id: number;
+  offer_id: number;
+  action: FeedbackAction;
+  created_at: string;
+}
+
+export interface SavedOfferOut {
+  offer_id: number;
+  title: string;
+  company: string | null;
+  city: string | null;
+  contract_type: string | null;
+  url: string | null;
+  is_active: boolean;
+  saved_at: string;
+}
+
+export interface FacetValue {
+  value: string;
+  count: number;
+}
+
+export interface FacetsOut {
+  cities: FacetValue[];
+  contract_types: FacetValue[];
+}
+
+export interface RankConfigOut {
+  model: string;
+  fusion: Fusion;
+  skills: SkillsMode;
+  rules: boolean;
+}
+
+export interface AdminConfigOut {
+  candidate_config: RankConfigOut;
+  models: Record<string, string>;
+  embedded_models: string[];
+}
+
+/** Filters of the candidate deck. */
+export interface DeckQuery {
+  k?: number;
+  city?: string[];
+  contract?: string[];
+  min_score?: number | null;
+}
+
+/** Everything the admin lab can choose. */
+export interface LabQuery extends DeckQuery {
+  model: string;
+  fusion: Fusion;
+  skills: SkillsMode;
+  rules: boolean;
+}

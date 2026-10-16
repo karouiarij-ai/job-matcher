@@ -1,0 +1,56 @@
+<header class="head">
+  <h1>Lab overview</h1>
+  <p>What candidates see, and what the lab can compare.</p>
+</header>
+
+@let d = data();
+@if (d.state === 'loading') {
+  <p class="muted">Loading the configuration…</p>
+} @else if (d.state === 'error') {
+  <p class="error" role="alert">{{ d.message }}</p>
+} @else {
+  <section class="block">
+    <h2>Candidate interface</h2>
+    <p class="muted">Every candidate is ranked with this configuration. It changes in
+      <code>backend/app/config.py</code> once the evaluation picks the final one.</p>
+    <dl class="config">
+      <div><dt>Model</dt><dd>{{ label[d.config.candidate_config.model] ?? d.config.candidate_config.model }}</dd></div>
+      <div><dt>Fusion</dt><dd>{{ d.config.candidate_config.fusion === 'late' ? 'Late fusion' : 'Early fusion' }}</dd></div>
+      <div><dt>Skills</dt><dd>{{ d.config.candidate_config.skills === 'coverage' ? 'Skill coverage' : 'Cosine of skill lists' }}</dd></div>
+      <div><dt>Experience and education rules</dt><dd>{{ d.config.candidate_config.rules ? 'On' : 'Off' }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="block">
+    <h2>Embedding models</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Model</th><th>Hugging Face name</th><th>CV embeddings</th></tr>
+        </thead>
+        <tbody>
+          @for (m of models(); track m.alias) {
+            <tr>
+              <td>
+                {{ m.label }}
+                @if (m.isCandidateModel) { <span class="tag">Candidates</span> }
+              </td>
+              <td><code>{{ m.name }}</code></td>
+              <td [class.yes]="m.embedded">{{ m.embedded ? 'In the database' : 'Not computed' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (counts(); as c) {
+    <section class="block">
+      <h2>CVs</h2>
+      <div class="counts">
+        <p><strong>{{ c.testSet }}</strong> test-set CVs, labeled for the evaluation</p>
+        <p><strong>{{ c.uploads }}</strong> uploaded through the app, {{ c.ready }} ready</p>
+      </div>
+    </section>
+  }
+}

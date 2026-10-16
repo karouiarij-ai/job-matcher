@@ -1,0 +1,34 @@
+<section class="hero">
+  <h1>Send your CV once. See the jobs that fit it, and why.</h1>
+  <p class="lede">
+    Khedma reads your CV in French or English and compares it with the job offers
+    published in Tunisia this month. Every match shows the skills you already have
+    and the ones the employer is still looking for.
+  </p>
+  <div class="actions">
+    @if (candidate.hasCv()) {
+      <a mat-flat-button routerLink="/matches">See my matches</a>
+      <a mat-button routerLink="/profile">Review my profile</a>
+    } @else {
+      <a mat-flat-button routerLink="/upload">Upload my CV</a>
+    }
+  </div>
+</section>
+
+<ol class="steps" aria-label="How it works">
+  <li>
+    <mat-icon aria-hidden="true">upload_file</mat-icon>
+    <h2>Upload your CV</h2>
+    <p>PDF or Word, up to 5 MB. Your name, email and phone are removed before any matching.</p>
+  </li>
+  <li>
+    <mat-icon aria-hidden="true">edit_note</mat-icon>
+    <h2>Check what we understood</h2>
+    <p>Your skills, experience and languages appear as a profile you can correct.</p>
+  </li>
+  <li>
+    <mat-icon aria-hidden="true">swipe</mat-icon>
+    <h2>Swipe through your matches</h2>
+    <p>Keep the offers you like, skip the others, and open the original listing on Keejob.</p>
+  </li>
+</ol>

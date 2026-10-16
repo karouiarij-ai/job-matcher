@@ -1,0 +1,78 @@
+:host {
+  display: grid;
+  gap: 56px;
+  padding-top: 24px;
+}
+
+.hero {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+
+h1 {
+  font-size: clamp(36px, 6vw, 64px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-variation-settings: 'opsz' 96;
+}
+
+.lede {
+  font-size: 19px;
+  line-height: 1.55;
+  max-width: 62ch;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  counter-reset: step;
+
+  li {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding-top: 20px;
+    border-top: 2px solid var(--mat-sys-outline-variant);
+    counter-increment: step;
+  }
+
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+
+    &::before {
+      content: counter(step) '. ';
+      color: var(--mat-sys-primary);
+    }
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 720px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}

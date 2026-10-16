@@ -1,39 +1,95 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Khedma: global theme.
+//
+// Colors come from Nabeul pottery, the glazed ceramics of Cap Bon: cobalt
+// blue (primary) and turquoise (tertiary) on cool white, with slate neutrals.
+// Two semantic colors carry the explanations of every match: green for the
+// skills the CV covers, ochre for the skills it lacks. They are kept apart
+// from the brand colors so "matched" and "missing" never read as decoration.
+//
+// Every color is written with light-dark(): the theme follows color-scheme on
+// <html>, which ThemeService sets to "light", "dark" or "light dark" (system).
+// Fonts are bundled with the app (angular.json "styles"), not loaded from
+// Google Fonts: the app works offline, for instance in the defense room.
 @use '@angular/material' as mat;
+@use './styles/theme-colors' as palette;
 
 html {
   height: 100%;
+  color-scheme: light dark;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: palette.$primary-palette,
+        tertiary: palette.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: ('Manrope Variable', 'Segoe UI', system-ui, sans-serif),
+        brand-family: ('Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif),
+        bold-weight: 700,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
       density: 0,
     )
   );
+
+  // Rounder, softer buttons than the default: the app is a consumer product.
+  @include mat.button-overrides((filled-container-shape: 12px, outlined-container-shape: 12px,
+                                 text-container-shape: 12px, protected-container-shape: 12px));
+}
+
+:root {
+  --km-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --km-body: 'Manrope Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --km-match: light-dark(#23764a, #6fd39a);
+  --km-match-soft: light-dark(#e2f3e8, #17301f);
+  --km-missing: light-dark(#a35a12, #f0b46a);
+  --km-missing-soft: light-dark(#fbeedd, #3a2a14);
+  --km-ok: light-dark(#23764a, #6fd39a);
+  --km-down: light-dark(#b3261e, #ffb4ab);
+
+  --km-radius-card: 20px;
+  --km-radius-chip: 999px;
+  --km-content: 1120px;
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
+  margin: 0;
+  min-height: 100%;
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
-  margin: 0;
-  height: 100%;
+  font: var(--mat-sys-body-large);
+  font-family: var(--km-body);
+  -webkit-font-smoothing: antialiased;
 }
-/* You can add global styles to this file, and also import other style files */
+
+h1, h2, h3 {
+  font-family: var(--km-display);
+  text-wrap: balance;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
