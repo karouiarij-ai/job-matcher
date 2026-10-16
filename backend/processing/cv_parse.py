@@ -367,13 +367,23 @@ def parse_sections(sections: dict[str, str], model: str = DEFAULT_MODEL,
 
 
 def parse_cv_file(path: str | Path, model: str = DEFAULT_MODEL,
-                  today: date | None = None, call: Callable = call_ollama) -> CandidateProfile:
-    """Full pipeline for one PDF or DOCX file."""
+                  today: date | None = None, call: Callable = call_ollama,
+                  on_stage: Callable[[str], None] | None = None) -> CandidateProfile:
+    """Full pipeline for one PDF or DOCX file.
+
+    on_stage, if given, is called with "reading" before the text extraction
+    and "understanding" before the LLM: the API stores it so the interface
+    can show which step a CV being parsed has reached.
+    """
     from processing.cv_sections import redact_contact, split_sections
     from processing.cv_text import extract_cv_text
 
+    if on_stage:
+        on_stage("reading")
     cv = extract_cv_text(str(path))
     text, _contact = redact_contact(cv.text)   # identifiers are dropped here
+    if on_stage:
+        on_stage("understanding")
     profile = parse_sections(split_sections(text), model, today, call)
     profile.parse_meta["text_method"] = cv.method
     return profile

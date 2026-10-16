@@ -35,6 +35,8 @@ class CandidateSummary(BaseModel):
     cv_key: str
     source: str
     status: Literal["processing", "ready", "failed"]
+    stage: Literal["queued", "reading", "understanding", "embedding"] | None = Field(
+        None, description="While processing: the step reached; None otherwise")
     error: str | None
     title: str | None
     language: str | None                 # language the CV is written in

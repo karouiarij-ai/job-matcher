@@ -29,7 +29,7 @@ log = logging.getLogger("uvicorn.error")
 
 router = APIRouter(prefix="/candidates", tags=["candidates"])
 
-SUMMARY_COLUMNS = "id, cv_key, source, status, error, title, language, location, years_of_experience"
+SUMMARY_COLUMNS = "id, cv_key, source, status, stage, error, title, language, location, years_of_experience"
 NOT_FOUND = {404: {"description": "Unknown candidate"}}
 
 

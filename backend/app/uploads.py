@@ -28,19 +28,24 @@ MAX_BYTES = 5 * 1024 * 1024
 INTERRUPTED = "interrupted: the server stopped while the CV was being processed"
 
 INSERT_UPLOAD = """
-INSERT INTO candidates (cv_key, source, status, profile)
-VALUES (%s, 'upload', 'processing', '{}')
+INSERT INTO candidates (cv_key, source, status, stage, profile)
+VALUES (%s, 'upload', 'processing', 'queued', '{}')
 ON CONFLICT (cv_key) DO NOTHING
 RETURNING id
 """
 RETRY_UPLOAD = """
-UPDATE candidates SET status = 'processing', error = NULL, updated_at = now() WHERE id = %s
+UPDATE candidates SET status = 'processing', stage = 'queued', error = NULL, updated_at = now()
+WHERE id = %s
 """
 MARK_READY = """
-UPDATE candidates SET status = 'ready', error = NULL, updated_at = now() WHERE id = %s
+UPDATE candidates SET status = 'ready', stage = NULL, error = NULL, updated_at = now() WHERE id = %s
 """
+# The step a CV being processed has reached, for the interface's progress view:
+# queued (waiting behind another CV), reading, understanding (local LLM), embedding.
+SET_STAGE = "UPDATE candidates SET stage = %s WHERE id = %s AND status = 'processing'"
+
 MARK_FAILED = """
-UPDATE candidates SET status = 'failed', error = %s, updated_at = now() WHERE id = %s
+UPDATE candidates SET status = 'failed', stage = NULL, error = %s, updated_at = now() WHERE id = %s
 """
 
 _processing_lock = threading.Lock()
@@ -82,10 +87,14 @@ def process_upload(pool, candidate_id: int, cv_key: str, path: Path, models: dic
     try:
         with _processing_lock:
             t0 = time.perf_counter()
-            profile = parse_cv_file(path).model_dump()
+            def stage(name: str) -> None:
+                _set_stage(pool, candidate_id, name)
+
+            profile = parse_cv_file(path, on_stage=stage).model_dump()
             texts = candidate_field_texts(profile)
             if "full" not in texts:
                 raise CVParseError("nothing to embed: no title, skills or experience found")
+            stage("embedding")
             # One transaction: the candidate becomes 'ready' only with all its vectors.
             with embedding_lock, pool.connection() as conn:
                 save_candidate(conn, cv_key, profile, source="upload")
@@ -104,6 +113,12 @@ def process_upload(pool, candidate_id: int, cv_key: str, path: Path, models: dic
         _mark_failed(pool, candidate_id, "unexpected error during processing")
 
 
+def _set_stage(pool, candidate_id: int, stage: str) -> None:
+    """Record the step reached, in its own short transaction (visible to the polling interface)."""
+    with pool.connection() as conn:
+        conn.execute(SET_STAGE, (stage, candidate_id))
+
+
 def _mark_failed(pool, candidate_id: int, reason: str) -> None:
     log.warning("candidate %s failed: %s", candidate_id, reason)
     with pool.connection() as conn:
@@ -117,7 +132,7 @@ def recover_interrupted(conn) -> int:
     and the row would stay 'processing' forever. Called once at startup.
     """
     n = conn.execute(
-        "UPDATE candidates SET status = 'failed', error = %s, updated_at = now() "
+        "UPDATE candidates SET status = 'failed', stage = NULL, error = %s, updated_at = now() "
         "WHERE status = 'processing'", (INTERRUPTED,)).rowcount
     if n:
         log.warning("%d interrupted upload(s) marked as failed", n)
