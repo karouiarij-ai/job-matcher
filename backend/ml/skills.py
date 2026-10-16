@@ -55,14 +55,21 @@ import numpy as np
 # 42 equivalent and 42 different pairs of ml/skill_pairs.py):
 #   main      0.599  balanced accuracy 0.869 (equivalent kept 90%, different rejected 83%)
 #   baseline  0.571  balanced accuracy 0.714 (equivalent kept 52%, different rejected 90%)
+#   mpnet     0.702  balanced accuracy 0.893 (equivalent kept 83%, different rejected 95%)
+#   e5        0.897  balanced accuracy 0.845 (equivalent kept 83%, different rejected 86%)
 # The baseline misses almost every French/English translation, as expected from
-# an English model. Rounded to two decimals. A model without a calibrated
-# value is refused rather than given another model's threshold: similarity
-# scales differ too much (multilingual-e5-base gives about 0.8 to unrelated
-# texts, so a threshold of 0.60 would match nearly every skill).
+# an English model. Rounded to two decimals, except e5: its scale is so
+# compressed (different pairs: median 0.850, equivalent pairs: median 0.922)
+# that its best interval, centred on 0.897 and starting above 0.895, ends
+# before 0.90. A model without a calibrated value is refused rather than
+# given another model's threshold: similarity scales differ too much
+# (multilingual-e5-base gives about 0.8 to unrelated texts, so a threshold
+# of 0.60 would match nearly every skill).
 THRESHOLDS: dict[str, float] = {
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": 0.60,
     "sentence-transformers/all-MiniLM-L6-v2": 0.57,
+    "sentence-transformers/paraphrase-multilingual-mpnet-base-v2": 0.70,
+    "intfloat/multilingual-e5-base": 0.897,
 }
 
 NICE_TO_HAVE_WEIGHT = 0.5

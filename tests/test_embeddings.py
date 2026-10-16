@@ -161,5 +161,6 @@ def test_a_prefix_longer_than_the_input_is_refused():
 def test_an_uncalibrated_model_has_no_skill_threshold():
     from ml.skills import threshold_for
     assert threshold_for(resolve_model("main")) == 0.60
+    assert threshold_for(resolve_model("e5")) == 0.897
     with pytest.raises(ValueError, match="calibrate"):
-        threshold_for("intfloat/multilingual-e5-base")
+        threshold_for("some/uncalibrated-model")
