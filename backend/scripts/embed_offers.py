@@ -9,6 +9,8 @@ committed after each batch, so an interrupted run resumes where it stopped.
 Usage (from the backend folder):
     python -m scripts.embed_offers --model main
     python -m scripts.embed_offers --model baseline
+    python -m scripts.embed_offers --model mpnet
+    python -m scripts.embed_offers --model e5
     python -m scripts.embed_offers --model main --limit 20
 """
 import argparse
@@ -17,7 +19,7 @@ import os
 import time
 from collections import defaultdict
 
-from ml.embeddings import embed_texts, resolve_model, to_pgvector
+from ml.embeddings import embed_texts, prefix_for, resolve_model, to_pgvector
 from ml.fields import offer_field_texts
 
 SELECT_OFFERS = """
@@ -49,7 +51,7 @@ def text_hash(text: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", default="main",
-                        help="'main', 'baseline' or a full sentence-transformers model name")
+                        help="'main', 'baseline', 'mpnet', 'e5' or a full sentence-transformers model name")
     parser.add_argument("--limit", type=int, help="embed at most this many offers (quick test)")
     parser.add_argument("--batch", type=int, default=256, help="field texts per encoding call")
     args = parser.parse_args()
@@ -90,7 +92,8 @@ def main() -> None:
         t0 = time.perf_counter()
         for start in range(0, len(todo), args.batch):
             part = todo[start:start + args.batch]
-            vectors, n_chunks = embed_texts(model, [t[2] for t in part])
+            vectors, n_chunks = embed_texts(model, [t[2] for t in part],
+                                            prefix=prefix_for(model_name, "passage"))
             rows = []
             for (oid, field, _, h), vec, n in zip(part, vectors, n_chunks):
                 rows.append((oid, model_name, field, n, h, to_pgvector(vec)))

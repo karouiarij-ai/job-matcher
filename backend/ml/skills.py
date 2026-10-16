@@ -56,13 +56,14 @@ import numpy as np
 #   main      0.599  balanced accuracy 0.869 (equivalent kept 90%, different rejected 83%)
 #   baseline  0.571  balanced accuracy 0.714 (equivalent kept 52%, different rejected 90%)
 # The baseline misses almost every French/English translation, as expected from
-# an English model. Rounded to two decimals; models without a calibrated value
-# use the main model's threshold.
+# an English model. Rounded to two decimals. A model without a calibrated
+# value is refused rather than given another model's threshold: similarity
+# scales differ too much (multilingual-e5-base gives about 0.8 to unrelated
+# texts, so a threshold of 0.60 would match nearly every skill).
 THRESHOLDS: dict[str, float] = {
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2": 0.60,
     "sentence-transformers/all-MiniLM-L6-v2": 0.57,
 }
-DEFAULT_THRESHOLD = 0.60
 
 NICE_TO_HAVE_WEIGHT = 0.5
 PRIOR_MATCHED, PRIOR_TOTAL = 1.0, 2.0      # smoothing: prior of 0.5 worth two average skills
@@ -99,7 +100,12 @@ def parse_vector(text: str) -> np.ndarray:
 
 
 def threshold_for(model: str) -> float:
-    return THRESHOLDS.get(model, DEFAULT_THRESHOLD)
+    """Calibrated skill-matching threshold of a model; an uncalibrated model is an error."""
+    if model not in THRESHOLDS:
+        raise ValueError(f"no calibrated skill threshold for {model}: run "
+                         "`python -m scripts.calibrate_skill_threshold --models <alias>` "
+                         "and add the value to THRESHOLDS in ml/skills.py")
+    return THRESHOLDS[model]
 
 
 @dataclass

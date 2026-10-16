@@ -165,13 +165,23 @@ def skill_vectors(conn, model: str) -> SkillVectors:
 _skill_weights: dict[str, object] = {}
 
 
-def skill_weights(conn) -> SkillWeights:
-    """IDF weights of skills across the offer catalogue, recomputed when offers change."""
-    stamp = conn.execute("SELECT count(*), max(id) FROM offers WHERE NOT is_duplicate").fetchone()
-    if _skill_weights.get("stamp") != tuple(stamp):
+CATALOG_WHERE = "NOT is_duplicate AND (%(max_id)s::bigint IS NULL OR id <= %(max_id)s::bigint)"
+
+
+def skill_weights(conn, max_offer_id: int | None = None) -> SkillWeights:
+    """IDF weights of skills across the offer catalogue, recomputed when offers change.
+
+    max_offer_id restricts the catalogue to the frozen evaluation catalogue
+    (Filters.catalog_max_id), like the hard filters.
+    """
+    params = {"max_id": max_offer_id}
+    stamp = (max_offer_id,) + tuple(conn.execute(
+        f"SELECT count(*), max(id) FROM offers WHERE {CATALOG_WHERE}", params).fetchone())
+    if _skill_weights.get("stamp") != stamp:
         lists = ((req or []) + (nice or []) for req, nice in conn.execute(
-            "SELECT required_skills, nice_to_have_skills FROM offers WHERE NOT is_duplicate"))
-        _skill_weights.update(stamp=tuple(stamp), weights=SkillWeights(lists))
+            f"SELECT required_skills, nice_to_have_skills FROM offers WHERE {CATALOG_WHERE}",
+            params))
+        _skill_weights.update(stamp=stamp, weights=SkillWeights(lists))
     return _skill_weights["weights"]
 
 
@@ -182,8 +192,8 @@ def candidate_text(profile: dict | None) -> str:
                      if profile.get(k))
 
 
-def match_offer_skills(conn, candidate_id: int, model: str,
-                       offer_ids: list[int]) -> dict[int, SkillMatch]:
+def match_offer_skills(conn, candidate_id: int, model: str, offer_ids: list[int],
+                       max_offer_id: int | None = None) -> dict[int, SkillMatch]:
     """Matched and missing skills of each offer for a candidate.
 
     Usable with any ranking method, to explain the offers it returned.
@@ -198,7 +208,7 @@ def match_offer_skills(conn, candidate_id: int, model: str,
     if not cv_skills and not text:
         return {}
     cand = CandidateSkills(cv_skills, skill_vectors(conn, model), threshold_for(model),
-                           text=text, weights=skill_weights(conn))
+                           text=text, weights=skill_weights(conn, max_offer_id))
     rows = conn.execute("SELECT id, required_skills, nice_to_have_skills FROM offers "
                         "WHERE id = ANY(%s)", (list(offer_ids),))
     return {oid: cand.match(req or [], nice or []) for oid, req, nice in rows}
@@ -262,7 +272,8 @@ def recommend_late(conn, candidate_id: int, model: str, k: int = 10,
     rows = list(conn.execute(sql, params))
     matches: dict[int, SkillMatch] = {}
     if skills == "coverage":
-        matches = match_offer_skills(conn, candidate_id, model, sorted({r[0] for r in rows}))
+        matches = match_offer_skills(conn, candidate_id, model, sorted({r[0] for r in rows}),
+                                     filters.catalog_max_id)
         rows = list(with_coverage(rows, matches)) if matches else \
             [r for r in rows if r[1] != "skills"]
     rules: dict[int, RuleMatch] = {}

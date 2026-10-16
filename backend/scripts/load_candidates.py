@@ -39,7 +39,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--parsed", type=Path, default=DEFAULT_PARSED)
     parser.add_argument("--models", nargs="+", default=["main", "baseline"],
-                        help="aliases ('main', 'baseline') or full model names")
+                        help="aliases ('main', 'baseline', 'mpnet', 'e5') or full model names")
     parser.add_argument("--prune", action="store_true",
                         help="delete test-set candidates whose file is no longer in the folder")
     args = parser.parse_args()

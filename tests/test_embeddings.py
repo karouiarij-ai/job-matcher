@@ -117,3 +117,49 @@ def test_offer_without_skills_has_no_skills_field():
     assert "skills" not in fields
     assert fields["full"] == "Caissier\nPoste en magasin."
     assert skills_text(None, None) == ""
+
+
+# ---------------------------------------------------------------- instruction prefixes
+class RecordingModel(FakeModel):
+    """Like FakeModel, but every chunk gets the same vector, so any text can be encoded."""
+
+    def encode(self, texts, **kwargs):
+        self.calls.append(list(texts))
+        return np.ones((len(texts), 2), dtype=np.float32)
+
+
+def test_only_e5_has_prefixes():
+    from ml.embeddings import model_alias, prefix_for
+    assert prefix_for("e5", "query") == "query: "
+    assert prefix_for("intfloat/multilingual-e5-base", "passage") == "passage: "
+    assert prefix_for("e5", "symmetric") == "query: "          # skill vs skill
+    for alias in ("main", "baseline", "mpnet"):
+        assert all(prefix_for(alias, r) == "" for r in ("query", "passage", "symmetric"))
+    assert model_alias(resolve_model("mpnet")) == "mpnet"
+    assert model_alias("some/other-model") == "some/other-model"
+    with pytest.raises(ValueError):
+        prefix_for("e5", "document")
+
+
+def test_prefix_is_on_every_chunk_and_taken_from_the_budget():
+    text = "w1 w2 w3 w4 w5"                       # exactly the budget of 5 tokens
+    plain = RecordingModel()
+    _, n = embed_texts(plain, [text])
+    assert n == [1]
+    model = RecordingModel()
+    _, n = embed_texts(model, [text], prefix="query: ")   # 1 token: 4 left for text
+    assert n == [2]
+    assert all(t.startswith("query: ") for t in model.calls[0])
+    assert all(len(t.split()) <= 5 for t in model.calls[0])
+
+
+def test_a_prefix_longer_than_the_input_is_refused():
+    with pytest.raises(ValueError):
+        embed_texts(RecordingModel(), ["w1"], prefix="a b c d e")
+
+
+def test_an_uncalibrated_model_has_no_skill_threshold():
+    from ml.skills import threshold_for
+    assert threshold_for(resolve_model("main")) == 0.60
+    with pytest.raises(ValueError, match="calibrate"):
+        threshold_for("intfloat/multilingual-e5-base")

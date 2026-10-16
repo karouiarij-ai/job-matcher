@@ -298,6 +298,17 @@ def select_review_pairs(labels: dict, positive_seconds: float = 4.0, one_seconds
     return {k: sorted(v) for k, v in reasons.items()}
 
 
+def pending_review(reasons: dict[str, list[str]], reviewed) -> dict[str, list[str]]:
+    """The review selection without the pairs already re-judged in an earlier review.
+
+    The review runs after each pooling round; a pair reviewed once keeps its
+    review label and is not proposed again (a second blind judgment would
+    only add noise, and the tool would show it to the same reviewer twice).
+    """
+    done = set(reviewed)
+    return {reason: [p for p in pairs if p not in done] for reason, pairs in reasons.items()}
+
+
 def final_labels(*layers: dict) -> dict[str, int]:
     """The label of each pair, later layers overriding earlier ones.
 

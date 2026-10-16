@@ -11,7 +11,7 @@ import hashlib
 
 from psycopg.types.json import Jsonb
 
-from ml.embeddings import embed_texts, to_pgvector
+from ml.embeddings import embed_texts, prefix_for, to_pgvector
 from ml.skills import distinct_skills
 
 UPSERT_CANDIDATE = """
@@ -99,7 +99,8 @@ def embed_candidates(conn, model, model_name: str,
 
     rows = []
     if to_embed:
-        vectors, n_chunks = embed_texts(model, [t[2] for t in to_embed])
+        vectors, n_chunks = embed_texts(model, [t[2] for t in to_embed],
+                                        prefix=prefix_for(model_name, "query"))
         rows = [(cid, model_name, field, n, h, to_pgvector(vec))
                 for (cid, field, _, h), vec, n in zip(to_embed, vectors, n_chunks)]
     with conn.cursor() as cur:
@@ -135,7 +136,8 @@ def embed_new_skills(conn, model, model_name: str, skills, batch: int = 256,
     todo = [(k, text) for k, text in wanted.items() if k not in done]
     for start in range(0, len(todo), batch):
         part = todo[start:start + batch]
-        vectors, _ = embed_texts(model, [text for _, text in part])
+        vectors, _ = embed_texts(model, [text for _, text in part],
+                                 prefix=prefix_for(model_name, "symmetric"))
         with conn.cursor() as cur:
             cur.executemany(INSERT_SKILL, [(model_name, k, text, to_pgvector(v))
                                            for (k, text), v in zip(part, vectors)])

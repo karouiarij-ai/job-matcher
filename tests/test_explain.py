@@ -105,7 +105,7 @@ def test_embed_new_skills_embeds_only_missing_keys(monkeypatch):
     import ml.candidate_store as store
     calls = []
 
-    def fake_embed(model, texts):
+    def fake_embed(model, texts, prefix=""):
         calls.append(list(texts))
         return np.ones((len(texts), 3), np.float32), [1] * len(texts)
 

@@ -150,20 +150,23 @@ class TfidfIndex:
 SELECT_OFFER_TEXTS = """
 SELECT id, title, description, required_skills, nice_to_have_skills
 FROM offers
-WHERE NOT is_duplicate
+WHERE NOT is_duplicate AND (%(max_id)s::bigint IS NULL OR id <= %(max_id)s::bigint)
 ORDER BY id
 """
 
 
-def build_tfidf_index(conn, **params) -> TfidfIndex:
+def build_tfidf_index(conn, max_offer_id: int | None = None, **params) -> TfidfIndex:
     """Fit the TF-IDF index on the 'full' text of every non-duplicate offer.
 
     Same offers and same text as the 'full' embeddings (scripts/embed_offers.py).
+    max_offer_id fits it on the frozen evaluation catalogue (Filters.catalog_max_id),
+    so the IDF statistics do not depend on offers scraped afterwards.
     Fitting takes about a second for a thousand offers; build it once per
     process and reuse it for every candidate.
     """
     ids, texts = [], []
-    for oid, title, description, required, nice in conn.execute(SELECT_OFFER_TEXTS):
+    for oid, title, description, required, nice in conn.execute(SELECT_OFFER_TEXTS,
+                                                                {"max_id": max_offer_id}):
         full = offer_field_texts(title, description, required, nice).get("full")
         if full:
             ids.append(oid)

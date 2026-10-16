@@ -39,6 +39,12 @@ class Filters:
     cities: list[str] = field(default_factory=list)
     contract_types: list[str] = field(default_factory=list)
     min_score: float | None = None
+    # Evaluation only: rank the frozen catalogue of the test collection, i.e.
+    # the non-duplicate offers with an id up to this value, whatever their
+    # current activity. Offers scraped or retired after the annotation would
+    # otherwise change what the pooled systems rank. None (the application):
+    # the current active catalogue.
+    catalog_max_id: int | None = None
 
 
 @dataclass
@@ -81,8 +87,12 @@ def offer_conditions(filters: Filters) -> tuple[list[str], dict]:
     how they score them. The minimum score is not included: its scale
     depends on the scoring method.
     """
-    where = ["NOT o.is_duplicate", "o.is_active"]
     params: dict = {}
+    if filters.catalog_max_id is None:
+        where = ["NOT o.is_duplicate", "o.is_active"]
+    else:
+        where = ["NOT o.is_duplicate", "o.id <= %(catalog_max_id)s"]
+        params["catalog_max_id"] = filters.catalog_max_id
     if filters.languages:
         # Offers whose language is unknown are kept: the filter only removes
         # offers known to be written in a language the candidate does not speak.

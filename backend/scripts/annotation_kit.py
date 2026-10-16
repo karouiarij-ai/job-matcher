@@ -3,6 +3,8 @@
 Usage (from the backend folder):
     python -m scripts.annotation_kit pool                 # pool the top-10 of every system
     python -m scripts.annotation_kit pool --depth 10 --systems tfidf early:main
+    python -m scripts.annotation_kit pool --models mpnet e5   # the 5 methods of these models
+    python -m scripts.annotation_kit kit --annotator arij --all --round 2
     python -m scripts.annotation_kit kit --annotator arij --all
     python -m scripts.annotation_kit kit --annotator a2 --subset 8
     python -m scripts.annotation_kit import path/to/labels_arij_202610142130.json
@@ -13,10 +15,14 @@ pool    Ranks the catalogue for every test-set CV with each system and adds the
         union of their top-d offers to data/annotation/pool.json. Running it
         again with new systems (e.g. new embedding models) only appends the
         offers not pooled yet, as a new round; judged pairs keep their place.
+        Every round ranks the catalogue of the first round (offers up to its
+        highest id), after checking that none of them has changed.
 kit     Writes data/annotation/kit_<annotator>.html: the self-contained tool,
         with the anonymized profiles, the offers and the guide. --all gives
         every CV; --subset N picks N CVs spread over the sectors plus one
         warm-up CV, saved in subsets.json so later kits keep the same CVs.
+        --round N keeps only the pairs added by round N (new systems), in
+        a separate file; labels are kept under the same annotator.
 import  Merges a labels file exported by the tool into
         data/annotation/labels/<annotator>.json (latest judgment wins).
 adjudicate  Writes data/annotation/kit_<reference>-adjudicated.html with the
@@ -27,11 +33,12 @@ freeze  Writes data/annotation/qrels.json: the final label of every pooled
         experiments. Fails if a pooled pair has no label.
 review  Writes data/annotation/kit_<source>-review.html with the pairs labeled
         too fast (2s and 3s under 4 s, 1s under 3 s, CVs labeled 0 throughout),
-        to judge again without seeing the first label.
+        to judge again without seeing the first label. Pairs already reviewed
+        are not proposed again, so it can be run after each round.
 status  Progress, label distribution and labeling time per annotator, and the
         number of pairs labeled by both.
 
-Systems: tfidf, and for each embedding model alias (main, baseline) or full
+Systems: tfidf, and for each embedding model alias (main, baseline, mpnet, e5) or full
 model name: early, late (cosine skills), coverage (late fusion with skill
 coverage), each late variant with or without the experience and education
 penalties (+rules). Hard filters are those of the application's default:
@@ -50,9 +57,10 @@ from pathlib import Path
 
 from evaluation.kit import (build_kit, cv_sections_for_display, disagreements, final_labels,
                             mask_name, merge_labels, offer_for_display, profile_for_display,
-                            read_export, render_tool, select_review_pairs)
-from evaluation.pooling import (DEFAULT_DEPTH, extend_cv_pool, labeling_order, pair_id, pool_stats,
-                                select_subset, union_runs)
+                            pending_review, read_export, render_tool, select_review_pairs)
+from evaluation.pooling import (DEFAULT_DEPTH, catalog_snapshot, check_snapshot, extend_cv_pool,
+                                labeling_order, pair_id, pool_stats, round_pairs, select_subset,
+                                union_runs)
 
 ROOT = Path(__file__).resolve().parents[2]
 ANNOTATION_DIR = ROOT / "data" / "annotation"
@@ -121,6 +129,26 @@ def run_system(conn, name: str, candidate_id: int, depth: int, filters, tfidf_in
     return [r.offer_id for r in recs]
 
 
+def systems_from_args(args) -> list[str]:
+    """--systems as given, or the five methods of each --models alias, or the defaults."""
+    if args.systems and args.models:
+        raise SystemExit("give --systems or --models, not both")
+    if args.models:
+        return [f"{m}:{a}" for a in args.models for m in METHODS]
+    return args.systems or DEFAULT_SYSTEMS
+
+
+def check_catalog(conn, snapshot: dict) -> None:
+    """Stop if the offers of the pool's catalogue changed (see pooling.check_snapshot)."""
+    n = conn.execute("SELECT count(*) FROM offers WHERE NOT is_duplicate AND id <= %s",
+                     (snapshot["max_offer_id"],)).fetchone()[0]
+    try:
+        check_snapshot(snapshot, n)
+    except ValueError as e:
+        raise SystemExit(f"{e}. The pooled rankings cannot be reproduced on this catalogue: "
+                         "find which offers changed before pooling or evaluating again.")
+
+
 def embedded_models(conn, candidate_id: int) -> set[str]:
     rows = conn.execute("SELECT DISTINCT model FROM candidate_embeddings WHERE candidate_id = %s",
                         (candidate_id,))
@@ -136,7 +164,7 @@ def cmd_pool(args) -> None:
     from ml.recommend import Filters, candidate_languages
     from ml.tfidf import build_tfidf_index
 
-    systems = args.systems or DEFAULT_SYSTEMS
+    systems = systems_from_args(args)
     for name in systems:
         parse_system(name)
     now = datetime.now()
@@ -156,10 +184,17 @@ def cmd_pool(args) -> None:
         max_offer_id, eligible = conn.execute(
             "SELECT max(id), count(*) FILTER (WHERE is_active AND NOT is_duplicate) FROM offers"
         ).fetchone()
-        index = build_tfidf_index(conn) if "tfidf" in systems else None
+        snapshot = catalog_snapshot(pool, {"max_offer_id": max_offer_id, "eligible_offers": eligible})
+        check_catalog(conn, snapshot)
+        if snapshot["max_offer_id"] != max_offer_id:
+            print(f"Ranking the pool's catalogue: offers up to id {snapshot['max_offer_id']} "
+                  f"({snapshot['eligible_offers']} offers); {max_offer_id - snapshot['max_offer_id']} "
+                  "newer ids are left out")
+        cap = snapshot["max_offer_id"]
+        index = build_tfidf_index(conn, cap) if "tfidf" in systems else None
         added_total, skipped = 0, Counter()
         for cid, cv_key in cands:
-            filters = Filters(languages=candidate_languages(conn, cid) or None)
+            filters = Filters(languages=candidate_languages(conn, cid) or None, catalog_max_id=cap)
             have = embedded_models(conn, cid)
             runs = {}
             for name in systems:
@@ -178,7 +213,7 @@ def cmd_pool(args) -> None:
     pool["rounds"].append({
         "round": round_no, "at": now.isoformat(timespec="seconds"), "depth": args.depth,
         "systems": systems, "added": added_total,
-        "catalog": {"max_offer_id": max_offer_id, "eligible_offers": eligible},
+        "catalog": snapshot,
     })
     write_json(POOL_FILE, pool)
     for name, n in skipped.items():
@@ -247,6 +282,13 @@ def cmd_kit(args) -> None:
     pool = load_pool()
     pooled = sorted(pool["cvs"])
     warmup = None
+    only = None
+    if args.round:
+        try:
+            only = round_pairs(pool, args.round)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        print(f"Round {args.round}: {len(only)} new pairs")
     if args.all:
         # Warm-ups and CVs shared with other annotators first (see labeling_order)
         others = {k: v for k, v in read_json(SUBSETS_FILE, {}).items() if k != args.annotator}
@@ -274,6 +316,8 @@ def cmd_kit(args) -> None:
             subsets[args.annotator] = chosen
             write_json(SUBSETS_FILE, subsets)
         if chosen.get("pairs"):
+            if args.round:
+                raise SystemExit("--round applies to labeling kits, not to review or adjudication kits")
             write_kit(pool, args.annotator, chosen["cvs"], None, set(chosen["pairs"]),
                       chosen.get("shown"))
             return
@@ -281,18 +325,23 @@ def cmd_kit(args) -> None:
         print("CVs: " + ", ".join(f"{k} ({chosen['sectors'].get(k, '?')})" for k in cv_keys))
         if warmup:
             print(f"Warm-up: {warmup} ({chosen['sectors'].get(warmup, '?')})")
+    if args.round:
+        # the warm-up served its purpose in round 1: its new pairs are judged like any other
+        cv_keys = ([warmup] if warmup and warmup not in cv_keys else []) + cv_keys
+        write_kit(pool, args.annotator, cv_keys, None, only, suffix=f"-round{args.round}")
+        return
     write_kit(pool, args.annotator, cv_keys, warmup)
 
 
 def write_kit(pool: dict, annotator: str, cv_keys: list[str], warmup: str | None,
               only_pairs: set[str] | None = None,
-              shown_labels: dict[str, dict[str, int]] | None = None) -> None:
+              shown_labels: dict[str, dict[str, int]] | None = None, suffix: str = "") -> None:
     keys = ([warmup] if warmup else []) + cv_keys
     profiles, offers = load_display_data(pool, keys)
     kit = build_kit(pool, annotator, cv_keys, profiles, offers, warmup,
                     cv_texts=load_cv_texts(keys), only_pairs=only_pairs,
                     shown_labels=shown_labels)
-    out = ANNOTATION_DIR / f"kit_{annotator}.html"
+    out = ANNOTATION_DIR / f"kit_{annotator}{suffix}.html"
     out.write_text(render_tool(kit, GUIDE_FILE.read_text(encoding="utf-8")), encoding="utf-8")
     n = sum(len(c["pairs"]) for c in kit["cvs"])
     print(f"{out.relative_to(ROOT)}: {len(kit['cvs'])} CVs, {n} pairs, "
@@ -312,20 +361,31 @@ def cmd_review(args) -> None:
     source = read_json(LABELS_DIR / f"{args.source}.json")
     if source is None:
         raise SystemExit(f"No labels imported for {args.source}")
-    reasons = select_review_pairs(source["labels"], args.positive_seconds, args.one_seconds)
+    name = f"{args.source}-review"
+    reviewed = (read_json(LABELS_DIR / f"{name}.json") or {}).get("labels", {})
+    reasons = pending_review(
+        select_review_pairs(source["labels"], args.positive_seconds, args.one_seconds), reviewed)
     pairs = sorted({p for ps in reasons.values() for p in ps})
+    if reviewed:
+        print(f"  ({len(reviewed)} pairs already reviewed are not proposed again)")
     for reason, ps in reasons.items():
         print(f"  {reason:<14} {len(ps)} pairs")
     if not pairs:
         print("Nothing to review.")
         return
-    name = f"{args.source}-review"
     cvs = [k for k in sorted(pool["cvs"]) if any(p.startswith(k + ":") for p in pairs)]
     subsets = read_json(SUBSETS_FILE, {})
-    subsets[name] = {"cvs": cvs, "warmup": None, "pairs": pairs, "source": args.source,
-                     "rule": {"positive_seconds": args.positive_seconds,
-                              "one_seconds": args.one_seconds},
-                     "reasons": reasons}
+    previous = subsets.get(name, {})
+    batches = previous.get("batches", [])
+    if previous and not batches:          # the first review, recorded before batches existed
+        batches = [{k: previous[k] for k in ("pairs", "rule", "reasons") if k in previous}]
+    batches.append({"pairs": pairs, "rule": {"positive_seconds": args.positive_seconds,
+                                             "one_seconds": args.one_seconds},
+                    "reasons": reasons})
+    all_pairs = sorted({p for b in batches for p in b["pairs"]})
+    all_cvs = [k for k in sorted(pool["cvs"]) if any(p.startswith(k + ":") for p in all_pairs)]
+    subsets[name] = {"cvs": all_cvs, "warmup": None, "pairs": all_pairs, "source": args.source,
+                     "batches": batches}
     write_json(SUBSETS_FILE, subsets)
     write_kit(pool, name, cvs, None, set(pairs))
 
@@ -526,11 +586,14 @@ def main() -> None:
     p = sub.add_parser("pool", help="pool the top offers of every system")
     p.add_argument("--depth", type=int, default=DEFAULT_DEPTH)
     p.add_argument("--systems", nargs="+", help=f"default: {' '.join(DEFAULT_SYSTEMS)}")
+    p.add_argument("--models", nargs="+",
+                   help="model aliases: pool the five methods of each (e.g. mpnet e5)")
     p = sub.add_parser("kit", help="generate an annotator's labeling tool")
     p.add_argument("--annotator", required=True, help="short id, e.g. arij or a2 (no full name)")
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--all", action="store_true", help="every CV of the pool")
     group.add_argument("--subset", type=int, help="N CVs spread over the sectors, plus a warm-up CV")
+    p.add_argument("--round", type=int, help="only the pairs added by this pooling round")
     p.add_argument("--reselect", action="store_true", help="draw the subset again")
     p = sub.add_parser("import", help="merge an exported labels file")
     p.add_argument("file", type=Path)

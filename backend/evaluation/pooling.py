@@ -20,6 +20,9 @@ Three properties keep the judgments valid:
 - Reproducible: the pool records the systems, the depth and the catalogue it
   was drawn from (the highest offer id), so the evaluation can rank the same
   catalogue later, after the daily scraping has added and retired offers.
+  Every later round, and the evaluation itself, ranks the first round's
+  catalogue (Filters.catalog_max_id), never the current one: a system pooled
+  in round 2 must compete on the offers the round-1 systems saw.
 """
 from __future__ import annotations
 
@@ -121,6 +124,41 @@ def labeling_order(cv_keys: Iterable[str], subsets: Mapping[str, Mapping]) -> li
         if k in keys and k not in order:
             order.append(k)
     return order
+
+
+def catalog_snapshot(pool: dict, current: dict) -> dict:
+    """The catalogue every round ranks: the first round's, or the current one for a new pool.
+
+    current: {"max_offer_id", "eligible_offers"} measured now. The snapshot
+    has the same keys.
+    """
+    rounds = pool.get("rounds") or []
+    return dict(rounds[0]["catalog"]) if rounds else dict(current)
+
+
+def check_snapshot(snapshot: dict, offers_in_snapshot_now: int) -> None:
+    """Refuse to rank a snapshot whose offers changed since it was recorded.
+
+    offers_in_snapshot_now: the non-duplicate offers with an id up to the
+    snapshot's highest id, counted now. Offers scraped later have higher ids
+    and do not count; a difference therefore means offers of the snapshot
+    were deleted, re-flagged as duplicates, or were inactive when it was
+    taken, and the pooled rankings can no longer be reproduced.
+    """
+    expected = snapshot["eligible_offers"]
+    if offers_in_snapshot_now != expected:
+        raise ValueError(
+            f"the catalogue of the pool changed: {offers_in_snapshot_now} non-duplicate offers "
+            f"with id <= {snapshot['max_offer_id']} now, {expected} when the pool was drawn")
+
+
+def round_pairs(pool: dict, round_no: int) -> set[str]:
+    """Pair ids added by one round of pooling (the pairs a new round's kit must judge)."""
+    known = {r["round"] for r in pool.get("rounds", [])}
+    if round_no not in known:
+        raise ValueError(f"round {round_no} is not in the pool (rounds: {sorted(known)})")
+    return {pair_id(cv, p["offer_id"]) for cv, e in pool["cvs"].items()
+            for p in e["pairs"] if p["round"] == round_no}
 
 
 def pool_size(pool: dict) -> int:

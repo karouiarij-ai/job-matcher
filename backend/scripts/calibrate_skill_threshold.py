@@ -19,7 +19,7 @@ import sys
 
 import numpy as np
 
-from ml.embeddings import embed_texts, resolve_model
+from ml.embeddings import embed_texts, prefix_for, resolve_model
 from ml.skill_pairs import DIFFERENT, EQUIVALENT
 
 
@@ -56,9 +56,10 @@ def main() -> None:
         name = resolve_model(alias)
         model = SentenceTransformer(name, device="cpu")
         sims = {}
+        prefix = prefix_for(name, "symmetric")
         for label, pairs in (("equivalent", EQUIVALENT), ("different", DIFFERENT)):
-            a, _ = embed_texts(model, [p[0] for p in pairs])
-            b, _ = embed_texts(model, [p[1] for p in pairs])
+            a, _ = embed_texts(model, [p[0] for p in pairs], prefix=prefix)
+            b, _ = embed_texts(model, [p[1] for p in pairs], prefix=prefix)
             sims[label] = (a * b).sum(axis=1)
         pos, neg = sims["equivalent"], sims["different"]
         t, acc = best_threshold(pos, neg)

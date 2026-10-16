@@ -204,10 +204,12 @@ class _Result(list):
 
 
 @pytest.fixture(autouse=True)
-def fresh_caches():
-    from ml import late_fusion
+def fresh_caches(monkeypatch):
+    from ml import late_fusion, skills
     late_fusion._skill_vectors.clear()
     late_fusion._skill_weights.clear()
+    # the toy model "m" needs a threshold, like any real model
+    monkeypatch.setitem(skills.THRESHOLDS, "m", 0.60)
 
 
 def test_coverage_variant_ranks_by_covered_skills_and_explains_them():
