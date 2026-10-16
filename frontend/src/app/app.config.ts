@@ -1,4 +1,4 @@
-import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
@@ -10,6 +10,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Route data (e.g. a page heading) and parameters arrive as component inputs.
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([adminTokenInterceptor])),
+    // XMLHttpRequest backend (no withFetch()): fetch cannot report upload
+    // progress, and the CV upload shows it.
+    provideHttpClient(withInterceptors([adminTokenInterceptor])),
   ],
 };

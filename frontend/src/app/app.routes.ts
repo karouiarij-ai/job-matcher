@@ -11,8 +11,7 @@ export const routes: Routes = [
   {
     path: 'upload',
     title: 'Upload your CV · Khedma',
-    loadComponent: () => import('./pages/upcoming/upcoming').then((m) => m.Upcoming),
-    data: { heading: 'Upload your CV' },
+    loadComponent: () => import('./pages/upload/upload').then((m) => m.Upload),
   },
   {
     path: 'profile',

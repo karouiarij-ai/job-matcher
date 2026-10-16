@@ -1,0 +1,395 @@
+:host {
+  display: block;
+  padding-top: 16px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 64px;
+  align-items: start;
+}
+
+.main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  max-width: 620px;
+}
+
+h1 {
+  font-size: clamp(32px, 4.5vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.lede {
+  font-size: 18px;
+  color: var(--mat-sys-on-surface-variant);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+// ---------------------------------------------------------------- drop zone
+
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  border: 2px dashed var(--mat-sys-outline);
+  border-radius: var(--km-radius-card);
+  background: var(--mat-sys-surface-container-low);
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 150ms, border-color 150ms;
+
+  mat-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 40px;
+    color: var(--mat-sys-primary);
+  }
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  &:hover,
+  &.is-over {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 3px;
+  }
+}
+
+.drop__main {
+  font-size: 18px;
+  font-weight: 600;
+
+  u {
+    color: var(--mat-sys-primary);
+    text-underline-offset: 3px;
+  }
+}
+
+.drop__hint {
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.problem {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+  font-size: 15px;
+}
+
+.privacy {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--km-match);
+  }
+}
+
+// ---------------------------------------------------------------- upload progress
+
+.bar {
+  height: 10px;
+  border-radius: var(--km-radius-chip);
+  background: var(--mat-sys-surface-container-highest);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--mat-sys-primary);
+    transition: width 120ms linear;
+  }
+}
+
+// ---------------------------------------------------------------- processing steps
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+
+  li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding: 12px 0;
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 0.6;
+    transition: opacity 200ms;
+  }
+
+  li.is-now,
+  li.is-done {
+    opacity: 1;
+  }
+
+  li.is-now {
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.steps__mark {
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--mat-sys-outline);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .is-done & {
+    border-color: var(--km-match);
+    background: var(--km-match);
+    color: var(--mat-sys-surface);
+  }
+
+  .is-now & {
+    border-color: var(--mat-sys-primary);
+    border-top-color: transparent;
+    animation: spin 0.9s linear infinite;
+  }
+}
+
+.steps__text {
+  display: grid;
+  gap: 2px;
+
+  strong {
+    font-size: 17px;
+  }
+
+  span {
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+// ---------------------------------------------------------------- result
+
+.found {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  div {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--mat-sys-surface-container);
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 13px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  li {
+    padding: 5px 12px;
+    border-radius: var(--km-radius-chip);
+    background: var(--km-match-soft);
+    color: var(--km-match);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  li.more {
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+// ---------------------------------------------------------------- the CV sheet
+// One illustration that follows the real step: a beam reads the page, the
+// lines light up as the model finds the content, then they shrink to points
+// (the vectors), and turn green when the profile is ready.
+
+.sheet {
+  margin: 0;
+  position: sticky;
+  top: 96px;
+}
+
+.sheet__paper {
+  position: relative;
+  aspect-ratio: 210 / 297;
+  max-width: 100%;
+  padding: 28px 24px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  overflow: hidden;
+  transform: rotate(-2deg);
+  transition: transform 400ms ease;
+}
+
+.l {
+  display: block;
+  height: 8px;
+  width: 100%;
+  border-radius: 4px;
+  background: var(--mat-sys-surface-container-highest);
+  transform-origin: left center;
+  transition: background-color 300ms, transform 400ms ease, width 400ms ease;
+}
+
+.l--title { height: 16px; width: 62%; background: var(--mat-sys-on-surface-variant); opacity: 0.55; }
+.l--sub { width: 40%; }
+.l--head { height: 10px; width: 34%; margin-top: 10px; background: var(--mat-sys-primary); opacity: 0.5; }
+.l--short { width: 72%; }
+
+.sheet__beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  background: linear-gradient(to bottom, transparent,
+    color-mix(in srgb, var(--mat-sys-tertiary) 30%, transparent), transparent);
+  opacity: 0;
+}
+
+.sheet:not([data-phase='idle']) .sheet__paper {
+  transform: rotate(0deg);
+}
+
+// Reading: the beam sweeps the page.
+.sheet[data-phase='processing'][data-step='0'] .sheet__beam,
+.sheet[data-phase='sending'] .sheet__beam {
+  opacity: 1;
+  animation: sweep 1.8s ease-in-out infinite;
+}
+
+// Understanding: the lines light up one after another.
+.sheet[data-phase='processing'][data-step='1'] .l {
+  animation: found 2.4s ease-in-out infinite;
+
+  @for $i from 1 through 14 {
+    &:nth-child(#{$i}) { animation-delay: #{$i * 0.12}s; }
+  }
+}
+
+// Embedding: each line shrinks to a point.
+.sheet[data-phase='processing'][data-step='2'] .l {
+  width: 10px;
+  background: var(--mat-sys-primary);
+  opacity: 1;
+}
+
+// Ready: the page turns to the "matched" color.
+.sheet[data-phase='ready'] .l {
+  background: var(--km-match);
+  opacity: 0.8;
+}
+
+.sheet[data-phase='failed'] .l {
+  background: var(--km-missing-soft);
+  opacity: 1;
+}
+
+@keyframes sweep {
+  from { top: -30%; }
+  to { top: 100%; }
+}
+
+@keyframes found {
+  0%, 100% { background: var(--mat-sys-surface-container-highest); }
+  40% { background: var(--mat-sys-tertiary); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .sheet {
+    position: static;
+    width: 180px;
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet__beam { animation: none !important; opacity: 0 !important; }
+}

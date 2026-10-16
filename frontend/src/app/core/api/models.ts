@@ -7,6 +7,8 @@
  */
 
 export type CandidateStatus = 'processing' | 'ready' | 'failed';
+/** While processing: the step reached by the background task. */
+export type ProcessingStage = 'queued' | 'reading' | 'understanding' | 'embedding';
 export type Fusion = 'early' | 'late';
 export type SkillsMode = 'cosine' | 'coverage';
 export type FeedbackAction = 'like' | 'dismiss' | 'save' | 'unsave' | 'open';
@@ -34,6 +36,7 @@ export interface CandidateSummary {
   cv_key: string;
   source: string;
   status: CandidateStatus;
+  stage: ProcessingStage | null;
   error: string | null;
   title: string | null;
   language: string | null;

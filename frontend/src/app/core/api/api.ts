@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -32,11 +32,18 @@ export class CandidateApi {
     return this.http.get<Health>(`${API}/health`);
   }
 
-  /** Upload a CV; it is parsed in the background (poll candidate() until ready). */
-  upload(file: File): Observable<CandidateSummary> {
+  /**
+   * Upload a CV, with upload progress events. The CV is then parsed in the
+   * background: poll candidate() until its status is 'ready' or 'failed'.
+   * The response is 202 for a new file, 200 for a file uploaded before.
+   */
+  upload(file: File): Observable<HttpEvent<CandidateSummary>> {
     const form = new FormData();
     form.append('file', file);
-    return this.http.post<CandidateSummary>(`${API}/candidates`, form);
+    return this.http.post<CandidateSummary>(`${API}/candidates`, form, {
+      reportProgress: true,
+      observe: 'events',
+    });
   }
 
   candidate(id: number): Observable<CandidateDetail> {

@@ -1,0 +1,112 @@
+@let p = phase();
+<div class="layout">
+  <section class="main">
+    @switch (p.kind) {
+      @case ('idle') {
+        <h1>Upload your CV</h1>
+        <p class="lede">French or English, PDF or Word. Reading it takes about a minute.</p>
+
+        <label class="drop" [class.is-over]="dragging()" for="cv-file"
+               (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+          <mat-icon aria-hidden="true">upload_file</mat-icon>
+          <span class="drop__main">Drop your CV here, or <u>choose a file</u></span>
+          <span class="drop__hint">PDF or .docx, up to 5 MB</span>
+          <input #picker id="cv-file" type="file" [accept]="accept" (change)="onPick(picker)" />
+        </label>
+
+        @if (p.problem) {
+          <p class="problem" role="alert">{{ p.problem }}</p>
+        }
+        @if (replacing()) {
+          <p class="note">This browser already has a profile. A new CV replaces it here.</p>
+        }
+        <p class="privacy">
+          <mat-icon aria-hidden="true">lock</mat-icon>
+          Your name, email and phone number are removed before anything is analysed, and the
+          CV is read by a model running on this server, not sent to an online service.
+        </p>
+      }
+
+      @case ('sending') {
+        <h1>Sending your CV</h1>
+        <p class="lede">{{ p.fileName }}</p>
+        <div class="bar" role="progressbar" aria-label="Upload" [attr.aria-valuenow]="p.percent"
+             aria-valuemin="0" aria-valuemax="100">
+          <span [style.width.%]="p.percent"></span>
+        </div>
+      }
+
+      @case ('processing') {
+        <h1>Reading your CV</h1>
+        <p class="lede">
+          @if (p.fileName) { {{ p.fileName }}, }
+          {{ elapsed() }} s. It usually takes about a minute: most of it is the language model at work.
+        </p>
+        @if (queued()) {
+          <p class="note">Another CV is being read first. Yours starts right after.</p>
+        }
+        <ol class="steps" aria-live="polite">
+          @for (step of steps; track step.stage; let i = $index) {
+            <li [class.is-done]="i < current()" [class.is-now]="i === current()">
+              <span class="steps__mark" aria-hidden="true">
+                @if (i < current()) { <mat-icon>check</mat-icon> }
+              </span>
+              <span class="steps__text">
+                <strong>{{ step.label }}</strong>
+                <span>{{ step.detail }}</span>
+              </span>
+              <span class="sr-only">{{ i < current() ? 'done' : i === current() ? 'in progress' : 'waiting' }}</span>
+            </li>
+          }
+        </ol>
+      }
+
+      @case ('ready') {
+        <h1>Your profile is ready</h1>
+        <p class="lede">
+          @if (p.reused) { You uploaded this exact file before, so its profile was reused. }
+          @else { Here is what we found. Check it before looking at your matches. }
+        </p>
+        <dl class="found">
+          <div><dt>Job title</dt><dd>{{ p.candidate.title ?? 'Not found' }}</dd></div>
+          <div><dt>Experience</dt>
+            <dd>{{ p.candidate.years_of_experience !== null ? (p.candidate.years_of_experience | number: '1.0-1') + ' years' : 'Not found' }}</dd></div>
+          <div><dt>Skills</dt><dd>{{ p.candidate.skills.length }}</dd></div>
+          <div><dt>Languages</dt><dd>{{ p.candidate.languages.join(', ') || 'Not found' }}</dd></div>
+        </dl>
+        @if (p.candidate.skills.length) {
+          <ul class="chips" aria-label="Some of your skills">
+            @for (s of p.candidate.skills.slice(0, 10); track s) { <li>{{ s }}</li> }
+            @if (p.candidate.skills.length > 10) { <li class="more">+{{ p.candidate.skills.length - 10 }}</li> }
+          </ul>
+        }
+        <div class="actions">
+          <a mat-flat-button routerLink="/profile">Review my profile</a>
+          <a mat-button routerLink="/matches">Skip to my matches</a>
+        </div>
+      }
+
+      @case ('failed') {
+        <h1>We could not read this CV</h1>
+        <p class="problem" role="alert">{{ p.message }}</p>
+        <div class="actions">
+          <button mat-flat-button type="button" (click)="reset()">Upload another file</button>
+        </div>
+      }
+    }
+  </section>
+
+  <figure class="sheet" [attr.data-phase]="p.kind" [attr.data-step]="current()" aria-hidden="true">
+    <div class="sheet__paper">
+      <span class="l l--title"></span>
+      <span class="l l--sub"></span>
+      <span class="l l--head"></span>
+      <span class="l"></span><span class="l l--short"></span><span class="l"></span>
+      <span class="l l--head"></span>
+      <span class="l l--short"></span><span class="l"></span><span class="l l--short"></span>
+      <span class="l l--head"></span>
+      <span class="l"></span><span class="l l--short"></span>
+      <span class="sheet__beam"></span>
+    </div>
+  </figure>
+</div>
