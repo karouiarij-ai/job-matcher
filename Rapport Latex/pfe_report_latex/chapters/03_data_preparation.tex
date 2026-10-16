@@ -1,0 +1,50 @@
+\chapter{Data Preparation}
+\label{ch:data-preparation}
+
+\section*{Introduction}
+\todo{One paragraph introducing the chapter.}
+
+\section{Job offer collection pipeline}
+\subsection{Scraping}
+\todo{Tools (requests, BeautifulSoup, Playwright), pagination, rate limiting.}
+\subsection{Periodic updates}
+\todo{Scheduling, unique keys, incremental processing, expired offers.}
+\subsection{Cleaning and deduplication}
+\todo{HTML removal, normalization, cross-site duplicates, language detection.}
+
+\section{CV parsing}
+\subsection{Text extraction}
+\todo{PyMuPDF with column-aware block ordering, python-docx, OCR fallback.}
+\subsection{Information extraction with a local LLM}
+\todo{Model run with Ollama, JSON schema, prompt, validation with Pydantic, retries.}
+
+\begin{lstlisting}[caption={Target schema for a parsed CV (excerpt)},label={lst:schema}]
+class CandidateProfile(BaseModel):
+    skills: list[str]
+    experiences: list[Experience]
+    education: list[str]
+    languages: list[str]
+    location: str | None = None
+\end{lstlisting}
+
+\subsection{Job offer parsing}
+\todo{Same pipeline; required vs nice-to-have skills.}
+
+\section{Normalization}
+\todo{Skill mapping to the ESCO taxonomy~\cite{esco}, synonym dictionary, derived features
+(total years of experience with merged intervals).}
+
+\section{Text representation}
+\subsection{Sentence embeddings}
+\todo{Principle of sentence-transformers~\cite{reimers2019sbert}; models used; vector size;
+L2 normalization.}
+\subsection{Handling long texts}
+\todo{Per-section embedding and chunk averaging.}
+\subsection{Vector storage}
+\todo{PostgreSQL with pgvector~\cite{pgvector}.}
+
+\section{Privacy and data protection}
+\todo{Consent, removal of personal identifiers before matching, local processing.}
+
+\section*{Conclusion}
+\todo{Summary of the prepared datasets.}

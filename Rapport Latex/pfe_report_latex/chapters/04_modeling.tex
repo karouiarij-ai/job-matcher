@@ -1,0 +1,77 @@
+\chapter{Modeling}
+\label{ch:modeling}
+
+\section*{Introduction}
+\todo{One paragraph introducing the chapter.}
+
+\section{Content-based recommendation approach}
+\todo{Each offer is described by its content; the candidate profile is the parsed CV;
+offers are ranked by similarity to the profile.}
+
+\section{Similarity measure}
+The relevance of a job offer $j$ for a candidate $c$ is measured by the cosine similarity
+of their embeddings:
+\begin{equation}
+  \cos(\mathbf{c}, \mathbf{j}) = \frac{\mathbf{c} \cdot \mathbf{j}}{\lVert \mathbf{c} \rVert \, \lVert \mathbf{j} \rVert}
+  \label{eq:cosine}
+\end{equation}
+With L2-normalized vectors, Equation~\eqref{eq:cosine} reduces to a dot product.
+
+\section{Baseline: TF-IDF}
+\todo{TF-IDF vectors with the same cosine ranking, as a non-neural reference.}
+
+\section{Early fusion}
+\todo{All fields (skills, experience, education, title) are concatenated into one text,
+giving one embedding per document and a single score.}
+
+\section{Late fusion}
+Each field $k$ is embedded separately and the scores are combined with weights:
+\begin{equation}
+  \text{score}(c, j) = \sum_{k} w_k \cos(\mathbf{c}_k, \mathbf{j}_k),
+  \qquad \sum_k w_k = 1
+  \label{eq:late-fusion}
+\end{equation}
+\todo{Fields used, initial hand-set weights, weight tuning by grid search.}
+
+\begin{table}[H]
+  \centering
+  \caption{Early fusion vs late fusion}
+  \label{tab:fusion}
+  \begin{tabularx}{\textwidth}{@{}lXX@{}}
+    \toprule
+    \textbf{Criterion} & \textbf{Early fusion} & \textbf{Late fusion} \\
+    \midrule
+    Vectors per document & One & One per field \\
+    Field weighting      & Implicit & Explicit weights $w_k$ \\
+    Explainability       & Single opaque score & Score breakdown per field \\
+    Long texts           & Truncation risk & Each field fits the input limit \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Embedding models compared}
+\begin{table}[H]
+  \centering
+  \caption{Embedding models evaluated}
+  \label{tab:models}
+  \begin{tabular}{@{}lcl@{}}
+    \toprule
+    \textbf{Model} & \textbf{Dim.} & \textbf{Languages} \\
+    \midrule
+    all-MiniLM-L6-v2                       & 384 & Mostly English \\
+    paraphrase-multilingual-MiniLM-L12-v2  & 384 & Multilingual \\
+    paraphrase-multilingual-mpnet-base-v2  & 768 & Multilingual \\
+    multilingual-e5-base                   & 768 & Multilingual \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Filtering and thresholding}
+\todo{Hard filters (location, contract type, language), pre- vs post-filtering,
+minimum score threshold.}
+
+\section{Explainability}
+\todo{Matched and missing skills, per-field contribution from late fusion.}
+
+\section*{Conclusion}
+\todo{Summary of the configurations to evaluate.}

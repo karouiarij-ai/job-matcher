@@ -1,0 +1,84 @@
+% =====================================================================
+%  End-of-study project report
+%  Intelligent Job Recommendation System (CV <-> job offer matching)
+%  Data Science & AI Engineering - TekUP University
+%  Methodology: CRISP-DM
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- Encoding & language ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}   % French report: replace with [french]
+\usepackage{lmodern}
+
+% ---------- Layout ----------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{parskip}
+
+% ---------- Math, tables, figures ----------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+% ---------- Code ----------
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+% ---------- References & links ----------
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Project settings ----------
+\input{frontmatter/settings}
+
+\begin{document}
+
+% ===================== Front matter =====================
+\pagenumbering{roman}
+\input{frontmatter/titlepage}
+\input{frontmatter/dedication}
+\input{frontmatter/acknowledgements}
+\input{frontmatter/abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\input{frontmatter/acronyms}
+
+% ===================== Main matter =====================
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\input{chapters/introduction}
+\input{chapters/01_business_understanding}
+\input{chapters/02_data_understanding}
+\input{chapters/03_data_preparation}
+\input{chapters/04_modeling}
+\input{chapters/05_evaluation}
+\input{chapters/06_deployment}
+\input{chapters/conclusion}
+
+% ===================== Back matter =====================
+\clearpage
+\addcontentsline{toc}{chapter}{Bibliography}
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\input{chapters/appendices}
+
+\end{document}

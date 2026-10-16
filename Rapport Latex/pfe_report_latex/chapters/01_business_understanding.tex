@@ -1,0 +1,336 @@
+%%%%%%%%%%%%%%%%%%%% FILE: chapters/01_business_understanding.tex %%%%%%%%%%%%%%%%%%%%
+\chapter{Business Understanding}
+\label{ch:business}
+
+\section*{Introduction}
+Business understanding is the first phase of CRISP-DM~\cite{chapman2000crisp}. Its role is to
+state the problem in business terms before any data is touched, to turn it into a data science
+problem, and to fix the criteria that will later decide whether the project succeeded. This
+chapter presents the context of online recruitment in Tunisia, formulates the job
+recommendation problem, sets the business and data science objectives, reviews the state of the
+art, describes the constraints of the project, and explains how the CRISP-DM methodology
+organizes the work.
+
+% ---------------------------------------------------------------------------------------
+\section{Project context}
+\label{sec:context}
+
+In Tunisia, online job boards are the main channel connecting candidates and employers.
+Generalist platforms such as Tanitjobs~\cite{tanitjobs}, active since 2006, and
+Keejob~\cite{keejob}, which reports a base of about 450{,}000 CVs and
+40{,}000 companies~\cite{africanmanager2025keejob}, publish thousands of offers in every sector
+and region. Other boards, such as Rekrute and the public portal emploi.nat.tn, cover more
+specific segments. On 2~October~2026, the home page of Tanitjobs alone announced 3{,}381 active
+offers, and the job sitemap of Keejob listed 979.
+
+For a candidate, this volume is both an opportunity and a burden. Finding relevant offers means
+repeating keyword searches, opening many listings, and judging each one against one's own
+profile. Keyword search has two well-known limits in this setting:
+\begin{itemize}
+  \item \textbf{Vocabulary mismatch.} The same job is described with different words: a
+        ``backend developer'' and an ``API engineer'' can be the same position, but a keyword
+        query for one does not retrieve the other.
+  \item \textbf{Multilingual content.} Tunisian CVs and job offers are written mainly in French
+        and English, often mixing both, with some offers in Arabic, Italian or German. A query
+        in one language misses relevant offers written in another.
+\end{itemize}
+
+Some platforms have started to advertise AI-based matching, but the logic behind their
+recommendations is not visible to the candidate, who cannot tell why an offer was suggested or
+what is missing from their profile.
+
+% ---------------------------------------------------------------------------------------
+\section{Problem statement}
+\label{sec:problem}
+
+The project addresses the following question: \emph{given the CV of a candidate, which of the
+currently published job offers are the most relevant, and why?}
+
+Formally, let $c$ be a candidate profile extracted from a CV, and let
+$\mathcal{J} = \{j_1, \dots, j_n\}$ be the catalog of active job offers. After hard filters
+(location, contract type, language) reduce $\mathcal{J}$ to a subset
+$\mathcal{J}_c \subseteq \mathcal{J}$, the system must compute a relevance score
+$s(c, j)$ for every $j \in \mathcal{J}_c$ and return the $k$ offers with the highest scores,
+each one accompanied by an explanation (matched skills, missing skills, and the contribution of
+each part of the profile to the score).
+
+This formulation has three practical consequences:
+\begin{itemize}
+  \item the score must capture \emph{meaning} rather than shared keywords, and must work across
+        French and English;
+  \item a new candidate must receive recommendations immediately, without any history of
+        interactions (the \emph{cold-start} situation);
+  \item the catalog changes every day, so new offers must become recommendable as soon as they
+        are published, and expired offers must disappear.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------
+\section{Objectives and success criteria}
+\label{sec:objectives}
+
+\subsection{Business objectives}
+\begin{enumerate}
+  \item Help candidates find relevant offers faster, by replacing repeated keyword searches with
+        a ranked list built from their CV.
+  \item Make every recommendation understandable: show which skills match, which are missing,
+        and what drives the score.
+  \item Keep the catalog current through automatic, periodic collection of offers.
+  \item Offer a modern, engaging interface in which the candidate reviews the extracted profile
+        and reacts to each recommendation.
+\end{enumerate}
+
+\subsection{Data science objectives}
+\begin{enumerate}
+  \item Collect job offers automatically and incrementally from Tunisian job boards, in line
+        with their terms of use and robots.txt rules.
+  \item Turn unstructured CVs and offers into a common structured representation (skills,
+        experience, education, languages, location), using a free local language model.
+  \item Represent profiles and offers as dense vectors with pretrained multilingual sentence
+        embeddings, and rank offers by cosine similarity (content-based filtering).
+  \item Implement and compare two strategies for combining profile fields: early fusion and late
+        fusion.
+  \item Compare several free embedding models against a TF-IDF baseline on a hand-labeled test
+        set, using standard ranking metrics.
+\end{enumerate}
+
+\subsection{Success criteria}
+Table~\ref{tab:success} lists the criteria used to judge the project. They are measurable, so
+that every design choice in the following chapters is justified by numbers.
+
+\begin{table}[H]
+  \centering
+  \caption{Success criteria of the project}
+  \label{tab:success}
+  \begin{tabularx}{\textwidth}{@{}lXl@{}}
+    \toprule
+    \textbf{Dimension} & \textbf{Criterion} & \textbf{Target} \\
+    \midrule
+    Ranking quality   & NDCG@10 and Precision@10 of the final configuration on the test set
+                      & Above the TF-IDF baseline \\
+    Fusion strategy   & Early and late fusion both evaluated on the same test set
+                      & Comparison reported \\
+    CV parsing        & Precision and recall of extracted skills on annotated CVs
+                      & F1 $\geq 0.80$ \\
+    Data collection   & Share of scraped pages parsed correctly
+                      & $\geq 95\,\%$ \\
+    Freshness         & Catalog refreshed automatically
+                      & Daily \\
+    Latency           & Time to rank the catalog for one candidate (CPU)
+                      & $< 2$ s \\
+    Explainability    & Recommendations shown with matched and missing skills
+                      & 100\,\% of cards \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------------------
+\section{State of the art}
+\label{sec:sota}
+
+\subsection{Existing job matching applications}
+Job matching products fall into two families. The first family borrows the \emph{swipe}
+interaction of dating applications: the candidate sees one offer at a time and swipes to accept
+or reject it. Applications such as Switch and Jobr popularized this format for job search, and
+more recent applications such as Sorce combine it with AI-based matching.
+\todo{Add references for Switch, Jobr and Sorce.}
+The second family is formed by the job boards themselves, which increasingly add automatic
+profile filling and matching features to their search engines; Tanitjobs, for example,
+advertises AI-based matching of candidate profiles to offers~\cite{tanitjobs}.
+
+These products show that candidates value a fast, low-effort way to review offers. However,
+their matching logic is closed, and they rarely explain why an offer is recommended. The present
+project keeps the engaging interaction but makes the score and its components visible.
+
+\subsection{Recommender systems}
+Recommender systems are usually divided into two main approaches~\cite{lops2011content}:
+\begin{itemize}
+  \item \textbf{Collaborative filtering} recommends items that similar users liked. It needs a
+        history of interactions, and suffers from the cold-start problem: a new user, or a new
+        item, has no history and therefore no recommendation.
+  \item \textbf{Content-based filtering} recommends items whose content is similar to the user's
+        profile. It needs no other users, works for a new candidate as soon as the CV is
+        uploaded, and can recommend a new offer as soon as it is collected. Its main limit is
+        over-specialization: it only suggests items close to the existing profile.
+\end{itemize}
+
+Content-based filtering fits this project. There is no interaction history at launch, the
+catalog changes every day, and the input of each candidate (a CV) is itself rich content.
+Collaborative signals can be added later, once user reactions have been logged.
+
+\subsection{Text representation}
+Content-based filtering depends on how texts are represented. The classic representation,
+TF-IDF~\cite{salton1988term}, weights each word by its frequency in a document and its rarity in
+the corpus. It is fast and transparent, but two texts with no word in common get a similarity of
+zero, which is exactly the vocabulary mismatch described in Section~\ref{sec:context}.
+
+Transformer models such as BERT~\cite{devlin2019bert} produce contextual representations of
+words, but comparing two texts with BERT directly is slow. Sentence-BERT~\cite{reimers2019sbert}
+solves this by fine-tuning a siamese network so that each sentence is mapped to a single vector,
+and semantically similar sentences get close vectors; the similarity of two texts then reduces to
+a cosine between two precomputed vectors. MiniLM~\cite{wang2020minilm} compresses large
+transformers by distillation, which gives small models, such as all-MiniLM-L6-v2, that run on a
+CPU. Multilingual sentence embeddings are obtained by knowledge
+distillation~\cite{reimers2020multilingual}: a multilingual student model learns to reproduce, for
+a sentence and its translation, the vector that an English teacher model gives to the original
+sentence. A French CV and an English offer with the same meaning therefore land close together in
+the same vector space. Retrieval-oriented multilingual models such as
+multilingual-E5~\cite{wang2024me5} go further by training explicitly for query--passage matching.
+
+\subsection{Fusion strategies}
+A CV and a job offer each have several fields (skills, experience, education, job title). The
+fusion strategy decides where these fields are combined, a question first studied in multimedia
+analysis~\cite{snoek2005fusion}:
+\begin{itemize}
+  \item \textbf{Early fusion} combines the fields \emph{before} computing similarity: all fields
+        are merged into one text, or one vector, giving a single score per pair.
+  \item \textbf{Late fusion} keeps the fields separate until the end: one similarity is computed
+        per field, and the scores are combined with weights.
+\end{itemize}
+Late fusion gives explicit control over the weight of each field and a per-field breakdown of the
+score, which supports explainability; early fusion is simpler. Since neither is better in
+general, both are implemented and compared experimentally in this project.
+
+% ---------------------------------------------------------------------------------------
+\section{Constraints and risks}
+\label{sec:constraints}
+
+CRISP-DM asks to assess the situation before starting: the resources, constraints and risks
+that will shape the solution~\cite{chapman2000crisp}. Table~\ref{tab:constraints} summarizes
+them.
+
+\begin{table}[H]
+  \centering
+  \caption{Constraints, risks and their mitigation}
+  \label{tab:constraints}
+  \begin{tabularx}{\textwidth}{@{}lXX@{}}
+    \toprule
+    \textbf{Aspect} & \textbf{Constraint or risk} & \textbf{Response} \\
+    \midrule
+    Team size   & Individual project: one person covers data, machine learning, backend
+                  and frontend
+                & Iterative delivery: thin end-to-end version first, then depth;
+                  planned scope cuts \\
+    Cost        & Only free tools and models; no paid API
+                & Open-source models from Hugging Face; local LLM run with Ollama \\
+    Hardware    & Laptop CPU, limited bandwidth
+                & Small embedding models (384 dimensions); 3B LLM as fallback \\
+    Data access & Job boards may forbid or block automated access
+                & robots.txt and terms checked; protections respected, never bypassed;
+                  low request rate \\
+    Privacy     & CVs contain personal data
+                & CVs collected with consent; identifiers removed before matching;
+                  processing kept local \\
+    Evaluation  & No public labeled dataset for Tunisian offers
+                & Hand-labeled test set of about 30 CVs \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------------------
+\section{Methodology: CRISP-DM}
+\label{sec:crispdm}
+
+The project follows CRISP-DM (Cross-Industry Standard Process for Data
+Mining)~\cite{chapman2000crisp,wirth2000crisp}, the most widely used process model for data
+science projects. It divides a project into six phases (Figure~\ref{fig:crispdm}). The phases are
+not strictly sequential: the arrows in the cycle show that results in one phase often send the
+work back to an earlier one, for example when evaluation reveals that a representation choice
+must be revised.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      phase/.style={draw, rounded corners, fill=blue!8, minimum width=3.4cm,
+                    minimum height=1cm, align=center, font=\small},
+      arrow/.style={-{Stealth[length=2.5mm]}, thick, gray!70!black}]
+    \node[phase] (bu) at (90:3.3)  {Business\\understanding};
+    \node[phase] (du) at (30:3.3)  {Data\\understanding};
+    \node[phase] (dp) at (-30:3.3) {Data\\preparation};
+    \node[phase] (mo) at (-90:3.3) {Modeling};
+    \node[phase] (ev) at (-150:3.3){Evaluation};
+    \node[phase] (de) at (150:3.3) {Deployment};
+    \node[circle, draw, fill=orange!15, minimum size=1.6cm, font=\small\bfseries] (data) at (0,0) {Data};
+    \draw[arrow] (bu) to[bend left=12] (du);
+    \draw[arrow] (du) to[bend left=12] (bu);
+    \draw[arrow] (du) -- (dp);
+    \draw[arrow] (dp) to[bend left=12] (mo);
+    \draw[arrow] (mo) to[bend left=12] (dp);
+    \draw[arrow] (mo) -- (ev);
+    \draw[arrow] (ev) -- (de);
+    \draw[arrow, dashed] (ev) to[bend left=20] (bu);
+  \end{tikzpicture}
+  \caption{The CRISP-DM process, adapted from~\cite{chapman2000crisp}}
+  \label{fig:crispdm}
+\end{figure}
+
+Each chapter of this report corresponds to one phase. Table~\ref{tab:crispdm} shows how the
+phases apply to this project.
+
+\begin{table}[H]
+  \centering
+  \caption{CRISP-DM phases applied to the project}
+  \label{tab:crispdm}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    \textbf{Phase} & \textbf{Application in this project} \\
+    \midrule
+    Business understanding & Problem, objectives, success criteria, state of the art,
+                             constraints (this chapter) \\
+    Data understanding     & Choice of sources, exploratory analysis of offers and CVs
+                             (Chapter~\ref{ch:data-understanding}) \\
+    Data preparation       & Scraping, cleaning, CV parsing, normalization, embeddings
+                             (Chapter~\ref{ch:data-preparation}) \\
+    Modeling               & Content-based recommender, early and late fusion, embedding models
+                             (Chapter~\ref{ch:modeling}) \\
+    Evaluation             & Labeled test set, ranking metrics, experiments
+                             (Chapter~\ref{ch:evaluation}) \\
+    Deployment             & FastAPI backend, Angular interface, scheduled scraping, Docker
+                             (Chapter~\ref{ch:deployment}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------------------
+\section{Project planning}
+\label{sec:planning}
+
+The project is organized in iterations. The first iterations build a thin end-to-end version of
+the whole pipeline, from collection to ranking, and the following ones add depth, so that a
+working system exists at every stage and can be evaluated early. Table~\ref{tab:planning} lists
+the iterations, their deliverables, and the CRISP-DM phases they belong to.
+
+\begin{table}[H]
+  \centering
+  \caption{Project plan by iteration}
+  \label{tab:planning}
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xl@{}}
+    \toprule
+    \textbf{Iteration} & \textbf{Content} & \textbf{Deliverable} & \textbf{CRISP-DM phase} \\
+    \midrule
+    1 & Source analysis, job offer scraper, cleaning, scheduling
+      & Offer catalog refreshed automatically & Data underst. / prep. \\
+    2 & CV text extraction, LLM-based parsing, skill normalization
+      & Structured profiles and offers & Data preparation \\
+    3 & Embeddings, vector storage, early fusion ranking
+      & First end-to-end recommendations & Data prep. / modeling \\
+    4 & Late fusion, skill matching, score explanations
+      & Explained recommendations & Modeling \\
+    5 & Labeled test set, experiments, model comparison
+      & Final configuration & Evaluation \\
+    6 & Angular interface, API integration, Docker Compose
+      & Deployed web application & Deployment \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two scope cuts are prepared in case an iteration takes longer than planned: collecting offers
+from a single source, and comparing two embedding models instead of four.
+
+\section*{Conclusion}
+This chapter defined the problem the project solves: ranking Tunisian job offers for a given CV
+by meaning rather than by keywords, across French and English, with an explanation for every
+recommendation. The state of the art points to content-based filtering with multilingual sentence
+embeddings as the approach that fits the cold-start setting and the bilingual data, and leaves an
+open question, early versus late fusion, to be settled experimentally. The success criteria and
+the constraints are now fixed. The next chapter turns to the data: it describes the sources that
+were selected, and explores the collected offers and CVs.

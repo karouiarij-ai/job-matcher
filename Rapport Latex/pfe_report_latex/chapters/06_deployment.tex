@@ -1,0 +1,47 @@
+\chapter{Deployment}
+\label{ch:deployment}
+
+\section*{Introduction}
+\todo{One paragraph introducing the chapter.}
+
+\section{System architecture}
+\begin{figure}[H]
+  \centering
+  % \includegraphics[width=\textwidth]{architecture.pdf}
+  \fbox{\parbox{0.9\textwidth}{\centering\vspace{2.5cm}Architecture diagram\vspace{2.5cm}}}
+  \caption{Overall system architecture}
+  \label{fig:architecture}
+\end{figure}
+\todo{Angular front end, FastAPI backend with ML modules, PostgreSQL with pgvector,
+scheduled scraper, local LLM via Ollama.}
+
+\section{Technology stack}
+\begin{table}[H]
+  \centering
+  \caption{Technology stack}
+  \label{tab:stack}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Technologies} \\
+    \midrule
+    Front end   & Angular \\
+    Backend     & FastAPI, Python \\
+    ML          & sentence-transformers, scikit-learn, Ollama \\
+    Scraping    & requests, BeautifulSoup, Playwright, APScheduler \\
+    Storage     & PostgreSQL, pgvector \\
+    Deployment  & Docker Compose \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Backend API}
+\todo{Main endpoints (CV upload, profile, recommendations, feedback).}
+
+\section{User interface}
+\todo{Screenshots: CV upload, profile review, match cards with explanations, filters.}
+
+\section{Containerization}
+\todo{Docker Compose services.}
+
+\section*{Conclusion}
+\todo{Summary of the delivered application.}

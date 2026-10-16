@@ -1,0 +1,41 @@
+% ---------- Project information (edit here once) ----------
+\newcommand{\projecttitle}{Intelligent Job Recommendation System}
+\newcommand{\projectsubtitle}{Matching CVs and Job Offers with Semantic Embeddings and Content-Based Filtering}
+\newcommand{\studentname}{Arij [Last name]}
+\newcommand{\supervisorname}{[Professor's name]}
+\newcommand{\university}{TekUP University}
+\newcommand{\degree}{Data Science and Artificial Intelligence Engineering}
+\newcommand{\academicyear}{2026 -- 2027}
+\newcommand{\defensedate}{[Defense date]}
+
+% ---------- Placeholder for text still to write ----------
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO:} #1\textbf{]}}}
+
+% ---------- Header / footer ----------
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Chapter title style ----------
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{15pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{30pt}
+
+% ---------- Code listings (Python) ----------
+\definecolor{codebg}{RGB}{247,247,247}
+\definecolor{codecomment}{RGB}{110,110,110}
+\definecolor{codekeyword}{RGB}{0,82,155}
+\definecolor{codestring}{RGB}{163,21,21}
+\lstset{
+  language=Python,
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekeyword}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestring},
+  numbers=left, numberstyle=\tiny\color{codecomment},
+  breaklines=true, frame=single, rulecolor=\color{gray!40},
+  showstringspaces=false, captionpos=b
+}

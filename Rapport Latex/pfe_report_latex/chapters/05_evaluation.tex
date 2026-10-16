@@ -1,0 +1,50 @@
+\chapter{Evaluation}
+\label{ch:evaluation}
+
+\section*{Introduction}
+\todo{One paragraph introducing the chapter.}
+
+\section{Evaluation protocol}
+\subsection{Labeled test set}
+\todo{Number of CVs, candidate offers per CV, relevance scale, labeling process.}
+\subsection{Metrics}
+\todo{Precision@$k$, Recall@$k$, MRR, NDCG@$k$~\cite{jarvelin2002ndcg} with $k \in \{5, 10\}$.}
+\begin{equation}
+  \text{NDCG@}k = \frac{\text{DCG@}k}{\text{IDCG@}k},
+  \qquad
+  \text{DCG@}k = \sum_{i=1}^{k} \frac{2^{rel_i} - 1}{\log_2(i + 1)}
+\end{equation}
+
+\section{CV parsing evaluation}
+\todo{Field-level precision and recall on annotated CVs.}
+
+\section{Recommendation experiments}
+\begin{table}[H]
+  \centering
+  \caption{Ranking results on the test set}
+  \label{tab:results}
+  % Replace with \input{tables/results.tex} exported by pandas .to_latex()
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Exp.} & \textbf{Configuration} & \textbf{P@10} & \textbf{R@10} & \textbf{MRR} & \textbf{NDCG@10} \\
+    \midrule
+    Baseline & TF-IDF, early fusion            & -- & -- & -- & -- \\
+    E1       & MiniLM-L6, early fusion         & -- & -- & -- & -- \\
+    E2       & MiniLM-L6, late fusion (manual) & -- & -- & -- & -- \\
+    E3       & MiniLM-L6, late fusion (tuned)  & -- & -- & -- & -- \\
+    E4       & Multilingual MiniLM, best fusion & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Embedding model comparison}
+\todo{Quality vs embedding time per 1,000 offers vs storage per vector.}
+
+\section{Discussion}
+\todo{Which configuration wins and why; error analysis on failed recommendations.}
+
+\section{Final configuration}
+\todo{Chosen model, fusion method and weights.}
+
+\section*{Conclusion}
+\todo{Transition to deployment.}

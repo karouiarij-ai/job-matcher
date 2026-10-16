@@ -1,0 +1,270 @@
+\chapter{Data Understanding}
+\label{ch:data-understanding}
+
+\section*{Introduction}
+This chapter describes the two kinds of data the system works with: job offers
+collected from the web, and CVs uploaded by candidates. For each one, it presents
+the source, the volume and the available fields, then explores the content of the
+offers: where they come from, which sectors and profiles they target, in which
+language they are written and how long they are. It ends with an assessment of
+data quality. Each observation is linked to a design decision taken in the data
+preparation and modeling phases (Chapters~\ref{ch:data-preparation}
+and~\ref{ch:modeling}).
+
+\section{Data sources}
+
+\subsection{Job offers}
+Several Tunisian job boards were considered in the business understanding phase
+(Chapter~\ref{ch:business}). Their terms of use and \texttt{robots.txt} files were
+checked before any collection. LinkedIn was excluded from the start, because its
+terms of use forbid automated collection. Tanitjobs, the largest Tunisian board,
+was the intended primary source, but its pages are protected by an anti-bot
+service that rejects automated requests; bypassing such a protection would go
+against the site's explicit choice, so this source was abandoned. Keejob, which
+is strong on young graduates and junior profiles, became the single source of
+the project. Rekrute and emploi.nat.tn were kept as possible extensions, outside
+the scope of the ten-day plan.
+
+The Keejob collector discovers offers through the site's sitemap, then downloads
+each offer page at a low request rate. From each page it extracts the structured
+metadata embedded in the page (employment type, validity date) and the details
+block displayed to visitors (sector, location, experience, education level,
+contract type, salary, work mode, required languages), together with the title,
+the company and the full description. Each record also stores its source URL, its
+publication date and a unique key, used for incremental updates. In total, each
+offer is described by 23 fields.
+
+The offers kept were published between 4~September and 4~October 2026. This
+one-month window is not a choice of the project: a job board only lists offers
+that are still open, and most Keejob offers stay online for about thirty days.
+The catalog is therefore a snapshot of the open positions at collection time,
+which the daily refresh keeps up to date.
+
+\subsection{CVs}
+The second dataset is a sample of real CVs, collected with the explicit consent
+of their owners for this project. At the time of writing, it contains 22~CVs.
+They are stored only on the local machine, are never committed to the source
+repository, and are referred to in this report by anonymous identifiers.
+\todo{Formats (PDF, DOCX, scanned), languages and professional fields of the 22~CVs,
+from the CV statistics script.}
+
+These CVs play two roles. They are the input of the CV parsing pipeline, whose
+accuracy is measured on them, and they form the basis of the labeled test set used
+to evaluate the recommendations (Chapter~\ref{ch:evaluation}).
+
+\section{Initial data description}
+Table~\ref{tab:data-overview} summarizes the collected offers. Among the 925 records
+scraped, 19 were flagged as duplicates, meaning the same position published several
+times, and 906 offers were kept for the rest of the project.
+
+\input{tables/data-overview}
+
+\section{Exploratory data analysis}
+
+\subsection{Offer distribution}
+\paragraph{Geography.} The offers are strongly concentrated around the capital:
+Greater Tunis (Tunis, Ariana, Ben Arous and La Manouba) accounts for 61.3\,\% of the
+offers, followed by the coastal regions of Sousse, Nabeul, Monastir and Sfax
+(Figure~\ref{fig:eda-region}). Six offers are located outside Tunisia. A location
+filter therefore has to work at the level of the governorate or region, and a
+candidate based outside the main cities will see a much smaller catalog.
+
+\paragraph{Sectors.} The catalog covers the whole job market, not only technology
+(Figure~\ref{fig:eda-sector}). The largest sectors are commerce, sales and
+distribution, followed by the generic category ``Autres'', agri-food, health,
+banking and insurance, call centers and human resources. Information technology
+represents a small share of the offers (31~offers). This has two consequences: the
+recommender cannot rely on vocabulary specific to one domain, and the test CVs
+must cover several sectors to be representative of the catalog.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_region.pdf}
+    \caption{Top 10 regions}
+    \label{fig:eda-region}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_sector.pdf}
+    \caption{Top 10 sectors}
+    \label{fig:eda-sector}
+  \end{subfigure}
+  \caption{Distribution of the offers by region and by sector}
+  \label{fig:eda-region-sector}
+\end{figure}
+
+\paragraph{Job titles.} The most frequent words in job titles
+(Figure~\ref{fig:eda-title-words}) confirm this diversity: \emph{responsable},
+\emph{technicien}, \emph{chargé}, \emph{commercial}, \emph{comptable},
+\emph{maintenance}, \emph{agent} and \emph{ingénieur} lead the list. Titles are
+short, written in French, and often use both masculine and feminine forms
+(\emph{assistant}/\emph{assistante}), which a keyword search would treat as
+different words.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{eda_title_words.pdf}
+  \caption{Most frequent words in job titles}
+  \label{fig:eda-title-words}
+\end{figure}
+
+\paragraph{Required profile.} Unlike most fields, experience and education level are
+filled in for every offer, as categories chosen from fixed lists
+(Figure~\ref{fig:eda-profile}). Experience is expressed as ranges, from ``no
+experience'' to ``more than 10 years''; education ranges from primary school to
+doctorate, with vocational training as a separate category. Because they are
+complete and standardized, these two fields can be compared with the candidate's
+profile by rules, for example by checking that the candidate's years of experience
+fall within the required range, instead of being embedded as text.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_experience.pdf}
+    \caption{Required experience}
+    \label{fig:eda-experience}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_education.pdf}
+    \caption{Required education level}
+    \label{fig:eda-education}
+  \end{subfigure}
+  \caption{Profile required by the offers}
+  \label{fig:eda-profile}
+\end{figure}
+
+\paragraph{Publication dates.} Offers are published continuously over the
+collection window (Figure~\ref{fig:eda-date}): the only days without any new offer
+are a few Saturdays. This regular flow
+justifies a daily refresh of the catalog: a weekly refresh would show candidates
+offers that are up to a week old, while a daily run processes only a few dozen new
+offers.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{eda_offers_by_date.pdf}
+  \caption{Number of offers by publication date}
+  \label{fig:eda-date}
+\end{figure}
+
+\subsection{Language distribution}
+Two different notions of language must be distinguished: the language in which the
+offer is written, detected automatically from its description, and the spoken
+languages the employer requires from the candidate, given in the details block.
+
+The offers are overwhelmingly written in French (94.2\,\%), with a small share in
+English (3.6\,\%) and a few offers in Italian, German or Spanish
+(Table~\ref{tab:offer-languages}). Candidates, on the other hand, often write their
+CV in English, especially in technical fields.
+\todo{Confirm with the share of English CVs in the sample.} A
+monolingual English model would compare an English CV with a French offer through
+surface tokens only; a cross-lingual model, which maps both languages into the same
+vector space, is needed so that ``développeur'' and ``developer'' are close. This
+observation is the main justification for choosing the multilingual model
+paraphrase-multilingual-MiniLM-L12-v2 as the main embedding model.
+
+\input{tables/offer-languages}
+
+Among the required spoken languages (Figure~\ref{fig:eda-languages}), French, Arabic
+and English dominate. This field is missing for 18.9\,\% of the offers, so it can
+support a language filter but not replace the written language detected from the
+text.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\textwidth]{eda_required_languages.pdf}
+  \caption{Spoken languages required from the candidate}
+  \label{fig:eda-languages}
+\end{figure}
+
+\subsection{Text length}
+The median description contains 185 words (Figure~\ref{fig:eda-length}), with a long
+tail of detailed offers. What matters for the embedding models, however, is the
+length in tokens, measured with each model's own tokenizer
+(Table~\ref{tab:token-length}).
+
+\input{tables/token-length}
+
+The main model reads at most 128 tokens and would truncate 90.2\,\% of the
+descriptions; the baseline reads 256 tokens and would still truncate 68.9\,\% of
+them. Truncation would silently discard the end of most offers, which is often where
+the required profile and skills are listed. This finding led to the chunking
+strategy described in Chapter~\ref{ch:data-preparation}: each text is split into
+chunks that fit the model's input, and the chunk embeddings are averaged.
+
+The table also shows that the same descriptions produce more tokens with the
+baseline tokenizer (median 362) than with the multilingual one (median 301). The
+baseline vocabulary was built mainly from English text, so it splits French words
+into more sub-word pieces: a further sign that this model is not suited to the
+language of the catalog.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{eda_description_length.pdf}
+  \caption{Distribution of description length in words}
+  \label{fig:eda-length}
+\end{figure}
+
+\subsection{Most frequent skills}
+\todo{Top 20 skills in offers vs in CVs, from the CV statistics script, with
+Figure~\ref{fig:top-skills}.}
+
+\begin{figure}[H]
+  \centering
+  % \includegraphics[width=0.8\textwidth]{eda_top_skills.pdf}
+  \fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}Top 20 skills in job offers\vspace{2cm}}}
+  \caption{Most frequent skills in the collected job offers}
+  \label{fig:top-skills}
+\end{figure}
+
+\section{Data quality assessment}
+Table~\ref{tab:missing-fields} gives the share of missing values per field for the
+906 offers kept.
+
+%\input{tables/missing-fields}
+
+The core fields used for matching (title, description, sector, contract type,
+experience and education level) are complete. The quality issues are the following:
+
+\begin{itemize}
+  \item \textbf{Optional fields rarely filled.} The work mode (on site, remote,
+  hybrid) is missing for 76.3\,\% of the offers and the salary for 63.1\,\%. Neither
+  can be used as a filter: a ``remote only'' filter would hide most offers simply
+  because the information is absent.
+  \item \textbf{Anonymous employers.} 19.4\,\% of the offers hide the company name.
+  This has no effect on matching, which never uses the company, but the interface
+  must display these offers without a company.
+  \item \textbf{Duplicates.} 19 offers (2.1\,\%) are re-publications of another
+  offer. Left in the catalog, they would appear several times in the same
+  recommendation list; they are flagged and excluded.
+  \item \textbf{Noisy text.} Descriptions come from HTML pages and contain markup,
+  repeated whitespace and boilerplate. They are cleaned before any processing.
+  \item \textbf{Unreliable language detection on rare cases.} Detection works well
+  for French and English but is less reliable for the handful of offers detected in
+  other languages, which are often short.
+  \item \textbf{Skills are not a structured field.} Keejob has no field listing the
+  required skills: they are written inside the free-text description. They must be
+  extracted automatically, which introduces its own errors.
+  \item \textbf{Heterogeneous CVs.} CVs differ in format (one or two columns, PDF or
+  Word), language and structure (section headings vary in name and order).
+  \todo{Number of scanned CVs needing OCR, from the CV statistics script.}
+\end{itemize}
+
+\section*{Conclusion}
+The exploration of the data led to five decisions for the next phases. First, the
+offers are mostly in French while many CVs are in English, so the main embedding
+model must be cross-lingual. Second, most descriptions exceed the models' input
+length, so texts are split into chunks whose embeddings are averaged. Third,
+experience and education level are complete, standardized fields, so they are
+compared by rules rather than embedded as text. Fourth, skills are buried in free
+text, so they are extracted with a local language model. Fifth, only complete fields
+are used as hard filters (location, contract type, language), while sparse fields
+such as work mode and salary are only displayed. The catalog also covers many
+sectors beyond information technology, which the test set has to reflect. The next
+chapter describes how the data is prepared according to these decisions.

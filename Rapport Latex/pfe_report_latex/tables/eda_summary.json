@@ -1,0 +1,27 @@
+{
+  "records_scraped": 925,
+  "duplicates_flagged": 19,
+  "offers_kept": 906,
+  "publication_window": [
+    "2026-09-04",
+    "2026-10-04"
+  ],
+  "anonymous_company": 176,
+  "outside_tunisia": 6,
+  "salary_disclosed": 334,
+  "work_mode_missing": 691,
+  "languages_required_missing": 171,
+  "written_language": {
+    "fr": 853,
+    "en": 33,
+    "it": 8,
+    "de": 7,
+    "es": 2,
+    "ar": 1,
+    "pt": 1,
+    "mixed": 1
+  },
+  "description_words_median": 185.0,
+  "top_region_share_greater_tunis": 0.613,
+  "cleaning_report_generated_at": "2026-10-04T17:52:20"
+}
