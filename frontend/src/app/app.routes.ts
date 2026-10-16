@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { adminGuard } from './core/admin-session';
+import { confirmLeave } from './pages/profile/leave-guard';
 
 /**
  * Candidate pages at the root, the admin lab under /admin. Lab pages are
@@ -16,8 +17,8 @@ export const routes: Routes = [
   {
     path: 'profile',
     title: 'Your profile · Khedma',
-    loadComponent: () => import('./pages/upcoming/upcoming').then((m) => m.Upcoming),
-    data: { heading: 'Your profile' },
+    loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
+    canDeactivate: [confirmLeave],
   },
   {
     path: 'matches',

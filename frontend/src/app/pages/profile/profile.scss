@@ -1,0 +1,354 @@
+:host {
+  display: block;
+  padding-top: 16px;
+  padding-bottom: 48px;
+}
+
+h1 {
+  font-size: clamp(32px, 4.5vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+h3 {
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lede {
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.problem {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.state {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 560px;
+  padding-top: 24px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---------------------------------------------------------------- layout
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 40px;
+  align-items: start;
+}
+
+.main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.intro {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: var(--km-radius-card);
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.help {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+// ---------------------------------------------------------------- years counter
+
+.years {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--mat-sys-on-surface-variant);
+
+  strong {
+    font-family: var(--km-display);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--mat-sys-primary);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.years__was {
+  padding: 2px 8px;
+  border-radius: var(--km-radius-chip);
+  background: var(--km-missing-soft);
+  color: var(--km-missing);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+// ---------------------------------------------------------------- editable rows
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.period,
+.position {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--mat-sys-surface-container);
+  animation: row-in 200ms ease-out;
+
+  &.has-problem {
+    outline: 2px solid var(--mat-sys-error);
+  }
+}
+
+.period {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+}
+
+.position {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+}
+
+.row-problem {
+  grid-column: 1 / -1;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mat-sys-error);
+}
+
+.empty {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--mat-sys-outline-variant);
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.add {
+  justify-self: start;
+}
+
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+// ---------------------------------------------------------------- side panel
+
+.side {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 12px;
+}
+
+.summary {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: var(--km-radius-card);
+  background: var(--mat-sys-surface-container);
+  box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--mat-sys-primary) 60%, transparent);
+}
+
+.summary__kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mat-sys-primary);
+}
+
+.summary__title {
+  font-family: var(--km-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  div {
+    display: grid;
+    gap: 2px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--mat-sys-surface-container-lowest);
+    text-align: center;
+  }
+
+  dt {
+    font-size: 12px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.changes {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--km-missing-soft);
+  color: var(--km-missing);
+
+  p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 22px;
+    font-size: 14px;
+  }
+}
+
+.clean {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--km-match);
+}
+
+.changes mat-icon,
+.clean mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.side__actions {
+  display: grid;
+  gap: 6px;
+}
+
+.note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.replace {
+  justify-self: center;
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---------------------------------------------------------------- small screens
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  // The summary and its buttons follow the form, sticking to the bottom of
+  // the screen so Save is always one tap away.
+  .side {
+    position: sticky;
+    top: auto;
+    bottom: 0;
+    z-index: 2;
+    order: 1;
+  }
+
+  .summary {
+    padding: 14px 16px;
+    border-radius: var(--km-radius-card) var(--km-radius-card) 0 0;
+  }
+
+  .summary__kicker,
+  .summary__title,
+  .stats,
+  .note {
+    display: none;
+  }
+
+  .replace {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: 16px;
+  }
+
+  .pair,
+  .position {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .period {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .period,
+  .position {
+    animation: none;
+  }
+}

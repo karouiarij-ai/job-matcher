@@ -1,0 +1,251 @@
+import { CandidateDetail, ExperienceOut, Period, ProfileUpdate } from '../../core/api/models';
+
+/**
+ * The profile review form: its state, its checks, and the rules that turn it
+ * into a PUT /candidates/{id}/profile body.
+ *
+ * Everything here is plain functions on plain data, so it is tested without
+ * a browser. The rules mirror the backend (backend/app/schemas.py for the
+ * limits, backend/ml/profile_edit.py for duplicates and years of experience):
+ * the page can then warn before sending, and the years shown while editing
+ * are the years the server will compute. The server stays the authority: it
+ * applies the same rules again on save.
+ */
+
+/** Same limits as ProfileUpdate in backend/app/schemas.py. */
+export const LIMITS = {
+  skills: 60,
+  experiences: 30,
+  education: 10,
+  languages: 10,
+  periods: 30,
+  item: 60,     // characters per skill, degree or language
+  text: 200,    // characters per title, location, company
+} as const;
+
+/** One period row as edited: end null means "I still work there". */
+export interface PeriodRow extends Period {
+  /** Stable key for @for tracking while rows are added and removed. */
+  key: number;
+}
+
+export interface ExperienceRow extends ExperienceOut {
+  key: number;
+}
+
+export interface ProfileForm {
+  title: string;
+  location: string;
+  skills: string[];
+  experiences: ExperienceRow[];
+  education: string[];
+  languages: string[];
+  periods: PeriodRow[];
+}
+
+let nextKey = 1;
+const key = () => nextKey++;
+
+export function formOf(c: CandidateDetail): ProfileForm {
+  return {
+    title: c.title ?? '',
+    location: c.location ?? '',
+    skills: [...c.skills],
+    experiences: c.experiences.map((e) => ({ ...e, key: key() })),
+    education: [...c.education],
+    languages: [...c.languages],
+    periods: c.experience_periods.map((p) => ({ start: p.start, end: p.end, key: key() })),
+  };
+}
+
+export function emptyExperience(): ExperienceRow {
+  return { title: '', company: null, key: key() };
+}
+
+export function emptyPeriod(): PeriodRow {
+  return { start: '', end: null, key: key() };
+}
+
+// ---------------------------------------------------------------- text lists
+
+/** Collapse runs of spaces, as the backend's _unique and _text do. */
+export function squash(value: string): string {
+  return value.split(/\s+/).filter(Boolean).join(' ');
+}
+
+/**
+ * Split what the candidate typed or pasted into items: commas, semicolons and
+ * new lines separate skills, so a pasted list ("Python, SQL; Docker") becomes
+ * three chips at once.
+ */
+export function splitItems(raw: string): string[] {
+  return raw.split(/[,;\n]/).map(squash).filter(Boolean);
+}
+
+/**
+ * Add items to a list: case-insensitive duplicates are skipped and the order
+ * is kept (backend/ml/profile_edit.py _unique). Returns the new list and what
+ * was refused, so the page can say why a chip did not appear.
+ */
+export function addItems(
+  list: string[],
+  raw: string,
+  max: number,
+): { list: string[]; duplicates: string[]; tooLong: string[]; overflow: string[] } {
+  const out = [...list];
+  const seen = new Set(out.map((s) => s.toLocaleLowerCase()));
+  const duplicates: string[] = [];
+  const tooLong: string[] = [];
+  const overflow: string[] = [];
+  for (const item of splitItems(raw)) {
+    if (item.length > LIMITS.item) tooLong.push(item);
+    else if (seen.has(item.toLocaleLowerCase())) duplicates.push(item);
+    else if (out.length >= max) overflow.push(item);
+    else {
+      out.push(item);
+      seen.add(item.toLocaleLowerCase());
+    }
+  }
+  return { list: out, duplicates, tooLong, overflow };
+}
+
+// ---------------------------------------------------------------- periods
+
+const MONTH = /^(19|20)\d{2}-(0[1-9]|1[0-2])$/;
+
+/** 'YYYY-MM' -> year * 12 + month - 1, the index of backend/processing/cv_dates.py. */
+export function monthIndex(label: string): number {
+  const [year, month] = label.split('-').map(Number);
+  return year * 12 + month - 1;
+}
+
+export function currentMonth(today = new Date()): string {
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** What is wrong with a period row, or null. */
+export function periodProblem(p: Period, today = new Date()): string | null {
+  if (!MONTH.test(p.start)) return 'Start month missing (YYYY-MM).';
+  if (p.end !== null && !MONTH.test(p.end)) return 'End month missing (YYYY-MM), or tick "Still there".';
+  const now = monthIndex(currentMonth(today));
+  if (monthIndex(p.start) > now) return 'The start is in the future.';
+  if (p.end !== null && monthIndex(p.end) < monthIndex(p.start)) return 'The end is before the start.';
+  return null;
+}
+
+/**
+ * Years of experience covered by the periods, exactly as the server computes
+ * them (profile_edit.years_from_periods): overlapping or back-to-back periods
+ * are merged so parallel jobs count once, nothing counts past the current
+ * month, and both end months are included. Invalid rows are ignored, as on
+ * the server; null when no valid period remains (unknown).
+ */
+export function yearsOf(periods: Period[], today = new Date()): number | null {
+  const now = monthIndex(currentMonth(today));
+  const ranges = periods
+    .filter((p) => periodProblem(p, today) === null)
+    .map((p) => [monthIndex(p.start), p.end === null ? now : Math.min(monthIndex(p.end), now)] as const)
+    .filter(([s, e]) => s <= e)
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (!ranges.length) return null;
+  const merged: [number, number][] = [];
+  for (const [s, e] of ranges) {
+    const last = merged.at(-1);
+    if (last && s <= last[1] + 1) last[1] = Math.max(last[1], e);
+    else merged.push([s, e]);
+  }
+  const months = merged.reduce((sum, [s, e]) => sum + e - s + 1, 0);
+  return Math.round((months / 12) * 10) / 10;
+}
+
+// ---------------------------------------------------------------- whole form
+
+export interface FormProblems {
+  title: string | null;
+  location: string | null;
+  experiences: (string | null)[];
+  periods: (string | null)[];
+  /** The profile would have nothing to embed: the API answers 422. */
+  empty: string | null;
+}
+
+/**
+ * Checks before saving. `hasCvText` is true when the CV had a summary or an
+ * experience section: those verbatim texts are never edited and always feed
+ * the vectors, so such a profile can never become empty.
+ */
+export function problemsOf(f: ProfileForm, hasCvText: boolean, today = new Date()): FormProblems {
+  const tooLong = (v: string) => (squash(v).length > LIMITS.text ? `At most ${LIMITS.text} characters.` : null);
+  return {
+    title: tooLong(f.title),
+    location: tooLong(f.location),
+    experiences: f.experiences.map((e) =>
+      !squash(e.title) ? 'A job title is needed (or remove this row).'
+        : tooLong(e.title) ?? tooLong(e.company ?? '')),
+    periods: f.periods.map((p) => periodProblem(p, today)),
+    // backend/ml/fields.py builds the "full" text from the title, the skills
+    // and the CV's own text; with none of them the API answers 422.
+    empty: !hasCvText && !squash(f.title) && !f.skills.length
+      ? 'Add at least a job title or a skill: we need something to match.'
+      : null,
+  };
+}
+
+export function hasProblems(p: FormProblems): boolean {
+  return Boolean(p.title || p.location || p.empty
+    || p.experiences.some(Boolean) || p.periods.some(Boolean));
+}
+
+const orNull = (v: string | null) => (v && squash(v)) || null;
+
+/** The PUT body: the whole editable profile, without the form's row keys. */
+export function toUpdate(f: ProfileForm): ProfileUpdate {
+  return {
+    title: orNull(f.title),
+    location: orNull(f.location),
+    skills: f.skills,
+    experiences: f.experiences.map((e) => ({ title: squash(e.title), company: orNull(e.company) })),
+    education: f.education.map(squash).filter(Boolean),
+    languages: f.languages,
+    experience_periods: f.periods.map((p) => ({ start: p.start, end: p.end })),
+  };
+}
+
+/** True when the form differs from the saved profile (drives Save and the leave warning). */
+export function isDirty(f: ProfileForm, saved: CandidateDetail): boolean {
+  return JSON.stringify(toUpdate(f)) !== JSON.stringify(toUpdate(formOf(saved)));
+}
+
+/**
+ * What an edited section changes in the matching (backend/ml/fields.py,
+ * rules.py and recommend.py). Shown next to each section, so the candidate
+ * knows which corrections matter for their matches and which only tidy the
+ * profile. The experience list and the location are display only: the
+ * vectors read the CV's own experience text, and the city is a filter the
+ * candidate chooses on the deck.
+ */
+export const USED_FOR: Record<keyof ProfileUpdate, string> = {
+  title: 'Compared with offer titles',
+  skills: 'Compared with the skills each offer asks for',
+  experience_periods: 'Gives your years of experience, checked against offer requirements',
+  education: 'Your highest degree is checked against the level offers ask for',
+  languages: 'Offers that require a language you do not speak are hidden',
+  experiences: 'Shown on your profile; matching reads the experience text of your CV',
+  location: 'Shown on your profile; choose cities with the filters on your matches',
+};
+
+/** Which parts of the profile an edit changes, to tell the candidate what to expect. */
+export function changedParts(f: ProfileForm, saved: CandidateDetail): string[] {
+  const a = toUpdate(f);
+  const b = toUpdate(formOf(saved));
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  const parts: string[] = [];
+  if (!same(a.title, b.title)) parts.push('job title');
+  if (!same(a.skills, b.skills)) parts.push('skills');
+  if (!same(a.experiences, b.experiences)) parts.push('experiences');
+  if (!same(a.experience_periods, b.experience_periods)) parts.push('years of experience');
+  if (!same(a.education, b.education)) parts.push('education');
+  if (!same(a.languages, b.languages)) parts.push('languages');
+  if (!same(a.location, b.location)) parts.push('location');
+  return parts;
+}
