@@ -1,0 +1,263 @@
+"""The experiments of the evaluation chapter: systems, planned comparisons, result tables.
+
+Systems
+-------
+A system is a ranking method applied with an embedding model, named
+``<method>:<model>`` (``late+rules:main``), plus the TF-IDF baseline
+(``tfidf``). Methods: early fusion; late fusion with the skills field scored
+by cosine similarity (``late``) or by skill coverage (``coverage``); each
+late variant with or without the experience and education penalties
+(``+rules``).
+
+Planned comparisons
+-------------------
+The comparisons are fixed here, before any result is seen, and each answers
+one question of the specification. Testing every pair of 21 systems would
+mean 210 tests, a family so large that the correction would hide every real
+difference; a small family of planned questions keeps the tests powerful.
+
+1. Semantic embeddings against TF-IDF (experiment E1), for both MiniLMs.
+2. Late against early fusion (E2), for both MiniLMs.
+3. Skill coverage against skill cosine, within late fusion.
+4. The rule penalties, on each late variant.
+5. The multilingual model against the English one (E4), with early fusion
+   and with the best method.
+6. The two larger multilingual models against the main one, with the best
+   method: whether their slower inference buys accuracy.
+
+"Best method" is the method with the highest mean primary metric (NDCG@10)
+on the main model. Choosing it on the same data is a selection step, stated
+in the report; it only decides which method the model comparisons use.
+
+The primary metric is NDCG@10 (graded, top-heavy, the metric the final
+configuration is chosen on); the tests and the Holm correction are run on it.
+The other metrics are reported with their confidence intervals, without tests.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+
+METHODS = ("early", "late", "late+rules", "coverage", "coverage+rules")
+MODELS = ("main", "baseline", "mpnet", "e5")
+PRIMARY = "NDCG@10"
+TABLE_METRICS = ("P@10", "R@10", "MRR@10", "NDCG@10")
+
+METHOD_LABELS = {
+    "tfidf": "TF-IDF",
+    "early": "Early fusion",
+    "late": "Late fusion (cosine)",
+    "late+rules": "Late fusion (cosine) + rules",
+    "coverage": "Late fusion (coverage)",
+    "coverage+rules": "Late fusion (coverage) + rules",
+}
+# Shorter names for the table rows, where "fusion" is implied by the caption.
+METHOD_SHORT = {
+    "tfidf": "TF-IDF",
+    "early": "Early",
+    "late": "Late (cosine)",
+    "late+rules": "Late (cosine) + rules",
+    "coverage": "Late (coverage)",
+    "coverage+rules": "Late (coverage) + rules",
+}
+MODEL_LABELS = {
+    "main": "Multilingual MiniLM-L12",
+    "baseline": "English MiniLM-L6",
+    "mpnet": "Multilingual mpnet-base",
+    "e5": "Multilingual E5-base",
+}
+
+
+def all_systems(models: Sequence[str] = MODELS) -> list[str]:
+    """tfidf, then the five methods of each model, in table order."""
+    return ["tfidf"] + [f"{m}:{a}" for a in models for m in METHODS]
+
+
+def split_system(system: str) -> tuple[str, str | None]:
+    method, _, model = system.partition(":")
+    return method, (model or None)
+
+
+def system_label(system: str) -> str:
+    """'Late fusion (coverage) + rules, Multilingual MiniLM-L12'."""
+    method, model = split_system(system)
+    label = METHOD_LABELS.get(method, method)
+    return label if model is None else f"{label}, {MODEL_LABELS.get(model, model)}"
+
+
+def best_method(means: Mapping[str, Mapping[str, float]], model: str = "main",
+                metric: str = PRIMARY) -> str:
+    """Method with the highest mean metric for one model (ties: the simpler, earlier method)."""
+    candidates = [m for m in METHODS if f"{m}:{model}" in means]
+    if not candidates:
+        raise ValueError(f"no system of model {model!r} was evaluated")
+    return max(candidates, key=lambda m: (means[f"{m}:{model}"][metric], -METHODS.index(m)))
+
+
+def planned_comparisons(available: Sequence[str], best: str) -> list[tuple[str, str, str]]:
+    """The family of tests: (system A, system B, question), A expected to be better.
+
+    Comparisons whose systems were not both evaluated are left out (e.g. the
+    larger models before they are pooled), and a comparison listed twice
+    (the best method is early fusion) is kept once.
+    """
+    family = [
+        ("early:baseline", "tfidf", "E1: embeddings vs TF-IDF (English model)"),
+        ("early:main", "tfidf", "E1: embeddings vs TF-IDF (multilingual model)"),
+        ("late:baseline", "early:baseline", "E2: late vs early fusion (English model)"),
+        ("late:main", "early:main", "E2: late vs early fusion (multilingual model)"),
+        ("coverage:main", "late:main", "Skill coverage vs skill cosine"),
+        ("late+rules:main", "late:main", "Rule penalties on late fusion (cosine)"),
+        ("coverage+rules:main", "coverage:main", "Rule penalties on late fusion (coverage)"),
+        ("early:main", "early:baseline", "E4: multilingual vs English model (early fusion)"),
+        (f"{best}:main", f"{best}:baseline", "E4: multilingual vs English model (best method)"),
+        (f"{best}:mpnet", f"{best}:main", "Larger model: mpnet-base vs MiniLM-L12"),
+        (f"{best}:e5", f"{best}:main", "Larger model: E5-base vs MiniLM-L12"),
+    ]
+    have = set(available)
+    out, seen = [], set()
+    for a, b, q in family:
+        if a in have and b in have and (a, b) not in seen:
+            seen.add((a, b))
+            out.append((a, b, q))
+    return out
+
+
+def comparison_key(a: str, b: str) -> str:
+    return f"{a} vs {b}"
+
+
+# ---------------------------------------------------------------- LaTeX
+def latex_escape(text: str) -> str:
+    """Escape the characters of plain labels that LaTeX treats as special."""
+    for a, b in (("&", r"\&"), ("%", r"\%"), ("_", r"\_"), ("#", r"\#"), ("$", r"\$")):
+        text = text.replace(a, b)
+    return text
+
+
+def fmt(x: float, digits: int = 3) -> str:
+    return f"{x:.{digits}f}"
+
+
+def fmt_p(p: float) -> str:
+    """p-values: three decimals, '<0.001' below that."""
+    return "$<$0.001" if p < 0.001 else f"{p:.3f}"
+
+
+def results_table(summary: Mapping[str, Mapping], systems: Sequence[str],
+                  metrics: Sequence[str] = TABLE_METRICS, bold_best: bool = True,
+                  caption: str = "Ranking results on the test set",
+                  label: str = "tab:results", compact: bool = False) -> str:
+    """Booktabs table: one row per system, mean of each metric, best value in bold.
+
+    summary[system] = {"mean": {metric: value}, "ci": {metric: (lo, hi)},
+    "judged": judged@10}. The primary metric also shows its 95% interval.
+    compact: smaller font and column spacing, for a table with many metrics.
+    """
+    rows = [s for s in systems if s in summary]
+    best = {m: max(summary[s]["mean"][m] for s in rows) for m in metrics} if rows else {}
+    header = " & ".join([r"\textbf{Method}"] + [rf"\textbf{{{latex_escape(m)}}}" for m in metrics])
+    size = [r"  \footnotesize", r"  \setlength{\tabcolsep}{4pt}"] if compact else [r"  \small"]
+    lines = [
+        r"\begin{table}[H]", r"  \centering", *size,
+        rf"  \caption{{{caption}}}", rf"  \label{{{label}}}",
+        r"  \begin{tabular}{@{}l" + "c" * len(metrics) + "@{}}", r"    \toprule",
+        f"    {header} \\\\", r"    \midrule",
+    ]
+    unset = object()
+    current_model = unset
+    for s in rows:
+        method, model = split_system(s)
+        if model != current_model:
+            if current_model is not unset:
+                lines.append(r"    \midrule")
+            if model is not None:
+                ncol = len(metrics) + 1
+                lines.append(rf"    \multicolumn{{{ncol}}}{{@{{}}l}}{{\textit{{{MODEL_LABELS.get(model, model)}}}}} \\")
+            current_model = model
+        cells = [(r"\quad " if model is not None else "") + METHOD_SHORT.get(method, method)]
+        for m in metrics:
+            v = summary[s]["mean"][m]
+            cell = fmt(v)
+            if m == PRIMARY:
+                lo, hi = summary[s]["ci"][m]
+                cell += rf" {{\scriptsize[{fmt(lo, 2)}, {fmt(hi, 2)}]}}"
+            if bold_best and abs(v - best[m]) < 1e-12:
+                cell = rf"\textbf{{{fmt(v)}}}" + cell[len(fmt(v)):]
+            cells.append(cell)
+        lines.append("    " + " & ".join(cells) + r" \\")
+    lines += [r"    \bottomrule", r"  \end{tabular}", r"\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
+def signed(x: float, digits: int = 3) -> str:
+    """A signed number in math mode, so the minus sign is a real minus: $-0.062$."""
+    return f"${x:+.{digits}f}$"
+
+
+def comparisons_table(results: Sequence[Mapping], alpha: float = 0.05,
+                      caption: str = r"Planned comparisons on NDCG@10 (paired, over CVs)",
+                      label: str = "tab:comparisons") -> str:
+    """Booktabs table of the planned comparisons: question, mean difference and its
+    interval, effect size, raw and Holm-adjusted p-values; significant rows marked."""
+    lines = [
+        r"\begin{table}[H]", r"  \centering", r"  \small",
+        rf"  \caption{{{caption}}}", rf"  \label{{{label}}}",
+        r"  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrcrrr@{}}",
+        r"    \toprule",
+        r"    \textbf{Comparison (A vs B)} & \textbf{$\Delta$} & \textbf{95\% CI} & "
+        r"\textbf{$r$} & \textbf{$p$} & \textbf{$p_{\text{Holm}}$} \\", r"    \midrule",
+    ]
+    for res in results:
+        mark = r"$^{*}$" if res["p_holm"] <= alpha else ""
+        ci = f"[{signed(res['lo'])}, {signed(res['hi'])}]"
+        lines.append(f"    {latex_escape(res['question'])} & {signed(res['mean_diff'])} & {ci} & "
+                     f"{signed(res['r'], 2)} & {fmt_p(res['p'])} & {fmt_p(res['p_holm'])}{mark} \\\\")
+    lines += [r"    \bottomrule", r"  \end{tabularx}",
+              r"  \par\smallskip\raggedright\footnotesize $\Delta$: mean difference A $-$ B over "
+              r"the CVs, with its paired bootstrap interval; $r$: rank-biserial correlation "
+              rf"(positive when A is better); $^{{*}}$ significant at $\alpha = {alpha}$ after "
+              r"Holm correction.",
+              r"\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- the whole evaluation
+def evaluate_all(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
+                 n_boot: int | None = None, alpha: float = 0.05) -> dict:
+    """Score every run, summarise it, and run the planned comparisons on NDCG@10.
+
+    Returns {"cvs": evaluated CVs, "excluded": CVs without a relevant offer,
+    "per_cv": {system: {cv: {metric: value}}}, "summary": {system: {"mean",
+    "ci", "judged"}}, "best_method", "comparisons": [...]}. Every system is
+    scored on the same CVs, in the same order, so the tests are paired.
+    """
+    from evaluation.metrics import column, evaluate_run, evaluated_cvs, mean_scores, metric_names
+    from evaluation.stats import N_BOOT, bootstrap_ci, compare, holm
+
+    n_boot = n_boot or N_BOOT
+    cvs, excluded = evaluated_cvs(qrels)
+    if not cvs:
+        raise ValueError("no CV of the ground truth has a relevant offer")
+    names = metric_names()
+    per_cv = {s: evaluate_run(run, qrels) for s, run in runs.items()}
+    summary = {}
+    for s, scores in per_cv.items():
+        means = mean_scores(scores)
+        summary[s] = {
+            "mean": {m: means[m] for m in names},
+            "ci": {m: bootstrap_ci(column(scores, m, cvs), n_boot) for m in names},
+            "judged": {k: means[f"judged@{k}"] for k in (5, 10)},
+        }
+    best = best_method({s: v["mean"] for s, v in summary.items()}) \
+        if any(s.endswith(":main") for s in summary) else None
+    results = []
+    for a, b, question in planned_comparisons(list(summary), best or "early"):
+        res = compare(column(per_cv[a], PRIMARY, cvs), column(per_cv[b], PRIMARY, cvs), n_boot)
+        res.update(a=a, b=b, question=question)
+        results.append(res)
+    adjusted = holm({comparison_key(r["a"], r["b"]): r["p"] for r in results})
+    for r in results:
+        r["p_holm"] = adjusted[comparison_key(r["a"], r["b"])]
+        r["significant"] = r["p_holm"] <= alpha
+    return {"cvs": cvs, "excluded": excluded, "per_cv": per_cv, "summary": summary,
+            "best_method": best, "comparisons": results, "primary": PRIMARY}
