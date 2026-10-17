@@ -153,11 +153,50 @@ def test_unlinked_range_becomes_untitled_position_and_years_are_kept():
     assert years_from_periods(dated_periods(positions), TODAY) == expected
 
 
-def test_profile_saved_by_first_screen_keeps_its_periods():
+def test_profile_saved_by_first_screen_attaches_its_periods():
     profile = {**PROFILE, "experience_periods": [{"start": "2021-01", "end": None}]}
     assert positions_of(profile, TODAY) == [
-        {"title": "Data Analyst", "company": "Acme", "start": None, "end": None},
-        {"title": "", "company": None, "start": "2021-01", "end": None}]
+        {"title": "Data Analyst", "company": "Acme", "start": "2021-01", "end": None}]
+
+
+def test_first_screen_periods_follow_the_cv_order():
+    # Two positions, two stored periods typed on the first screen (not written in
+    # the CV as such): paired by date in the CV's direction, latest job first.
+    profile = {**PROFILE,
+               "experiences": [{"title": "Software Engineer", "company": "IID Tunis"},
+                               {"title": "End-of-Study Internship", "company": None}],
+               "experience_text": "Software Engineer, IID Tunis\nAug 2023 - Present\n\n"
+                                  "End-of-Study Internship\nFeb 2023 - Jul 2023",
+               "experience_periods": [{"start": "2023-08", "end": "2026-05"},
+                                      {"start": "2026-06", "end": None}]}
+    positions = positions_of(profile, TODAY)
+    assert [(p["start"], p["end"]) for p in positions] == [("2026-06", None), ("2023-08", "2026-05")]
+    assert years_from_periods(dated_periods(positions), TODAY) == \
+        years_from_periods(profile["experience_periods"], TODAY)
+
+
+def test_first_screen_period_written_in_the_cv_goes_to_its_job():
+    profile = {**PROFILE,
+               "experiences": [{"title": "Stagiaire PFE", "company": "Sofrecom"},
+                               {"title": "Développeuse", "company": "IID Tunis"}],
+               "experience_text": "Développeuse, IID Tunis\nMar 2024 - Dec 2025\n\n"
+                                  "Stagiaire PFE, Sofrecom\nFévrier – Juin 2023",
+               "experience_periods": [{"start": "2024-03", "end": "2025-12"},
+                                      {"start": "2023-02", "end": "2023-06"}]}
+    assert [p["start"] for p in positions_of(profile, TODAY)] == ["2023-02", "2024-03"]
+
+
+def test_first_screen_extra_period_stays_untitled():
+    profile = {**PROFILE, "experience_periods": [{"start": "2019-01", "end": "2019-06"},
+                                                 {"start": "2021-01", "end": None}]}
+    positions = positions_of(profile, TODAY)
+    assert len(positions) == 3 and [p["title"] for p in positions[1:]] == ["", ""]
+
+
+def test_first_screen_without_periods_keeps_positions_undated():
+    profile = {**PROFILE, "experience_periods": []}      # the candidate removed every period
+    assert positions_of(profile, TODAY) == [
+        {"title": "Data Analyst", "company": "Acme", "start": None, "end": None}]
 
 
 def test_position_dates_are_validated():
