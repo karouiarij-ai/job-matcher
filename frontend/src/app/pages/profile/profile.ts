@@ -22,17 +22,16 @@ import { CandidateApi } from '../../core/api/api';
 import { CandidateDetail } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
 import { ChipList } from './chip-list';
-import { Periods } from './periods';
+import { Positions } from './positions';
 import {
-  ExperienceRow,
   LIMITS,
   ProfileForm,
   USED_FOR,
   changedParts,
-  emptyExperience,
   formOf,
   hasProblems,
   isDirty,
+  periodsOf,
   problemsOf,
   toUpdate,
   yearsOf,
@@ -57,7 +56,7 @@ type Load =
   selector: 'km-profile',
   imports: [
     ChipList,
-    Periods,
+    Positions,
     DecimalPipe,
     MatButtonModule,
     MatFormFieldModule,
@@ -110,12 +109,12 @@ export class Profile implements OnInit {
     const s = this.saved();
     return f && s ? changedParts(f, s) : [];
   });
-  /** True once the candidate changed a period: the "Was" badge shows only then. */
-  protected readonly periodsEdited = computed(() => this.changes().includes('years of experience'));
+  /** True once the candidate changed a position's dates: the "Was" badge shows only then. */
+  protected readonly datesEdited = computed(() => this.changes().includes('years of experience'));
   /** Years recomputed live from the periods, with the server's own rule. */
   protected readonly years = computed(() => {
     const f = this.form();
-    return f ? yearsOf(f.periods) : null;
+    return f ? yearsOf(periodsOf(f.experiences)) : null;
   });
 
   ngOnInit(): void {
@@ -160,18 +159,6 @@ export class Profile implements OnInit {
   protected patch(change: Partial<ProfileForm>): void {
     this.form.update((f) => (f ? { ...f, ...change } : f));
     this.saveError.set(null);
-  }
-
-  protected setExperience(row: ExperienceRow, change: Partial<ExperienceRow>): void {
-    this.patch({ experiences: this.form()!.experiences.map((e) => (e.key === row.key ? { ...e, ...change } : e)) });
-  }
-
-  protected addExperience(): void {
-    this.patch({ experiences: [...this.form()!.experiences, emptyExperience()] });
-  }
-
-  protected removeExperience(row: ExperienceRow): void {
-    this.patch({ experiences: this.form()!.experiences.filter((e) => e.key !== row.key) });
   }
 
   protected discard(): void {

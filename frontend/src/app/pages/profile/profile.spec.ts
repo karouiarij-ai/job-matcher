@@ -10,6 +10,7 @@ import { Profile, saveErrorMessage } from './profile';
 import {
   addItems,
   durationLabel,
+  emptyExperience,
   changedParts,
   formOf,
   hasProblems,
@@ -28,7 +29,8 @@ function candidate(over: Partial<CandidateDetail> = {}): CandidateDetail {
   return {
     id: 80, cv_key: 'up_x', source: 'upload', status: 'ready', stage: null, error: null,
     title: 'Data analyst', language: 'fr', location: 'Tunis', years_of_experience: 2,
-    skills: ['Python', 'SQL'], experiences: [{ title: 'Analyst', company: 'Acme' }],
+    skills: ['Python', 'SQL'],
+    experiences: [{ title: 'Analyst', company: 'Acme', start: '2020-01', end: '2021-12' }],
     experience_periods: [{ start: '2020-01', end: '2021-12' }], education: ['Licence'],
     languages: ['Français', 'Anglais'], language_codes: ['fr', 'en'], readable_languages: ['fr', 'en'],
     summary: null, experience_text: 'Analyst at Acme 2020 - 2021', ...over,
@@ -103,8 +105,8 @@ describe('Whole form', () => {
     expect(isDirty(f, c)).toBe(false);
     expect(toUpdate(f)).toEqual({
       title: 'Data analyst', location: 'Tunis', skills: ['Python', 'SQL'],
-      experiences: [{ title: 'Analyst', company: 'Acme' }], education: ['Licence'],
-      languages: ['Français', 'Anglais'], experience_periods: [{ start: '2020-01', end: '2021-12' }],
+      experiences: [{ title: 'Analyst', company: 'Acme', start: '2020-01', end: '2021-12' }],
+      education: ['Licence'], languages: ['Français', 'Anglais'],
     });
   });
 
@@ -116,8 +118,37 @@ describe('Whole form', () => {
 
   it('names what changed', () => {
     const c = candidate();
-    const f = { ...formOf(c), skills: ['Python'], periods: [] };
+    const f = formOf(c);
+    f.skills = ['Python'];
+    f.experiences[0].start = '';
     expect(changedParts(f, c)).toEqual(['skills', 'years of experience']);
+    f.experiences[0].company = 'Acme SA';
+    expect(changedParts(f, c)).toContain('positions');
+  });
+
+  it('sends a position without dates as null dates, and a current job with end null', () => {
+    const f = formOf(candidate());
+    f.experiences.push({ ...emptyExperience(), title: 'Freelance' });
+    f.experiences.push({ ...emptyExperience(), title: 'Data scientist', start: '2022-01', end: null });
+    expect(toUpdate(f).experiences.slice(1)).toEqual([
+      { title: 'Freelance', company: null, start: null, end: null },
+      { title: 'Data scientist', company: null, start: '2022-01', end: null },
+    ]);
+  });
+
+  it('checks the dates of each position', () => {
+    const f = formOf(candidate());
+    f.experiences[0].end = '';
+    expect(problemsOf(f, true, TODAY).dates[0]).toContain('Still there');
+    f.experiences[0] = { ...f.experiences[0], start: '', end: null };
+    expect(problemsOf(f, true, TODAY).dates[0]).toContain('Start month missing');
+    f.experiences[0] = { ...f.experiences[0], start: '', end: '' };
+    expect(problemsOf(f, true, TODAY).dates[0]).toBeNull();      // no dates at all is fine
+  });
+
+  it('asks to name dates found in the CV without a job', () => {
+    const f = formOf(candidate({ experiences: [{ title: '', company: null, start: '2019-01', end: '2019-06' }] }));
+    expect(problemsOf(f, true, TODAY).experiences[0]).toContain('job title these dates belong to');
   });
 
   it('flags an empty profile only when the CV has no text of its own', () => {
@@ -195,19 +226,20 @@ describe('Profile page', () => {
     expect(el.textContent).toContain('Saved. Your matches use this profile.');
   });
 
-  it('updates the years live and blocks a save with a broken period', () => {
+  it('updates the years live and blocks a save with broken dates', () => {
     const { fixture, page, el } = start();
     http.expectOne('/api/candidates/80').flush(candidate());
-    page.patch({ periods: [...page.form().periods, { start: '2022-01', end: '2022-12', key: 998 }] });
+    const job = (start: string, end: string) => ({ title: 'Job', company: null, start, end, key: Math.random() });
+    page.patch({ experiences: [...page.form().experiences, job('2022-01', '2022-12')] });
     fixture.detectChanges();
     expect(el.querySelector('.years strong')?.textContent).toBe('3');
     expect(el.textContent).toContain('Was 2 years');
 
-    page.patch({ periods: [...page.form().periods, { start: '2024-01', end: '2023-01', key: 999 }] });
+    page.patch({ experiences: [...page.form().experiences, job('2024-01', '2023-01')] });
     page.save(true);
     fixture.detectChanges();
     http.expectNone('/api/candidates/80/profile');
-    expect(el.querySelector('km-periods .problem')?.textContent).toContain('before the start');
+    expect(el.querySelector('km-positions .problem')?.textContent).toContain('before the start');
   });
 
   it('keeps the corrections when the save fails', () => {

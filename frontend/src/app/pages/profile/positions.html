@@ -1,0 +1,143 @@
+@let a = axis();
+@if (a) {
+  <figure class="timeline" aria-label="Your positions on a timeline">
+    @for (r of rows(); track r.row.key) {
+      @if (r.range) {
+        @let b = bar(r.range);
+        <span class="lane-label" [class.is-lit]="hover() === r.row.key || open() === r.row.key"
+              [title]="r.name">{{ r.name }}</span>
+        <div class="lane">
+          <button type="button" class="bar"
+                  [class.is-open]="open() === r.row.key" [class.is-hover]="hover() === r.row.key"
+                  [class.is-current]="r.row.end === null"
+                  [style.left.%]="b.left" [style.width.%]="b.width"
+                  (click)="toggle(r.row)" (mouseenter)="hover.set(r.row.key)" (mouseleave)="hover.set(null)"
+                  [attr.aria-label]="'Edit the dates of ' + r.name + ', ' + r.dates"></button>
+        </div>
+      }
+    }
+    <span class="lane-label lane-label--counted">Counted</span>
+    <div class="lane lane--counted">
+      <span class="track" aria-hidden="true"></span>
+      @for (m of merged(); track m[0]) {
+        @let b = bar(m);
+        <span class="counted" [style.left.%]="b.left" [style.width.%]="b.width"></span>
+      }
+    </div>
+    <span aria-hidden="true"></span>
+    <div class="ticks" aria-hidden="true">
+      @for (t of a.ticks; track t.year) {
+        <span [style.left.%]="t.left">{{ t.year }}</span>
+      }
+    </div>
+    <figcaption>
+      <span>Counted: <strong>{{ counted() }}</strong>.</span>
+      @if (overlap() > 0) {
+        <span class="overlap">{{ overlap() }} {{ overlap() === 1 ? 'month overlaps' : 'months overlap' }} and {{ overlap() === 1 ? 'counts' : 'count' }} once.</span>
+      }
+    </figcaption>
+  </figure>
+}
+
+<ul class="rows">
+  @for (r of rows(); track r.row.key; let i = $index) {
+    @let isOpen = open() === r.row.key;
+    @let nameProblem = showProblems() ? nameProblems()[i] : null;
+    @let dateProblem = showProblems() ? dateProblems()[i] : null;
+    <li class="pos" [class.is-open]="isOpen" [class.is-hover]="hover() === r.row.key"
+        [class.has-problem]="nameProblem || dateProblem"
+        (mouseenter)="hover.set(r.row.key)" (mouseleave)="hover.set(null)">
+      @if (!r.row.title.trim() && r.row.start) {
+        <p class="untitled">
+          <mat-icon aria-hidden="true">help_outline</mat-icon>
+          These dates were found in your CV but not next to a job title. Which job were they for?
+        </p>
+      }
+      <div class="fields">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Job title</mat-label>
+          <input matInput #t [id]="'pos-title-' + r.row.key" [value]="r.row.title"
+                 [attr.maxlength]="limits.text"
+                 [placeholder]="r.row.start ? 'Which job were these dates for?' : 'e.g. Data analyst'"
+                 (input)="setName(r.row, { title: t.value })" />
+          @if (nameProblem) { <mat-error>{{ nameProblem }}</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Company</mat-label>
+          <input matInput #c [value]="r.row.company ?? ''" [attr.maxlength]="limits.text"
+                 (input)="setName(r.row, { company: c.value })" />
+        </mat-form-field>
+        <button mat-icon-button type="button" class="remove" (click)="remove(r.row)"
+                [attr.aria-label]="'Remove ' + r.name">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+
+      <div class="when">
+        @if (r.dates) {
+          <button type="button" class="dates" (click)="toggle(r.row)" [attr.aria-expanded]="isOpen"
+                  [attr.aria-label]="(isOpen ? 'Close the dates of ' : 'Change the dates of ') + r.name">
+            <mat-icon aria-hidden="true">calendar_month</mat-icon>
+            <span class="dates__text">{{ r.dates }}</span>
+            @if (r.duration) { <span class="dates__len">{{ r.duration }}</span> }
+            @if (r.row.end === null) { <span class="now">Current</span> }
+            <mat-icon class="dates__chev" aria-hidden="true">{{ isOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+        } @else if (!isOpen) {
+          <button type="button" class="dates dates--none" (click)="toggle(r.row)">
+            <mat-icon aria-hidden="true">calendar_add_on</mat-icon>
+            <span>Add dates</span>
+            <span class="dates__len">so this job counts in your years of experience</span>
+          </button>
+        }
+      </div>
+
+      @if (isOpen) {
+        <div class="editor">
+          <km-month-picker label="From" [value]="r.row.start || null" [max]="thisMonth"
+                           [rangeStart]="r.row.start || null" [rangeEnd]="r.row.end || null"
+                           (picked)="setStart(r.row, $event)" />
+          <div class="end">
+            @if (!r.row.start && r.row.end !== null) {
+              <div class="present present--wait">
+                <span class="present__label">To</span>
+                <span>Pick the start month first, then the end.</span>
+              </div>
+            } @else if (r.row.end === null) {
+              <div class="present">
+                <span class="present__label">To</span>
+                <strong>Present</strong>
+                <span>Counted up to {{ monthLabel(thisMonth) }}, and it keeps growing.</span>
+              </div>
+            } @else {
+              <km-month-picker label="To" [value]="r.row.end || null" [min]="r.row.start || null"
+                               [max]="thisMonth" [rangeStart]="r.row.start || null"
+                               [rangeEnd]="r.row.end || null" (picked)="setEnd(r.row, $event)" />
+            }
+            <mat-slide-toggle [checked]="r.row.end === null" (change)="setCurrent(r.row, $event.checked)">
+              I still work here
+            </mat-slide-toggle>
+          </div>
+          <div class="editor__actions">
+            @if (r.row.start) {
+              <button mat-button type="button" (click)="clearDates(r.row)">Remove the dates</button>
+            }
+            <button mat-flat-button type="button" (click)="toggle(r.row)">Done</button>
+          </div>
+        </div>
+      }
+      @if (dateProblem) { <p class="problem" role="alert">{{ dateProblem }}</p> }
+    </li>
+  } @empty {
+    <li class="empty">
+      <mat-icon aria-hidden="true">work_outline</mat-icon>
+      <span>No positions were found in your CV. Add your jobs and internships with their dates.</span>
+    </li>
+  }
+</ul>
+
+@if (positions().length < limits.experiences) {
+  <button mat-stroked-button type="button" class="add" (click)="add()">
+    <mat-icon>add</mat-icon> Add a position
+  </button>
+}

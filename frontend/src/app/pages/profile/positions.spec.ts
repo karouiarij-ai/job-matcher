@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
 import { MonthPicker } from './month-picker';
-import { Periods } from './periods';
-import { PeriodRow, currentMonth } from './profile-form';
+import { Positions } from './positions';
+import { ExperienceRow } from './profile-form';
 
 describe('Month picker', () => {
   function picker(inputs: Record<string, unknown>) {
@@ -52,52 +52,70 @@ describe('Month picker', () => {
   });
 });
 
-describe('Periods editor', () => {
-  const rows = (): PeriodRow[] => [
-    { start: '2020-01', end: '2020-12', key: 1 },
-    { start: '2020-07', end: '2021-06', key: 2 },
+describe('Positions editor', () => {
+  const jobs = (): ExperienceRow[] => [
+    { title: 'Data analyst', company: 'Vermeg', start: '2020-01', end: '2020-12', key: 1 },
+    { title: 'BI intern', company: 'Sofrecom', start: '2020-07', end: '2021-06', key: 2 },
+    { title: 'Freelance', company: null, start: '', end: '', key: 3 },
   ];
 
-  function editor(periods = rows()) {
-    const fixture = TestBed.createComponent(Periods);
-    fixture.componentRef.setInput('periods', periods);
+  function editor(positions = jobs()) {
+    const fixture = TestBed.createComponent(Positions);
+    fixture.componentRef.setInput('positions', positions);
     fixture.detectChanges();
     return { fixture, page: fixture.componentInstance as any, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('draws one bar per period and explains the merge', () => {
+  it('draws one labelled bar per dated position and explains the merge', () => {
     const { el } = editor();
-    expect(el.querySelectorAll('.bar')).toHaveLength(2);
-    expect(el.querySelectorAll('.counted')).toHaveLength(1);       // the two overlap: one counted range
+    expect(el.querySelectorAll('.bar')).toHaveLength(2);                 // Freelance has no dates
+    expect([...el.querySelectorAll('.lane-label')].map((l) => l.textContent?.trim()))
+      .toEqual(['Data analyst', 'BI intern', 'Counted']);
+    expect(el.querySelectorAll('.counted')).toHaveLength(1);            // the two overlap: one range
     expect(el.querySelector('figcaption')?.textContent).toContain('1 year 6 months');
     expect(el.querySelector('figcaption')?.textContent).toContain('6 months overlap and count once');
   });
 
-  it('adds a period and asks for the start before the end', () => {
+  it('shows each position with its dates, and offers dates to one without', () => {
+    const { el } = editor();
+    const rows = el.querySelectorAll('.pos');
+    expect(rows[0].querySelector('.dates__text')?.textContent).toBe('Jan 2020 – Dec 2020');
+    expect(rows[0].querySelector('.dates__len')?.textContent).toBe('1 year');
+    expect(rows[2].querySelector('.dates--none')?.textContent).toContain('Add dates');
+  });
+
+  it('adds a position with its dates open, asking for the start before the end', () => {
     const { fixture, page, el } = editor();
     page.add();
     fixture.detectChanges();
-    expect(el.querySelectorAll('km-month-picker')).toHaveLength(1);
-    expect(el.querySelector('.present--wait')?.textContent).toContain('start month first');
+    const last = el.querySelectorAll('.pos')[3];
+    expect(last.querySelectorAll('km-month-picker')).toHaveLength(1);
+    expect(last.querySelector('.present--wait')?.textContent).toContain('start month first');
 
-    const row = page.periods().at(-1);
-    page.setStart(row, '2022-02');
+    page.setStart(page.positions().at(-1), '2022-02');
     fixture.detectChanges();
-    expect(el.querySelectorAll('km-month-picker')).toHaveLength(2);
+    expect(el.querySelectorAll('.pos')[3].querySelectorAll('km-month-picker')).toHaveLength(2);
   });
 
   it('clears an end that a later start made impossible', () => {
     const { page } = editor();
-    page.setStart(page.periods()[0], '2021-03');
-    expect(page.periods()[0]).toMatchObject({ start: '2021-03', end: '' });
+    page.setStart(page.positions()[0], '2021-03');
+    expect(page.positions()[0]).toMatchObject({ start: '2021-03', end: '' });
   });
 
-  it('switches between an end month and "I still work here"', () => {
+  it('switches between an end month and "I still work here", and removes dates', () => {
     const { page } = editor();
-    page.setCurrent(page.periods()[0], true);
-    expect(page.periods()[0].end).toBeNull();
-    page.setCurrent(page.periods()[0], false);
-    expect(page.periods()[0].end).toBe('');
-    expect(currentMonth()).toMatch(/^\d{4}-\d{2}$/);
+    page.setCurrent(page.positions()[0], true);
+    expect(page.positions()[0].end).toBeNull();
+    page.setCurrent(page.positions()[0], false);
+    expect(page.positions()[0].end).toBe('');
+    page.clearDates(page.positions()[0]);
+    expect(page.positions()[0]).toMatchObject({ start: '', end: '' });
+  });
+
+  it('names untitled dates found in the CV', () => {
+    const { el } = editor([{ title: '', company: null, start: '2019-01', end: '2019-06', key: 9 }]);
+    expect(el.querySelector('.lane-label')?.textContent?.trim()).toBe('Untitled position');
+    expect(el.querySelector('input')?.getAttribute('placeholder')).toBe('Which job were these dates for?');
   });
 });

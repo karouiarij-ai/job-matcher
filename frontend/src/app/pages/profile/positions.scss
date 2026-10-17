@@ -4,20 +4,40 @@
 }
 
 // ---------------------------------------------------------------- timeline
+// A two-column grid: the job title on the left, its bar on the right; the
+// last lanes are what is counted and the year ticks.
 
 .timeline {
   margin: 0;
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: center;
   padding: 16px 16px 12px;
   border-radius: 16px;
   background: var(--mat-sys-surface-container-lowest);
   border: 1px solid var(--mat-sys-outline-variant);
 }
 
-.lanes {
-  display: grid;
-  gap: 6px;
+.lane-label {
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 150ms;
+
+  &.is-lit {
+    color: var(--mat-sys-on-surface);
+    font-weight: 700;
+  }
+}
+
+.lane-label--counted {
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--km-match);
 }
 
 .lane {
@@ -37,7 +57,7 @@
   cursor: pointer;
   transition: background-color 150ms, transform 150ms;
 
-  // An open-ended period fades into "now".
+  // A current job fades into "now".
   &.is-current {
     background: linear-gradient(to right,
       color-mix(in srgb, var(--mat-sys-primary) 45%, transparent) 70%,
@@ -99,42 +119,39 @@
 }
 
 figcaption {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 4px 8px;
+  padding-top: 2px;
   font-size: 14px;
-}
-
-.legend--counted {
-  width: 14px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--km-match);
 }
 
 .overlap {
   color: var(--mat-sys-on-surface-variant);
 }
 
-// ---------------------------------------------------------------- rows
+// ---------------------------------------------------------------- positions
 
 .rows {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
-.row {
-  border-radius: 14px;
+.pos {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
   background: var(--mat-sys-surface-container);
   border: 1px solid transparent;
   transition: border-color 150ms, background-color 150ms;
 
   &.is-hover {
-    border-color: color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 35%, transparent);
   }
 
   &.is-open {
@@ -147,42 +164,93 @@ figcaption {
   }
 }
 
-.summary {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 4px 4px 0;
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+
+  mat-form-field {
+    width: 100%;
+  }
 }
 
-.summary__main {
-  flex: 1;
-  min-width: 0;
+.remove {
+  margin-top: 4px;
+}
+
+.untitled {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 2px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--km-missing);
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+// The dates of the position: a quiet button that opens the pickers.
+.dates {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 10px 14px;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 8px 10px;
   border: 0;
+  border-radius: 12px;
   background: transparent;
-  color: inherit;
+  color: var(--mat-sys-on-surface);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: 12px;
+  transition: background-color 120ms;
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  }
 
   &:focus-visible {
     outline: 2px solid var(--mat-sys-primary);
   }
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--mat-sys-primary);
+  }
 }
 
-.dates {
+.dates__text {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.duration {
+.dates__len {
   font-size: 14px;
   color: var(--mat-sys-on-surface-variant);
+}
+
+.dates__chev {
+  margin-left: auto;
+}
+
+.dates--none {
+  border: 1px dashed var(--mat-sys-outline-variant);
+
+  span:first-of-type {
+    font-weight: 700;
+    color: var(--mat-sys-primary);
+  }
 }
 
 .now {
@@ -198,7 +266,6 @@ figcaption {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  padding: 4px 14px 14px;
   animation: open 180ms ease-out;
 }
 
@@ -240,13 +307,14 @@ figcaption {
   font-weight: 700;
 }
 
-.done {
+.editor__actions {
   grid-column: 1 / -1;
-  justify-self: end;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .problem {
-  padding: 0 14px 12px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--mat-sys-error);
@@ -273,6 +341,25 @@ figcaption {
 }
 
 @media (max-width: 600px) {
+  .timeline {
+    grid-template-columns: minmax(0, 76px) minmax(0, 1fr);
+    gap: 6px 8px;
+    padding: 12px;
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .fields mat-form-field:nth-of-type(2) {
+    grid-column: 1;
+  }
+
+  .remove {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
   .editor {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -22,7 +22,7 @@ from app.uploads import (INSERT_UPLOAD, MAX_BYTES, RETRY_UPLOAD, embedding_lock,
                          file_type, process_upload, store_file, upload_key)
 from ml.candidate_store import embed_candidates, embed_new_skills, save_candidate
 from ml.fields import candidate_field_texts
-from ml.profile_edit import apply_edit, periods_of
+from ml.profile_edit import apply_edit, dated_periods, positions_of
 from ml.recommend import readable_languages
 
 log = logging.getLogger("uvicorn.error")
@@ -46,10 +46,11 @@ def load_candidate(conn, candidate_id: int, *, include_test_set: bool = False) -
 def candidate_detail(row: dict) -> CandidateDetail:
     row = dict(row)
     profile = row.pop("profile")
+    positions = positions_of(profile)
     return CandidateDetail(
         **row,
-        experiences=profile.get("experiences", []),
-        experience_periods=periods_of(profile),
+        experiences=positions,
+        experience_periods=dated_periods(positions),
         education=profile.get("education", []),
         languages=profile.get("languages", []),
         readable_languages=readable_languages(row["language_codes"], row["language"]),

@@ -1,17 +1,18 @@
-"""Profile edits: derived fields, experience periods, request validation, re-embedding plan."""
+"""Profile edits: derived fields, dates of positions, request validation, re-embedding plan."""
 import copy
 from datetime import date
 
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import Period, ProfileUpdate
+from app.schemas import ExperienceIn, Period, ProfileUpdate
 from ml.candidate_store import plan_embeddings, text_hash
 from ml.fields import candidate_field_texts
-from ml.profile_edit import apply_edit, periods_of, years_from_periods
+from ml.profile_edit import (apply_edit, dated_periods, link_dates, periods_of, positions_of,
+                              years_from_periods)
 
 TODAY = date(2026, 10, 12)
-EDITABLE = ("title", "location", "skills", "experiences", "education", "languages")
+EDITABLE = ("title", "location", "skills", "education", "languages")
 
 PROFILE = {
     "title": "Data Analyst", "language": "fr",
@@ -28,7 +29,7 @@ PROFILE = {
 
 def edit_of(profile, **changes):
     edit = {k: copy.deepcopy(profile[k]) for k in EDITABLE}
-    edit["experience_periods"] = periods_of(profile, TODAY)
+    edit["experiences"] = positions_of(profile, TODAY)
     edit.update(changes)
     return edit
 
@@ -64,12 +65,19 @@ def test_stored_periods_take_precedence():
 def test_apply_edit_recomputes_derived_fields_and_keeps_cv_text():
     edit = edit_of(PROFILE, languages=["English", "Arabe"],
                    skills=["Python", " python ", ".NET"],
-                   experience_periods=[{"start": "2020-01", "end": "2021-12"},
-                                       {"start": "2022-01", "end": None}])
+                   experiences=[{"title": "Data Analyst", "company": "Acme",
+                                 "start": "2020-01", "end": "2021-12"},
+                                {"title": "Data Scientist", "company": None,
+                                 "start": "2022-01", "end": None},
+                                {"title": "Freelance", "company": None, "start": None, "end": None}])
     new = apply_edit(PROFILE, edit, TODAY)
     assert new["language_codes"] == ["en", "ar"]
     assert new["skills"] == ["Python", ".NET"]
     assert new["years_of_experience"] == 6.8                  # 2020-01 .. 2026-10 = 82 months
+    assert new["experience_periods"] == [{"start": "2020-01", "end": "2021-12"},
+                                         {"start": "2022-01", "end": None}]
+    assert positions_of(new, TODAY)[1] == {"title": "Data Scientist", "company": None,
+                                           "start": "2022-01", "end": None}
     for key in ("experience_text", "summary", "language"):
         assert new[key] == PROFILE[key]
     assert new["parse_meta"] == {"model": "qwen2.5:3b", "edited": True}
@@ -106,3 +114,57 @@ def test_profile_update_accepts_profile_and_forbids_server_fields():
     ProfileUpdate.model_validate(edit_of(PROFILE))
     with pytest.raises(ValidationError):
         ProfileUpdate.model_validate({**edit_of(PROFILE), "status": "ready"})
+
+# ---------------------------------------------------------------- dates attached to positions
+
+def test_parsed_profile_dates_go_to_their_position():
+    assert positions_of(PROFILE, TODAY) == [
+        {"title": "Data Analyst", "company": "Acme", "start": "2020-01", "end": "2021-12"}]
+
+
+def test_each_range_goes_to_the_nearest_title():
+    text = ("Mar 2024 - Présent\nDéveloppeuse Full Stack, IID Tunis\nAngular, Spring Boot\n\n"
+            "Stagiaire PFE - Sofrecom\nFévrier – Juin 2023\nDashboard Power BI")
+    positions = [{"title": "Stagiaire PFE", "company": "Sofrecom"},
+                 {"title": "Développeuse Full Stack", "company": "IID Tunis"}]
+    linked = link_dates(positions, text, TODAY)
+    assert [(p["start"], p["end"]) for p in linked] == [("2023-02", "2023-06"), ("2024-03", None)]
+
+
+def test_matching_ignores_accents_and_case():
+    linked = link_dates([{"title": "Ingénieur Qualité", "company": None}],
+                        "INGENIEUR QUALITE (2019 - 2021)", TODAY)
+    assert (linked[0]["start"], linked[0]["end"]) == ("2019-01", "2021-12")
+
+
+def test_leftover_ranges_pair_in_reading_order():
+    text = "Agent commercial\nOoredoo\n2018 - 2019\n\nConseiller\nOrange\n2020 - 2022"
+    positions = [{"title": "Sales agent", "company": None}, {"title": "Advisor", "company": None}]
+    linked = link_dates(positions, text, TODAY)       # titles translated by the parser: no anchor
+    assert [p["start"] for p in linked] == ["2018-01", "2020-01"]
+
+
+def test_unlinked_range_becomes_untitled_position_and_years_are_kept():
+    profile = {**PROFILE, "experiences": [],
+               "experience_text": "Jan 2020 - Dec 2021\nMar 2022 - Jun 2022"}
+    positions = positions_of(profile, TODAY)
+    assert [p["title"] for p in positions] == ["", ""]
+    expected = years_from_periods(periods_of(profile, TODAY), TODAY)
+    assert years_from_periods(dated_periods(positions), TODAY) == expected
+
+
+def test_profile_saved_by_first_screen_keeps_its_periods():
+    profile = {**PROFILE, "experience_periods": [{"start": "2021-01", "end": None}]}
+    assert positions_of(profile, TODAY) == [
+        {"title": "Data Analyst", "company": "Acme", "start": None, "end": None},
+        {"title": "", "company": None, "start": "2021-01", "end": None}]
+
+
+def test_position_dates_are_validated():
+    ExperienceIn(title="Analyst", start="2021-01", end=None)
+    with pytest.raises(ValidationError):
+        ExperienceIn(title="Analyst", start="2021-05", end="2021-01")
+    with pytest.raises(ValidationError):
+        ExperienceIn(title="Analyst", start=None, end="2021-01")
+    with pytest.raises(ValidationError):
+        ExperienceIn(title="Analyst", start="2021-13")

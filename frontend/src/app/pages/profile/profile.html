@@ -74,60 +74,22 @@
           </div>
         </section>
 
-        <!-- ------------------------------------------------ periods -->
-        <section class="block" aria-labelledby="h-years">
+        <!-- ------------------------------------------------ experience -->
+        <section class="block" aria-labelledby="h-exp">
           <div class="block__side">
-            <h2 id="h-years">Experience</h2>
+            <h2 id="h-exp">Experience</h2>
             <p class="years" aria-live="polite">
               <strong>{{ years() === null ? '?' : (years() | number: '1.0-1') }}</strong>
               <span>{{ years() === 1 ? 'year' : 'years' }}</span>
             </p>
-            @if (periodsEdited() && years() !== s.years_of_experience) {
+            @if (datesEdited() && years() !== s.years_of_experience) {
               <p class="was">Was {{ s.years_of_experience === null ? 'unknown' : (s.years_of_experience | number: '1.0-1') + ' years' }}</p>
             }
-            <p>Checked against the experience each offer asks for. Overlapping jobs count once.</p>
+            <p>{{ usedFor.experiences }}. Jobs held at the same time count once.</p>
           </div>
           <div class="block__body">
-            <km-periods [periods]="f.periods" (periodsChange)="patch({ periods: $event })"
-                        [problems]="pb.periods" [showProblems]="show" />
-          </div>
-        </section>
-
-        <!-- ------------------------------------------------ positions -->
-        <section class="block" aria-labelledby="h-positions">
-          <div class="block__side">
-            <h2 id="h-positions">Positions</h2>
-            <p>Shown on your profile. Matching reads the experience text of your CV as written.</p>
-          </div>
-          <div class="block__body">
-            <ul class="positions">
-              @for (e of f.experiences; track e.key; let i = $index) {
-                <li [class.has-problem]="show && pb.experiences[i]">
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                    <mat-label>Job title</mat-label>
-                    <input matInput #et [value]="e.title" [attr.maxlength]="limits.text"
-                           (input)="setExperience(e, { title: et.value })" />
-                    @if (show && pb.experiences[i]) { <mat-error>{{ pb.experiences[i] }}</mat-error> }
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                    <mat-label>Company</mat-label>
-                    <input matInput #ec [value]="e.company ?? ''" [attr.maxlength]="limits.text"
-                           (input)="setExperience(e, { company: ec.value })" />
-                  </mat-form-field>
-                  <button mat-icon-button type="button" (click)="removeExperience(e)"
-                          [attr.aria-label]="'Remove ' + (e.title || 'this position')">
-                    <mat-icon>delete_outline</mat-icon>
-                  </button>
-                </li>
-              } @empty {
-                <li class="empty">No positions were found in your CV.</li>
-              }
-            </ul>
-            @if (f.experiences.length < limits.experiences) {
-              <button mat-stroked-button type="button" class="add" (click)="addExperience()">
-                <mat-icon>add</mat-icon> Add a position
-              </button>
-            }
+            <km-positions [positions]="f.experiences" (positionsChange)="patch({ experiences: $event })"
+                          [nameProblems]="pb.experiences" [dateProblems]="pb.dates" [showProblems]="show" />
           </div>
         </section>
 

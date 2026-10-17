@@ -20,9 +20,13 @@ export interface Health {
   models: string[];
 }
 
+/** A position. start null: no dates; a start with end null: still there. */
 export interface ExperienceOut {
+  /** '' for dates found in the CV that the server could not attach to a job. */
   title: string;
   company: string | null;
+  start: string | null;
+  end: string | null;
 }
 
 /** A date range of professional experience, as 'YYYY-MM'; end null means "present". */
@@ -63,7 +67,6 @@ export interface ProfileUpdate {
   experiences: ExperienceOut[];
   education: string[];
   languages: string[];
-  experience_periods: Period[];
 }
 
 export interface FieldScoreOut {

@@ -1,70 +1,86 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
 import { MonthPicker } from './month-picker';
 import {
+  ExperienceRow,
   LIMITS,
-  PeriodRow,
   Range,
   currentMonth,
   durationLabel,
-  emptyPeriod,
+  emptyExperience,
   mergedRanges,
   monthIndex,
   monthLabel,
   monthsIn,
+  periodOfRow,
+  periodsOf,
   rangeOf,
 } from './profile-form';
 
 /**
- * The candidate's work periods: a timeline on top, the editable list below.
+ * The candidate's positions, each with its own dates.
  *
- * The timeline is the explanation of the years counter. Each period is a bar;
- * the last lane shows what is actually counted, after overlapping periods are
- * merged (a part-time job next to a full-time one counts once) and gaps are
- * left out. It is the same computation as the server's, drawn.
+ * A position is a job title, a company and an optional date range picked
+ * with two month pickers. The years of experience are computed from all the
+ * dated positions with the server's rule; the timeline above draws each
+ * position's range and, on the last lane, what is actually counted after
+ * overlapping jobs are merged and gaps left out.
  *
- * One period is edited at a time: its row opens two month pickers side by
- * side, and the timeline highlights its bar.
+ * Dates the server found in the CV but could not attach to a job arrive as
+ * positions without a title: the candidate names them or removes them.
  */
 @Component({
-  selector: 'km-periods',
-  imports: [MatButtonModule, MatIconModule, MatSlideToggleModule, MonthPicker],
-  templateUrl: './periods.html',
-  styleUrl: './periods.scss',
+  selector: 'km-positions',
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSlideToggleModule,
+    MonthPicker,
+  ],
+  templateUrl: './positions.html',
+  styleUrl: './positions.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Periods {
-  readonly periods = model.required<PeriodRow[]>();
-  /** One message (or null) per row, shown once the candidate tried to save. */
-  readonly problems = input<(string | null)[]>([]);
+export class Positions {
+  readonly positions = model.required<ExperienceRow[]>();
+  /** Per position: problem with its title or company, shown once a save was tried. */
+  readonly nameProblems = input<(string | null)[]>([]);
+  /** Per position: problem with its dates. */
+  readonly dateProblems = input<(string | null)[]>([]);
   readonly showProblems = input(false);
 
-  protected readonly max = LIMITS.periods;
+  protected readonly limits = LIMITS;
   protected readonly thisMonth = currentMonth();
   protected readonly monthLabel = monthLabel;
-  /** The row being edited (its key), or null. */
+  /** The position whose dates are being edited (its key), or null. */
   protected readonly open = signal<number | null>(null);
-  /** The row hovered in the list or on the timeline, to light up the other. */
+  /** The position hovered in the list or on the timeline, to light up the other. */
   protected readonly hover = signal<number | null>(null);
 
   protected readonly rows = computed(() =>
-    this.periods().map((p) => {
-      const range = rangeOf(p);
+    this.positions().map((p) => {
+      const period = periodOfRow(p);
+      const range = period ? rangeOf(period) : null;
       return {
         row: p,
         range,
+        name: p.title.trim() || 'Untitled position',
         duration: range ? durationLabel(range[1] - range[0] + 1) : null,
-        text: p.start
+        dates: p.start
           ? `${monthLabel(p.start)} – ${p.end === null ? 'present' : p.end ? monthLabel(p.end) : '…'}`
-          : 'New period',
+          : null,
       };
     }),
   );
 
-  protected readonly merged = computed(() => mergedRanges(this.periods()));
+  protected readonly merged = computed(() => mergedRanges(periodsOf(this.positions())));
   protected readonly counted = computed(() => durationLabel(monthsIn(this.merged())));
   /** Months that overlap and count once: shown so the merge is not a mystery. */
   protected readonly overlap = computed(() => {
@@ -99,37 +115,48 @@ export class Periods {
 
   // ---------------------------------------------------------------- edits
 
-  protected toggle(row: PeriodRow): void {
+  protected setName(row: ExperienceRow, change: Partial<Pick<ExperienceRow, 'title' | 'company'>>): void {
+    this.update(row, change);
+  }
+
+  protected toggle(row: ExperienceRow): void {
     this.open.update((k) => (k === row.key ? null : row.key));
   }
 
-  protected setStart(row: PeriodRow, start: string): void {
+  protected setStart(row: ExperienceRow, start: string): void {
     // A start after the end leaves the end to choose again, rather than
     // silently moving it: the To picker then asks for it.
     const end = row.end && row.end < start ? '' : row.end;
     this.update(row, { start, end });
   }
 
-  protected setEnd(row: PeriodRow, end: string): void {
+  protected setEnd(row: ExperienceRow, end: string): void {
     this.update(row, { end });
   }
 
-  protected setCurrent(row: PeriodRow, current: boolean): void {
+  protected setCurrent(row: ExperienceRow, current: boolean): void {
     this.update(row, { end: current ? null : '' });
   }
 
-  protected add(): void {
-    const row = emptyPeriod();
-    this.periods.update((list) => [...list, row]);
-    this.open.set(row.key);
+  protected clearDates(row: ExperienceRow): void {
+    this.update(row, { start: '', end: '' });
+    this.open.set(null);
   }
 
-  protected remove(row: PeriodRow): void {
-    this.periods.update((list) => list.filter((p) => p.key !== row.key));
+  protected add(): void {
+    const row = emptyExperience();
+    this.positions.update((list) => [...list, row]);
+    this.open.set(row.key);
+    // Start with the job title: the dates are right below it.
+    queueMicrotask(() => document.getElementById(`pos-title-${row.key}`)?.focus());
+  }
+
+  protected remove(row: ExperienceRow): void {
+    this.positions.update((list) => list.filter((p) => p.key !== row.key));
     if (this.open() === row.key) this.open.set(null);
   }
 
-  private update(row: PeriodRow, change: Partial<PeriodRow>): void {
-    this.periods.update((list) => list.map((p) => (p.key === row.key ? { ...p, ...change } : p)));
+  private update(row: ExperienceRow, change: Partial<ExperienceRow>): void {
+    this.positions.update((list) => list.map((p) => (p.key === row.key ? { ...p, ...change } : p)));
   }
 }

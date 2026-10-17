@@ -60,6 +60,11 @@ _DMY = re.compile(r"(\d{1,2})\s*[/.]\s*(\d{1,2})\s*[/.]\s*(?:19|20)\d{2}")
 PRESENT_RE = re.compile(rf"(?:{_PRESENT_ALT})")
 
 
+def normalize_text(text: str) -> str:
+    """Accent-free lowercase text, in which find_ranges reports its spans."""
+    return _normalize(text)
+
+
 def _normalize(text: str) -> str:
     text = unicodedata.normalize("NFKD", text)
     return "".join(c for c in text if not unicodedata.combining(c)).lower()
@@ -88,6 +93,16 @@ def _index(text: str, role: str, current: int) -> int:
 
 def find_periods(text: str, today: date | None = None) -> list[tuple[int, int]]:
     """Every valid date range found in the text, as (start, end) month indexes."""
+    return [(start, end) for start, end, _ in find_ranges(text, today)]
+
+
+def find_ranges(text: str, today: date | None = None) -> list[tuple[int, int, tuple[int, int]]]:
+    """Like find_periods, with where each range is written: (start, end, (from, to)).
+
+    The character span is in the accent-free lowercase text (normalize_text),
+    whose length can differ from the original's. It lets the profile review
+    screen attach each range to the position written next to it.
+    """
     today = today or date.today()
     current = today.year * 12 + today.month - 1
     normalized = _normalize(text)
@@ -98,7 +113,7 @@ def find_periods(text: str, today: date | None = None) -> list[tuple[int, int]]:
         start = _index(match.group("start"), "start", current)
         end = _index(match.group("end"), "end", current)
         if start <= end:
-            periods.append((start, end))
+            periods.append((start, end, match.span()))
     for match in SHARED_YEAR.finditer(normalized):
         if any(a < match.end() and match.start() < b for a, b in spans):
             continue                                    # already read as a full range
@@ -108,7 +123,7 @@ def find_periods(text: str, today: date | None = None) -> list[tuple[int, int]]:
         start_year = end_year - 1 if start_month > end_month else end_year
         start = start_year * 12 + start_month
         if start <= end:
-            periods.append((start, end))
+            periods.append((start, end, match.span()))
     return periods
 
 

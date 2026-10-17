@@ -14,9 +14,18 @@ Month = Annotated[str, StringConstraints(pattern=r"^(19|20)\d{2}-(0[1-9]|1[0-2])
 Item = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
+def _check_dates(start: str | None, end: str | None) -> None:
+    """end None means 'present'; an end needs a start and cannot be before it."""
+    if end is not None and (start is None or end < start):   # 'YYYY-MM' strings sort like dates
+        raise ValueError("end is before start" if start else "end without a start")
+
+
 class ExperienceOut(BaseModel):
-    title: str
+    """A position. start None: no dates; a start with end None: still there."""
+    title: str                           # "" for dates found in the CV but not linked to a job
     company: str | None = None
+    start: Month | None = None
+    end: Month | None = None
 
 class Period(BaseModel):
     """A date range of professional experience, as 'YYYY-MM'; end None means 'present'."""
@@ -25,8 +34,7 @@ class Period(BaseModel):
 
     @model_validator(mode="after")
     def _ordered(self):
-        if self.end is not None and self.end < self.start:   # 'YYYY-MM' strings sort like dates
-            raise ValueError("end is before start")
+        _check_dates(self.start, self.end)
         return self
 
 class CandidateSummary(BaseModel):
@@ -48,7 +56,7 @@ class CandidateDetail(CandidateSummary):
     """Full profile, as shown on the profile review screen."""
     skills: list[str]
     experiences: list[ExperienceOut]
-    experience_periods: list[Period]     # edited, or found in the experience section
+    experience_periods: list[Period]     # the dated positions' ranges, kept for older clients
     education: list[str]
     languages: list[str]                 # as written in the CV
     language_codes: list[str]            # ISO 639-1
@@ -140,6 +148,13 @@ class ExperienceIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     company: ShortText | None = None
+    start: Month | None = None           # None: no dates for this position
+    end: Month | None = None             # None with a start: still there
+
+    @model_validator(mode="after")
+    def _ordered(self):
+        _check_dates(self.start, self.end)
+        return self
 
 
 class ProfileUpdate(BaseModel):
@@ -157,7 +172,6 @@ class ProfileUpdate(BaseModel):
     experiences: list[ExperienceIn] = Field(max_length=30)
     education: list[Item] = Field(max_length=10)
     languages: list[Item] = Field(max_length=10)
-    experience_periods: list[Period] = Field(max_length=30)
 
 # ---------- Reactions ----------
 

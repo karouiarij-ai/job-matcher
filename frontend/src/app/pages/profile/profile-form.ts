@@ -18,18 +18,21 @@ export const LIMITS = {
   experiences: 30,
   education: 10,
   languages: 10,
-  periods: 30,
   item: 60,     // characters per skill, degree or language
   text: 200,    // characters per title, location, company
 } as const;
 
-/** One period row as edited: end null means "I still work there". */
-export interface PeriodRow extends Period {
+/**
+ * One position as edited. Its dates use the same convention as the API with
+ * '' for "not chosen yet": start '' means no dates; a start with end null
+ * means "I still work here"; a start with end '' is unfinished.
+ */
+export interface ExperienceRow {
+  title: string;
+  company: string | null;
+  start: string;
+  end: string | null;
   /** Stable key for @for tracking while rows are added and removed. */
-  key: number;
-}
-
-export interface ExperienceRow extends ExperienceOut {
   key: number;
 }
 
@@ -40,7 +43,6 @@ export interface ProfileForm {
   experiences: ExperienceRow[];
   education: string[];
   languages: string[];
-  periods: PeriodRow[];
 }
 
 let nextKey = 1;
@@ -51,20 +53,34 @@ export function formOf(c: CandidateDetail): ProfileForm {
     title: c.title ?? '',
     location: c.location ?? '',
     skills: [...c.skills],
-    experiences: c.experiences.map((e) => ({ ...e, key: key() })),
+    experiences: c.experiences.map((e) => rowOf(e)),
     education: [...c.education],
     languages: [...c.languages],
-    periods: c.experience_periods.map((p) => ({ start: p.start, end: p.end, key: key() })),
   };
 }
 
-export function emptyExperience(): ExperienceRow {
-  return { title: '', company: null, key: key() };
+function rowOf(e: ExperienceOut): ExperienceRow {
+  return { title: e.title, company: e.company, start: e.start ?? '', end: e.start ? e.end : '', key: key() };
 }
 
-export function emptyPeriod(): PeriodRow {
-  // end '' = not chosen yet; null means "I still work here".
-  return { start: '', end: '', key: key() };
+export function emptyExperience(): ExperienceRow {
+  return { title: '', company: null, start: '', end: '', key: key() };
+}
+
+/** The position's dates as a period, or null when it has none (start ''). */
+export function periodOfRow(e: ExperienceRow): Period | null {
+  return e.start ? { start: e.start, end: e.end } : null;
+}
+
+/** What is wrong with a position's dates, or null (no dates at all is fine). */
+export function datesProblem(e: ExperienceRow, today = new Date()): string | null {
+  if (!e.start) return e.end === null ? 'Start month missing, or turn off "I still work here".' : null;
+  return periodProblem({ start: e.start, end: e.end }, today);
+}
+
+/** The dated positions' periods: what the years of experience are computed from. */
+export function periodsOf(rows: ExperienceRow[]): Period[] {
+  return rows.map(periodOfRow).filter((p): p is Period => p !== null);
 }
 
 // ---------------------------------------------------------------- text lists
@@ -198,8 +214,10 @@ export function durationLabel(months: number): string {
 export interface FormProblems {
   title: string | null;
   location: string | null;
+  /** Per position: its title or company. */
   experiences: (string | null)[];
-  periods: (string | null)[];
+  /** Per position: its dates. */
+  dates: (string | null)[];
   /** The profile would have nothing to embed: the API answers 422. */
   empty: string | null;
 }
@@ -215,9 +233,11 @@ export function problemsOf(f: ProfileForm, hasCvText: boolean, today = new Date(
     title: tooLong(f.title),
     location: tooLong(f.location),
     experiences: f.experiences.map((e) =>
-      !squash(e.title) ? 'A job title is needed (or remove this row).'
+      !squash(e.title)
+        ? e.start ? 'Add the job title these dates belong to, or remove the position.'
+          : 'A job title is needed, or remove the position.'
         : tooLong(e.title) ?? tooLong(e.company ?? '')),
-    periods: f.periods.map((p) => periodProblem(p, today)),
+    dates: f.experiences.map((e) => datesProblem(e, today)),
     // backend/ml/fields.py builds the "full" text from the title, the skills
     // and the CV's own text; with none of them the API answers 422.
     empty: !hasCvText && !squash(f.title) && !f.skills.length
@@ -228,7 +248,7 @@ export function problemsOf(f: ProfileForm, hasCvText: boolean, today = new Date(
 
 export function hasProblems(p: FormProblems): boolean {
   return Boolean(p.title || p.location || p.empty
-    || p.experiences.some(Boolean) || p.periods.some(Boolean));
+    || p.experiences.some(Boolean) || p.dates.some(Boolean));
 }
 
 const orNull = (v: string | null) => (v && squash(v)) || null;
@@ -239,10 +259,14 @@ export function toUpdate(f: ProfileForm): ProfileUpdate {
     title: orNull(f.title),
     location: orNull(f.location),
     skills: f.skills,
-    experiences: f.experiences.map((e) => ({ title: squash(e.title), company: orNull(e.company) })),
+    experiences: f.experiences.map((e) => ({
+      title: squash(e.title),
+      company: orNull(e.company),
+      start: e.start || null,
+      end: e.start ? e.end : null,
+    })),
     education: f.education.map(squash).filter(Boolean),
     languages: f.languages,
-    experience_periods: f.periods.map((p) => ({ start: p.start, end: p.end })),
   };
 }
 
@@ -252,20 +276,16 @@ export function isDirty(f: ProfileForm, saved: CandidateDetail): boolean {
 }
 
 /**
- * What an edited section changes in the matching (backend/ml/fields.py,
- * rules.py and recommend.py). Shown next to each section, so the candidate
- * knows which corrections matter for their matches and which only tidy the
- * profile. The experience list and the location are display only: the
- * vectors read the CV's own experience text, and the city is a filter the
- * candidate chooses on the deck.
+ * What each section changes in the matching (backend/ml/fields.py, rules.py
+ * and recommend.py). Shown next to each section, so the candidate knows which
+ * corrections matter for their matches and which only tidy the profile.
  */
 export const USED_FOR: Record<keyof ProfileUpdate, string> = {
   title: 'Compared with offer titles',
   skills: 'Compared with the skills each offer asks for',
-  experience_periods: 'Gives your years of experience, checked against offer requirements',
+  experiences: 'The dates give your years of experience, checked against what offers ask for',
   education: 'Your highest degree is checked against the level offers ask for',
   languages: 'Offers that require a language you do not speak are hidden',
-  experiences: 'Shown on your profile; matching reads the experience text of your CV',
   location: 'Shown on your profile; choose cities with the filters on your matches',
 };
 
@@ -274,11 +294,13 @@ export function changedParts(f: ProfileForm, saved: CandidateDetail): string[] {
   const a = toUpdate(f);
   const b = toUpdate(formOf(saved));
   const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  const names = (u: ProfileUpdate) => u.experiences.map((e) => [e.title, e.company]);
+  const dates = (u: ProfileUpdate) => u.experiences.map((e) => [e.start, e.end]);
   const parts: string[] = [];
   if (!same(a.title, b.title)) parts.push('job title');
   if (!same(a.skills, b.skills)) parts.push('skills');
-  if (!same(a.experiences, b.experiences)) parts.push('experiences');
-  if (!same(a.experience_periods, b.experience_periods)) parts.push('years of experience');
+  if (!same(names(a), names(b))) parts.push('positions');
+  if (!same(dates(a), dates(b))) parts.push('years of experience');
   if (!same(a.education, b.education)) parts.push('education');
   if (!same(a.languages, b.languages)) parts.push('languages');
   if (!same(a.location, b.location)) parts.push('location');

@@ -4,23 +4,28 @@ The review screen lets the candidate correct what the parser extracted. The
 same rules as the parser then recompute the derived fields, so an edited
 profile has exactly the shape of a parsed one:
 - language_codes from the spoken languages (cv_parse.language_codes);
-- years of experience from the experience periods, merged with the parser's
-  own interval merging (cv_dates.merge_periods): parallel jobs count once and
-  no period counts beyond the current month.
+- years of experience from the dates of the positions, merged with the
+  parser's own interval merging (cv_dates.merge_periods): parallel jobs count
+  once and no period counts beyond the current month.
 
 The verbatim CV texts (summary, experience section) and the written language
 are never edited: they are the CV itself, not something extracted from it.
 
-Periods are stored in the profile only once the candidate edits them; before
-that they are derived on read from the experience section, so profiles parsed
-earlier need no migration and the parser is unchanged.
+Dates belong to positions. The parser does not date each position: it reads
+the positions with the LLM and the date ranges with rules, separately. On
+read, each date range found in the experience section is attached to the
+position written next to it (positions_of). Profiles parsed earlier therefore
+need no migration and the parser is unchanged; dates are stored on the
+positions once the candidate saves the profile.
 """
 from __future__ import annotations
 
 import copy
+import re
 from datetime import date
 
-from processing.cv_dates import experience_summary, merge_periods
+from processing.cv_dates import (PRESENT_RE, experience_summary, find_ranges, merge_periods,
+                                 normalize_text)
 from processing.cv_parse import language_codes
 
 
@@ -59,6 +64,96 @@ def years_from_periods(periods: list[dict], today: date | None = None) -> float 
     return round(sum(e - s + 1 for s, e in merge_periods(ranges)) / 12, 1)
 
 
+# ---------------------------------------------------------------- positions and their dates
+
+# A date range is attached to a position whose title or company is written at
+# most this many characters away: on a CV the dates sit on the line of the job
+# title, just above or just below it.
+MAX_GAP = 300
+
+
+def _label(index: int) -> str:
+    return f"{index // 12}-{index % 12 + 1:02d}"
+
+
+def _anchors(norm: str, *names: str | None) -> list[tuple[int, int]]:
+    """Where the position's title or company appears in the normalized text."""
+    spans = []
+    for name in names:
+        words = normalize_text(name or "").split()
+        if words:
+            pattern = r"\b" + r"\s+".join(map(re.escape, words)) + r"\b"
+            spans += [m.span() for m in re.finditer(pattern, norm)]
+    return spans
+
+
+def _gap(a: tuple[int, int], b: tuple[int, int]) -> int:
+    return max(0, max(a[0], b[0]) - min(a[1], b[1]))
+
+
+def link_dates(positions: list[dict], text: str | None, today: date | None = None) -> list[dict]:
+    """Attach each date range of the experience section to a position.
+
+    Each range goes to the position whose title or company is written closest
+    to it (one range per position, closest pairs first, within MAX_GAP
+    characters). When the ranges left over and the positions still without
+    dates are equally many, they are paired in reading order, since CVs list
+    each job with its dates. A range that still has no position becomes an
+    untitled position, so no date found in the CV is lost and the years of
+    experience stay exactly those computed by the parser.
+
+    A range ending with "present", "aujourd'hui"... gets end None ("still there").
+    """
+    out = [{"title": p["title"], "company": p.get("company"), "start": None, "end": None}
+           for p in positions]
+    if not text:
+        return out
+    norm = normalize_text(text)
+    current = (today or date.today()).year * 12 + (today or date.today()).month - 1
+    ranges = []
+    for start, end, span in find_ranges(text, today):
+        present = PRESENT_RE.search(norm[span[0]:span[1]]) is not None
+        ranges.append({"start": _label(start), "end": None if present and end == current else _label(end),
+                       "span": span})
+
+    pairs = sorted((_gap(r["span"], a), ri, pi)
+                   for pi, p in enumerate(out) for a in _anchors(norm, p["title"], p["company"])
+                   for ri, r in enumerate(ranges))
+    used_r, used_p = set(), set()
+    for gap, ri, pi in pairs:
+        if gap <= MAX_GAP and ri not in used_r and pi not in used_p:
+            out[pi].update(start=ranges[ri]["start"], end=ranges[ri]["end"])
+            used_r.add(ri)
+            used_p.add(pi)
+
+    left_r = [r for i, r in enumerate(ranges) if i not in used_r]
+    left_p = [i for i in range(len(out)) if i not in used_p]
+    if len(left_r) == len(left_p):
+        for r, pi in zip(sorted(left_r, key=lambda r: r["span"][0]), left_p):
+            out[pi].update(start=r["start"], end=r["end"])
+    else:
+        out += [{"title": "", "company": None, "start": r["start"], "end": r["end"]} for r in left_r]
+    return out
+
+
+def positions_of(profile: dict, today: date | None = None) -> list[dict]:
+    """The positions of a profile, each with its dates ('YYYY-MM'; start None = no dates)."""
+    experiences = profile.get("experiences") or []
+    if any("start" in e for e in experiences):          # saved from the review screen
+        return [{"title": e["title"], "company": e.get("company"),
+                 "start": e.get("start"), "end": e.get("end")} for e in experiences]
+    if "experience_periods" in profile:                 # saved by the first version of the screen
+        out = [{"title": e["title"], "company": e.get("company"), "start": None, "end": None}
+               for e in experiences]
+        return out + [{"title": "", "company": None, **p} for p in profile["experience_periods"]]
+    return link_dates(experiences, profile.get("experience_text"), today)
+
+
+def dated_periods(positions: list[dict]) -> list[dict]:
+    """The date ranges of the positions that have dates."""
+    return [{"start": p["start"], "end": p.get("end")} for p in positions if p.get("start")]
+
+
 def _text(value) -> str | None:
     return " ".join(value.split()) or None if value else None
 
@@ -81,14 +176,16 @@ def _unique(items) -> list[str]:
 def apply_edit(profile: dict, edit: dict, today: date | None = None) -> dict:
     """Return a new profile with the edited fields and the derived fields recomputed."""
     languages = _unique(edit["languages"])
-    periods = [{"start": p["start"], "end": p.get("end")} for p in edit["experience_periods"]]
+    experiences = [{"title": _text(e["title"]), "company": _text(e.get("company")),
+                    "start": e.get("start"), "end": e.get("end") if e.get("start") else None}
+                   for e in edit["experiences"]]
+    periods = dated_periods(experiences)
     new = copy.deepcopy(profile)
     new.update(
         title=_text(edit["title"]),
         location=_text(edit["location"]),
         skills=_unique(edit["skills"]),
-        experiences=[{"title": _text(e["title"]), "company": _text(e.get("company"))}
-                     for e in edit["experiences"]],
+        experiences=experiences,
         education=_unique(edit["education"]),
         languages=languages,
         language_codes=language_codes(languages),
