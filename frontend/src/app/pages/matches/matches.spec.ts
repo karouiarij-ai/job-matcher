@@ -1,0 +1,182 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+
+import { CandidateDetail, RecommendationOut, RecommendationsOut } from '../../core/api/models';
+import { CandidateSession } from '../../core/candidate-session';
+import { BATCH, Matches } from './matches';
+import { axisOf, decide, lean, threshold } from './swipe';
+
+describe('Swipe rule', () => {
+  it('needs 30% of the card width, capped at 140 px', () => {
+    expect(threshold(300)).toBe(90);
+    expect(threshold(1000)).toBe(140);
+  });
+
+  it('decides by distance or by a flick, and springs back otherwise', () => {
+    expect(decide(100, 0, 300)).toBe('like');
+    expect(decide(-100, 0, 300)).toBe('dismiss');
+    expect(decide(60, 0, 300)).toBeNull();
+    expect(decide(60, 0.9, 300)).toBe('like');
+    expect(decide(-50, -0.8, 300)).toBe('dismiss');
+  });
+
+  it('ignores a flick that is too short or against the drag', () => {
+    expect(decide(20, 2, 300)).toBeNull();
+    expect(decide(60, -0.9, 300)).toBeNull();
+  });
+
+  it('grows the stamp with the drag', () => {
+    expect(lean(45, 300)).toBeCloseTo(0.5, 6);
+    expect(lean(-500, 300)).toBe(1);
+  });
+
+  it('lets a mostly vertical gesture scroll the card', () => {
+    expect(axisOf(3, 4)).toBeNull();
+    expect(axisOf(12, 4)).toBe('x');
+    expect(axisOf(9, 9)).toBe('y');
+  });
+});
+
+function candidate(over: Partial<CandidateDetail> = {}): CandidateDetail {
+  return {
+    id: 80, cv_key: 'up_x', source: 'upload', status: 'ready', stage: null, error: null,
+    title: 'Comptable', language: 'fr', location: 'Tunis', years_of_experience: 4, skills: ['Sage'],
+    experiences: [], experience_periods: [], education: [], languages: [], language_codes: ['fr'],
+    readable_languages: ['fr'], summary: null, experience_text: null, ...over,
+  };
+}
+
+function offer(id: number, score = 0.6): RecommendationOut {
+  return {
+    offer_id: id, title: `Offer ${id}`, company: 'Acme', city: 'Tunis', contract_type: 'CDI', language: 'fr',
+    url: null, score, base_score: score,
+    breakdown: [{ field: 'skills', similarity: score, weight: 1, contribution: score }],
+    skills: { coverage: 0.5, matched: [{ skill: 'Sage', via: 'list', cv_skill: 'Sage' }], missing: [], matched_nice: [], missing_nice: [] },
+    requirements: null,
+  };
+}
+
+function page(items: RecommendationOut[]): RecommendationsOut {
+  return {
+    candidate_id: 80, model: 'm', fusion: 'late', skills_mode: 'coverage', weights: null, penalties: null,
+    k: items.length, filters: { languages: ['fr'], cities: [], contract_types: [], min_score: null }, items,
+  };
+}
+
+const ids = (from: number, n: number) => Array.from({ length: n }, (_, i) => offer(from + i));
+
+describe('Matches deck', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [Matches],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  /** Open the deck for candidate 80 and answer the first ranking with `first`. */
+  function open(first: RecommendationOut[], k = BATCH) {
+    TestBed.inject(CandidateSession).remember(80);
+    const fixture = TestBed.createComponent(Matches);
+    fixture.detectChanges();
+    http.expectOne('/api/candidates/80').flush(candidate());
+    http.expectOne(`/api/candidates/80/recommendations?k=${k}`).flush(page(first));
+    fixture.detectChanges();
+    return { fixture, deck: fixture.componentInstance as any, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function swipe(ctx: ReturnType<typeof open>, dir: 'like' | 'dismiss') {
+    ctx.deck.swipe(dir);
+    vi.advanceTimersByTime(400);
+    ctx.fixture.detectChanges();
+  }
+
+  it('asks for an upload when this browser has no CV', () => {
+    const fixture = TestBed.createComponent(Matches);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Upload your CV first');
+  });
+
+  it('shows the best offer in front, explained, with two cards behind', () => {
+    const { el } = open(ids(1, BATCH));
+    const slots = el.querySelectorAll('.slot');
+    expect(slots.length).toBe(3);
+    expect(slots[0].textContent).toContain('Offer 1');
+    expect(slots[0].textContent).toContain('#1 for you');
+    expect(slots[0].textContent).toContain('Sage');
+    expect(slots[1].getAttribute('aria-hidden')).toBe('true');
+    expect(el.textContent).toContain('Ranked for your profile as Comptable');
+  });
+
+  it('logs a like with its position and score, then shows the next card', () => {
+    const ctx = open(ids(1, BATCH));
+    swipe(ctx, 'like');
+    const req = http.expectOne('/api/candidates/80/feedback');
+    expect(req.request.body).toEqual({ offer_id: 1, action: 'like', position: 1, score: 0.6 });
+    req.flush({ id: 1, candidate_id: 80, offer_id: 1, action: 'like', created_at: '' });
+    ctx.fixture.detectChanges();
+    expect(ctx.el.querySelector('.slot')!.textContent).toContain('Offer 2');
+    expect(ctx.el.textContent).toContain('1 liked, 0 passed');
+  });
+
+  it('logs a pass as dismiss, also from the left arrow key', () => {
+    const ctx = open(ids(1, BATCH));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    vi.advanceTimersByTime(400);
+    const req = http.expectOne('/api/candidates/80/feedback');
+    expect(req.request.body.action).toBe('dismiss');
+    req.flush({});
+  });
+
+  it('asks for more cards when three are left, without bringing back a seen one', () => {
+    const ctx = open(ids(1, 4), BATCH);
+    // The first answer had fewer than k offers: the catalog is exhausted, no refill.
+    expect(ctx.deck.exhausted()).toBe(true);
+    swipe(ctx, 'like');
+    http.expectOne('/api/candidates/80/feedback').flush({});
+    http.expectNone((r) => r.url.includes('recommendations'));
+  });
+
+  it('refills with k covering the cards still in the deck and the reactions on their way', () => {
+    const ctx = open(ids(1, BATCH));
+    for (let i = 0; i < 7; i++) swipe(ctx, 'like');   // 3 cards left, 7 reactions not answered yet
+    const refill = http.expectOne((r) => r.url.includes('recommendations'));
+    expect(refill.request.params.get('k')).toBe(String(3 + 7 + BATCH));
+    // The server does not yet exclude the unanswered reactions: they come back and are skipped.
+    refill.flush(page([...ids(1, 10), ...ids(11, 10)]));
+    ctx.fixture.detectChanges();
+    expect(ctx.deck.queue().map((i: any) => i.rank)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+    expect(ctx.deck.queue()[3].rec.offer_id).toBe(11);
+    http.match('/api/candidates/80/feedback').forEach((r) => r.flush({}));
+  });
+
+  it('puts the card back on top when the reaction is not saved', () => {
+    const ctx = open(ids(1, BATCH));
+    swipe(ctx, 'like');
+    http.expectOne('/api/candidates/80/feedback').flush('down', { status: 503, statusText: 'Down' });
+    ctx.fixture.detectChanges();
+    expect(ctx.el.querySelector('.slot')!.textContent).toContain('Offer 1');
+    expect(ctx.deck.liked()).toBe(0);
+  });
+
+  it('says so when every match has been seen', () => {
+    const ctx = open(ids(1, 1));
+    swipe(ctx, 'dismiss');
+    http.expectOne('/api/candidates/80/feedback').flush({});
+    ctx.fixture.detectChanges();
+    expect(ctx.el.textContent).toContain("You've seen all your matches");
+    expect(ctx.el.querySelector('.actions')).toBeNull();
+  });
+});

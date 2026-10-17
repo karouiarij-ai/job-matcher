@@ -1,0 +1,374 @@
+// A match card: a fixed header (ring and offer) over a scrolling explanation.
+// The arc colors of the score ring are repeated on the breakdown swatches and
+// meters, so the legend reads without words: same color, same field.
+
+:host {
+  --c-skills: var(--mat-sys-primary);
+  --c-description: var(--mat-sys-tertiary);
+  --c-title: color-mix(in srgb, var(--mat-sys-primary) 42%, var(--mat-sys-surface));
+  --hatch: repeating-linear-gradient(45deg, var(--km-missing) 0 1.5px, var(--km-missing-soft) 1.5px 4px);
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: var(--km-radius-card);
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-lowest);
+  box-shadow: 0 22px 44px -30px color-mix(in srgb, var(--mat-sys-primary) 55%, transparent);
+  overflow: hidden;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------- header
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 20px 22px 18px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+km-score-ring {
+  --ring-size: 104px;
+}
+
+.who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rank {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
+.title {
+  font-size: 23px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.company {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+// ---------------------------------------------------------------- body
+
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 22px 22px;
+  display: grid;
+  align-content: start;
+}
+
+.block {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+
+  & + & {
+    margin-top: 18px;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.block__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+
+  h3 {
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+
+.block__note {
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.group {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+
+  &--match { color: var(--km-match); }
+  &--missing { color: var(--km-missing); }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: var(--km-radius-chip);
+  border: 1.5px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    margin-left: -3px;
+  }
+
+  &--match {
+    background: var(--km-match-soft);
+    color: var(--km-match);
+  }
+
+  &--missing {
+    background: var(--km-missing-soft);
+    color: var(--km-missing);
+  }
+
+  // Nice to have: the same color, a dashed outline instead of a fill.
+  &--nice {
+    background: transparent;
+    border-style: dashed;
+    border-color: currentColor;
+  }
+}
+
+.more {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--km-radius-chip);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-highest);
+  }
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.legend__swatch {
+  width: 22px;
+  height: 12px;
+  border-radius: var(--km-radius-chip);
+  border: 1.5px dashed var(--mat-sys-on-surface-variant);
+}
+
+// ---------------------------------------------------------------- requirements
+
+.rules {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.45;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    margin-top: 1px;
+    color: var(--km-missing);
+  }
+
+  &[data-state='meets'] mat-icon {
+    color: var(--km-match);
+  }
+}
+
+.rule__kind {
+  display: block;
+  font-weight: 700;
+}
+
+.rule__cost {
+  display: block;
+  font-size: 13.5px;
+  color: var(--km-missing);
+}
+
+// ---------------------------------------------------------------- breakdown
+
+.parts {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 6px;
+  align-items: start;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-top: 4px;
+
+  &--skills { background: var(--c-skills); }
+  &--description { background: var(--c-description); }
+  &--title { background: var(--c-title); }
+  &--penalty { background: var(--hatch); }
+}
+
+.part__text {
+  display: grid;
+  gap: 1px;
+}
+
+.part__label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.part__weight {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+  margin-left: 4px;
+}
+
+.part__hint {
+  font-size: 13.5px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.part__value {
+  font-family: var(--km-display);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  &--minus { color: var(--km-missing); }
+}
+
+.meter {
+  grid-column: 2 / -1;
+  height: 6px;
+  border-radius: var(--km-radius-chip);
+  background: var(--mat-sys-surface-container-highest);
+  overflow: hidden;
+}
+
+.meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+
+  &--skills { background: var(--c-skills); }
+  &--description { background: var(--c-description); }
+  &--title { background: var(--c-title); }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--mat-sys-outline-variant);
+  font-size: 15px;
+  font-weight: 600;
+
+  strong {
+    font-family: var(--km-display);
+    font-size: 22px;
+    margin-left: auto;
+    margin-right: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .head {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  km-score-ring {
+    --ring-size: 84px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+
+  .body {
+    padding: 0 16px 18px;
+  }
+}

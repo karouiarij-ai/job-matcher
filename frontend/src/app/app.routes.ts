@@ -23,8 +23,7 @@ export const routes: Routes = [
   {
     path: 'matches',
     title: 'Your matches · Khedma',
-    loadComponent: () => import('./pages/upcoming/upcoming').then((m) => m.Upcoming),
-    data: { heading: 'Your matches' },
+    loadComponent: () => import('./pages/matches/matches').then((m) => m.Matches),
   },
   {
     path: 'saved',

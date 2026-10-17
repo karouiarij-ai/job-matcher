@@ -1,0 +1,305 @@
+// The deck page: a short intro beside the card stack on desktop, above it
+// on phones. Cards share one grid cell; the ones behind peek out at the
+// bottom (scaled from their bottom edge), so the deck reads as a pile.
+
+.state {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 560px;
+  padding-top: 24px;
+  color: var(--mat-sys-on-surface-variant);
+
+  h1 {
+    color: var(--mat-sys-on-surface);
+    font-size: 32px;
+  }
+}
+
+.problem {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+
+  &--small {
+    font-size: 14px;
+    text-align: center;
+  }
+}
+
+.link {
+  font: inherit;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------- layout
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 460px);
+  justify-content: center;
+  gap: 64px;
+  padding-top: 32px;
+  align-items: start;
+}
+
+.intro {
+  display: grid;
+  gap: 12px;
+  position: sticky;
+  top: 96px;
+
+  h1 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+}
+
+.lede {
+  font-size: 16px;
+  color: var(--mat-sys-on-surface-variant);
+
+  a {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+.how {
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.tally {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+// ---------------------------------------------------------------- deck
+
+.deck {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.stage {
+  display: grid;
+  height: clamp(520px, calc(100dvh - 210px), 700px);
+  // Room for the cards peeking out below the front one.
+  padding-bottom: 28px;
+  box-sizing: border-box;
+}
+
+.slot {
+  grid-area: 1 / 1;
+  position: relative;
+  min-height: 0;
+  transform-origin: 50% 100%;
+  transition: transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+
+  &--front {
+    pointer-events: auto;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+
+  &--dragging {
+    transition: none;
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  &--leaving {
+    transition: transform 320ms cubic-bezier(0.5, 0, 0.9, 0.4);
+  }
+
+  km-match-card {
+    height: 100%;
+  }
+}
+
+// The cards behind stay opaque (nothing shows through the next card while the
+// front one is dragged away), and only their bottom edge peeks out: their
+// content fades out before that edge, so the pile reads as clean card edges.
+.slot:not(.slot--front) km-match-card {
+  filter: saturate(0.7);
+
+  ::ng-deep .body {
+    mask-image: linear-gradient(to bottom, #000 55%, transparent 88%);
+  }
+}
+
+// The third card is never seen before it moves up: only its edge is drawn.
+.slot:nth-child(3) km-match-card ::ng-deep > * {
+  visibility: hidden;
+}
+
+.stamp {
+  position: absolute;
+  top: 26px;
+  padding: 2px 14px;
+  border: 3px solid currentColor;
+  border-radius: 12px;
+  font-family: var(--km-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 88%, transparent);
+  pointer-events: none;
+  opacity: 0;
+
+  &--like {
+    left: 22px;
+    color: var(--km-match);
+    transform: rotate(-12deg);
+  }
+
+  &--pass {
+    right: 22px;
+    color: var(--mat-sys-on-surface-variant);
+    transform: rotate(12deg);
+  }
+}
+
+.end {
+  grid-area: 1 / 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px;
+  text-align: center;
+  border: 1.5px dashed var(--mat-sys-outline-variant);
+  border-radius: var(--km-radius-card);
+  color: var(--mat-sys-on-surface-variant);
+
+  h2 {
+    font-size: 24px;
+    color: var(--mat-sys-on-surface);
+  }
+
+  p {
+    max-width: 34ch;
+  }
+
+  mat-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 40px;
+    color: var(--km-match);
+  }
+}
+
+// ---------------------------------------------------------------- actions
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+  height: 56px;
+  justify-content: center;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--km-radius-chip);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+
+  &--pass {
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+
+    &:hover:not(:disabled) {
+      background: var(--mat-sys-surface-container-highest);
+    }
+  }
+
+  &--like {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--mat-sys-primary) 88%, var(--mat-sys-on-primary));
+    }
+  }
+}
+
+// ---------------------------------------------------------------- phones
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 480px);
+    gap: 16px;
+    padding-top: 16px;
+  }
+
+  // The Like and Pass buttons must stay on screen under a two-row header:
+  // the intro shrinks to two short lines and the card takes what is left.
+  .intro {
+    position: static;
+    gap: 2px;
+
+    h1 {
+      font-size: 24px;
+    }
+  }
+
+  .lede {
+    font-size: 14px;
+  }
+
+  .how,
+  .tally {
+    display: none;
+  }
+
+  .deck {
+    gap: 14px;
+  }
+
+  .stage {
+    height: clamp(360px, calc(100dvh - 410px), 620px);
+    padding-bottom: 22px;
+  }
+
+  .act {
+    flex: 1;
+    min-width: 0;
+  }
+}

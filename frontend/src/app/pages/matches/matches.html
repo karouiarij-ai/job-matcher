@@ -1,0 +1,106 @@
+@switch (load().kind) {
+  @case ('loading') {
+    <p class="state" aria-live="polite">Loading your matches…</p>
+  }
+  @case ('no-cv') {
+    <section class="state">
+      <h1>No matches yet</h1>
+      <p>Upload your CV first: your matches are ranked from the profile we build from it.</p>
+      <a mat-flat-button routerLink="/upload">Upload my CV</a>
+    </section>
+  }
+  @case ('processing') {
+    <section class="state">
+      <h1>Your CV is still being read</h1>
+      <p>Your matches appear here once the reading is done.</p>
+      <a mat-flat-button routerLink="/upload">Follow the progress</a>
+    </section>
+  }
+  @case ('failed') {
+    <section class="state">
+      <h1>Your matches could not be loaded</h1>
+      <p class="problem" role="alert">{{ $any(load()).message }}</p>
+    </section>
+  }
+  @case ('ready') {
+    <div class="layout">
+      <header class="intro">
+        <h1>Your matches</h1>
+        <p class="lede">
+          Ranked for your profile{{ profileTitle() ? ' as ' + profileTitle() : '' }}.
+          <a routerLink="/profile">Edit profile</a>
+        </p>
+        <p class="how">Drag a card right to like it, left to pass, or use the arrow keys.</p>
+        @if (liked() + passed() > 0) {
+          <p class="tally" aria-live="off">{{ liked() }} liked, {{ passed() }} passed</p>
+        }
+      </header>
+
+      <div class="deck">
+        <div class="stage" #stage>
+          @for (item of visible(); track item.rec.offer_id; let i = $index) {
+            <div class="slot"
+                 [class.slot--front]="i === 0"
+                 [class.slot--dragging]="i === 0 && dragging()"
+                 [class.slot--leaving]="i === 0 && leaving()?.id === item.rec.offer_id"
+                 [style.z-index]="10 - i"
+                 [style.transform]="transform(i, item.rec.offer_id)"
+                 [attr.inert]="i === 0 ? null : ''"
+                 [attr.aria-hidden]="i === 0 ? null : 'true'"
+                 (pointerdown)="i === 0 && onDown($event)"
+                 (pointermove)="i === 0 && onMove($event)"
+                 (pointerup)="i === 0 && onUp($event)"
+                 (pointercancel)="i === 0 && onCancel()"
+                 (lostpointercapture)="i === 0 && dragging() && !leaving() && onCancel()">
+              <km-match-card [rec]="item.rec" [rank]="item.rank" [skillsMode]="skillsMode()" />
+              @if (i === 0) {
+                <span class="stamp stamp--like" aria-hidden="true"
+                      [style.opacity]="leaving()?.dir === 'like' ? 1 : likeLean()">Like</span>
+                <span class="stamp stamp--pass" aria-hidden="true"
+                      [style.opacity]="leaving()?.dir === 'dismiss' ? 1 : passLean()">Pass</span>
+              }
+            </div>
+          }
+
+          @if (done()) {
+            <section class="end">
+              <mat-icon aria-hidden="true">task_alt</mat-icon>
+              <h2>You've seen all your matches</h2>
+              <p>New offers join the catalog as it refreshes. Correcting your profile also changes the ranking.</p>
+              <a mat-stroked-button routerLink="/profile">Review my profile</a>
+            </section>
+          } @else if (!front()) {
+            <section class="end" aria-live="polite">
+              @if (fetchError()) {
+                <p class="problem" role="alert">{{ fetchError() }}</p>
+                <button mat-stroked-button type="button" (click)="refill()">Try again</button>
+              } @else {
+                <p>Ranking the offers for your profile…</p>
+              }
+            </section>
+          }
+        </div>
+
+        @if (front()) {
+          <div class="actions">
+            <button type="button" class="act act--pass" (click)="swipe('dismiss')" [disabled]="busy()"
+                    aria-keyshortcuts="ArrowLeft">
+              <mat-icon aria-hidden="true">close</mat-icon>
+              <span>Pass</span>
+            </button>
+            <button type="button" class="act act--like" (click)="swipe('like')" [disabled]="busy()"
+                    aria-keyshortcuts="ArrowRight">
+              <mat-icon aria-hidden="true">favorite</mat-icon>
+              <span>Like</span>
+            </button>
+          </div>
+        }
+        @if (front() && fetchError()) {
+          <p class="problem problem--small" role="alert">{{ fetchError() }}
+            <button type="button" class="link" (click)="refill()">Try again</button></p>
+        }
+      </div>
+    </div>
+    <p class="sr" aria-live="polite">{{ announce() }}</p>
+  }
+}
