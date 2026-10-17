@@ -210,9 +210,12 @@ def _identifier_parts(identifier: str) -> list[str]:
 def name_evidence(lines: list[str]) -> list[str]:
     """Name parts found in the identifiers of the CV, to recognize the name line.
 
-    Email local parts are the main evidence. A handle written alone on a line
-    ("jane-doe") is used only when its words also appear in an email local part,
-    so a header line such as "front-end" is not taken for a name.
+    - email local parts ("jane.doe95" -> jane, doe);
+    - a handle written alone on a line of the contact section ("jane-doe"):
+      under a Contact heading, a lowercase hyphenated line is a handle;
+    - any other handle (in a URL, or alone in the header) only when its words
+      also appear in an email local part, so a header line such as "front-end"
+      is not taken for a name.
     """
     text = "\n".join(lines)
     locals_ = [e.split("@")[0].lower() for e in EMAIL.findall(text)]
@@ -220,10 +223,21 @@ def name_evidence(lines: list[str]) -> list[str]:
     for local in locals_:
         evidence += _identifier_parts(local)
     joined = "".join(re.sub(r"[^a-z]", "", local) for local in locals_)
-    handles = [u.rstrip("/").rsplit("/", 1)[-1] for u in URL.findall(text)]
-    handles += [line.strip().removeprefix("in/").lstrip("@") for line in lines[:EVIDENCE_LINES]
-                if is_handle(line)]
-    for handle in handles:
+
+    trusted, other = [], [u.rstrip("/").rsplit("/", 1)[-1] for u in URL.findall(text)]
+    section, seen = None, 0
+    for line in lines:
+        if line.strip():
+            seen += 1
+        if seen > EVIDENCE_LINES and section != "contact":
+            break
+        section = heading_key(line) or section
+        if is_handle(line):
+            handle = line.strip().removeprefix("in/").lstrip("@")
+            (trusted if section == "contact" else other).append(handle)
+    for handle in trusted:
+        evidence += _identifier_parts(handle)
+    for handle in other:
         evidence += [part for part in _identifier_parts(handle) if part in joined]
     return list(dict.fromkeys(evidence))
 
@@ -250,8 +264,14 @@ def find_name_by_evidence(lines: list[str], evidence: list[str]) -> str | None:
             continue
         letters = _letters(candidate)
         found = [part for part in evidence if part in letters]
+        # Letter-spaced or glued names: most of the line's letters are evidence words.
         if len(letters) >= 5 and found and \
                 sum(len(p) for p in found) >= EVIDENCE_COVERAGE * len(letters):
+            return candidate
+        # "Mohamed Ben Salah" with the handle "ben-salah": two words of the line are
+        # evidence, even if the first name is not.
+        words = _name_parts(candidate)
+        if len(words) <= 4 and sum(w in evidence for w in set(words)) >= 2:
             return candidate
     return None
 
@@ -351,8 +371,10 @@ def redact_contact(text: str) -> tuple[str, ContactInfo]:
         if LINK_WORDS.fullmatch(fold(line)):  # a bare "LinkedIn · GitHub" line
             line = ""
         # A profile handle alone on a line ("jane-doe-1a2b3c/"): it often holds the name.
-        if section in (None, "contact") and is_handle(line) and (
-                re.search(r"\d|/$", line.strip()) or set(_identifier_parts(line)) & set(evidence)):
+        # In the contact section it is always a handle; in the header, only with digits,
+        # a trailing slash or a word of the email.
+        if is_handle(line) and (section == "contact" or section is None and (
+                re.search(r"\d|/$", line.strip()) or set(_identifier_parts(line)) & set(evidence))):
             info.links.append(line.strip())
             line = ""
         # Identifiers are gone: now every run of two or more name words inside a line

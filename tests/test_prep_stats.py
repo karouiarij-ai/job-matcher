@@ -142,3 +142,9 @@ def test_failure_types_and_spread():
 def test_shape_hides_content():
     from scripts.prep_stats import shape
     assert shape("Jane Doe-12 é") == "Aaaa Aaa-99 a"
+
+
+def test_identifier_words_left():
+    from scripts.prep_stats import identifier_words_left
+    assert identifier_words_left("Comptable chez Doe Industries", ["jane", "doe"]) == 1
+    assert identifier_words_left("Comptable", ["jane", "doe"]) == 0

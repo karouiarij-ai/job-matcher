@@ -195,6 +195,16 @@ def name_leak_shape(text: str, name: str) -> str:
     return "same spelling" if any(same.search(line) for line in lines) else "spelling variant"
 
 
+def identifier_words_left(text: str, evidence: list[str]) -> int:
+    """Words of the redacted text that are name parts taken from the email or handles.
+
+    0 for a CV with no name detected means its name is not in the text layer
+    (drawn as an image, for example); more than 0 means a name was missed.
+    """
+    words = set(evidence)
+    return sum(1 for w in _fold(text).split() if w in words)
+
+
 def redaction_summary(per_cv: list[dict]) -> dict:
     """Aggregate per-CV redaction results (counts only)."""
     n = len(per_cv)
@@ -218,6 +228,8 @@ def redaction_summary(per_cv: list[dict]) -> dict:
         "sections": {s: sections.get(s, 0) for s in SECTION_ORDER if sections.get(s)},
         "leaked_in_text": dict(leaks_text),
         "leaked_in_profile": dict(leaks_profile),
+        "cvs_with_identifier_words_left": sum(cv.get("identifier_words_left", 0) > 0
+                                              for cv in per_cv),
         "email_pattern_in_profile": sum(cv["email_pattern_in_profile"] for cv in per_cv),
         "url_pattern_in_profile": sum(cv["url_pattern_in_profile"] for cv in per_cv),
     }
@@ -328,8 +340,8 @@ def _two_column_pages(path: Path) -> tuple[int, int]:
 
 def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
     from processing.cv_parse import cv_id
-    from processing.cv_sections import (EMAIL, URL, find_name_by_layout, redact_contact,
-                                        split_sections)
+    from processing.cv_sections import (EMAIL, URL, find_name_by_layout, name_evidence,
+                                        redact_contact, split_sections)
     from processing.cv_text import CVTextError, extract_cv_text
 
     test_ids = {p.stem for p in parsed_dir.glob("cv_*.json")}
@@ -350,12 +362,19 @@ def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
         pages, two_col = _two_column_pages(path) if cv.method == "pdf" else (cv.n_pages, 0)
         ids = (info.name, info.emails, info.phones, info.links)
         sections = split_sections(text)
+        evidence = name_evidence(cv.text.split("\n"))
+        words_left = identifier_words_left(text, evidence)
         if diagnose:
+            if words_left or not info.name:
+                locals_ = ", ".join(shape(e.split("@")[0]) for e in info.emails) or "none"
+                print(f"  {cv_id(path)}: name words from the identifiers: {len(evidence)}, "
+                      f"still in the text: {words_left} (email local part: {locals_})")
             _diagnose(cv_id(path), text, sections, info.name, leaked_identifiers(text, *ids),
                       find_name_by_layout(cv.text.split("\n")), info.name_source)
         per_cv.append({
             "method": cv.method, "pages": pages, "two_column_pages": two_col,
             "name": info.name is not None, "name_source": info.name_source,
+            "identifier_words_left": words_left,
             "emails": len(info.emails),
             "phones": len(info.phones), "links": len(info.links),
             "addresses": len(info.addresses),
@@ -581,6 +600,8 @@ def write_tables(stats: dict, tables: Path) -> list[str]:
                      f"{red['two_column_cvs']} of {red['pdf_cvs']}"),
                 r"\midrule",
                 _row("Removed identifiers found again (text and stored profiles)", leaks),
+                _row("CVs with name words from the identifiers left in the text",
+                     red.get("cvs_with_identifier_words_left", 0)),
                 _row("Email or URL patterns in stored profiles",
                      red["email_pattern_in_profile"] + red["url_pattern_in_profile"])]
         write_table(tables / "tab_cv_redaction.tex",

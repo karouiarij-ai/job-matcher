@@ -172,7 +172,26 @@ def test_header_word_with_hyphen_is_not_a_handle():
 
 
 def test_handle_unrelated_to_the_email_is_kept_without_digits():
-    # Without digits, a slash or a word shared with the email, a bare lowercase
-    # hyphenated word is not taken for a handle.
-    text, info = redact_contact("Contact\nfull-stack\njane.doe@mail.com\nSkills\nJava")
+    # In the header (no Contact heading), without digits, a slash or a word shared
+    # with the email, a bare lowercase hyphenated word is not taken for a handle.
+    text, info = redact_contact("Développeuse\nfull-stack\njane.doe@mail.com\nSkills\nJava")
     assert "full-stack" in text and info.links == []
+
+
+def test_handle_under_a_contact_heading_is_removed_even_if_unrelated_to_the_email():
+    # The email does not contain the name; the handle under CONTACT does.
+    cv = ("C O N T A C T\nsara-mejri\ns.m.pro@mail.com\nS K I L L S\nPython\n"
+          "S A R A M E J R I\nData Scientist\nE X P E R I E N C E\nData scientist 2021 - 2024")
+    text, info = redact_contact(cv)
+    assert "sara-mejri" in info.links
+    assert "sara" not in text.lower() and "mejri" not in text.lower()
+    assert "Data Scientist" in text and "Python" in text
+
+
+def test_first_name_absent_from_the_handle():
+    cv = ("Contact\nben-salah-3287aa150/\nm.contact@mail.com\nCompétences\nExcel\n"
+          "Mohamed Ben Salah\nComptable\nExpérience\nComptable 2019 - 2021")
+    text, info = redact_contact(cv)
+    assert info.name == "Mohamed Ben Salah"
+    assert "Mohamed" not in text and "Salah" not in text
+    assert "Comptable 2019 - 2021" in text
