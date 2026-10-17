@@ -195,3 +195,15 @@ def test_first_name_absent_from_the_handle():
     assert info.name == "Mohamed Ben Salah"
     assert "Mohamed" not in text and "Salah" not in text
     assert "Comptable 2019 - 2021" in text
+
+
+def test_name_after_a_long_sidebar_and_unicode_hyphen_handle():
+    # Two-column template read column by column: the name comes after 30+ sidebar lines.
+    sidebar = "\n".join(f"Skill {i}" for i in range(35))
+    cv = ("C O N T A C T\nsara\u2011mejri\nsara.mejri9@mail.com\nS K I L L S\n" + sidebar +
+          "\nSara Mejri\nData Scientist\nE X P E R I E N C E\nData scientist 2021 - 2024\n"
+          "Sara Mejri")
+    text, info = redact_contact(cv)
+    assert info.name == "Sara Mejri"
+    assert "mejri" not in text.lower()
+    assert any("mejri" in link for link in info.links)

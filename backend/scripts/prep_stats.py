@@ -340,8 +340,8 @@ def _two_column_pages(path: Path) -> tuple[int, int]:
 
 def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
     from processing.cv_parse import cv_id
-    from processing.cv_sections import (EMAIL, URL, find_name_by_layout, name_evidence,
-                                        redact_contact, split_sections)
+    from processing.cv_sections import (EMAIL, URL, find_name_by_layout, heading_key,
+                                        name_evidence, redact_contact, split_sections)
     from processing.cv_text import CVTextError, extract_cv_text
 
     test_ids = {p.stem for p in parsed_dir.glob("cv_*.json")}
@@ -369,6 +369,13 @@ def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
                 locals_ = ", ".join(shape(e.split("@")[0]) for e in info.emails) or "none"
                 print(f"  {cv_id(path)}: name words from the identifiers: {len(evidence)}, "
                       f"still in the text: {words_left} (email local part: {locals_})")
+                current = "header"
+                for number, line in enumerate(text.split("\n"), 1):
+                    current = heading_key(line) or current
+                    hits = [w for w in _fold(line).split() if w in set(evidence)]
+                    if hits:
+                        print(f"      line {number:>3} [{current}] {len(hits)} word(s): "
+                              f"{shape(line[:80])}")
             _diagnose(cv_id(path), text, sections, info.name, leaked_identifiers(text, *ids),
                       find_name_by_layout(cv.text.split("\n")), info.name_source)
         per_cv.append({

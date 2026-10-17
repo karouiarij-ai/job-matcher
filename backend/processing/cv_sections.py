@@ -175,7 +175,7 @@ NAME_PART_SPLIT = re.compile(r"[._\-+/]+")
 EVIDENCE_STOPWORDS = {"contact", "info", "infos", "mail", "email", "gmail", "yahoo", "hotmail",
                       "outlook", "live", "linkedin", "github", "www", "com", "http", "https",
                       "resume", "pro", "work", "job", "jobs", "the", "rh", "hr"}
-EVIDENCE_LINES = 30          # where the name is searched with the evidence of the identifiers
+EVIDENCE_LINES = 30          # lines searched for header handles
 EVIDENCE_COVERAGE = 0.6      # share of the line's letters the evidence must explain
 NAME_WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 NAME_PART = re.compile(r"[\s'’-]+")
@@ -190,9 +190,13 @@ def _letters(text: str) -> str:
     return fold(text).replace(" ", "")
 
 
+# PDFs often print a hyphen as U+2010 or U+2011, which look the same as "-".
+UNICODE_HYPHENS = str.maketrans({c: "-" for c in "\u2010\u2011\u2012\u2013\u2212"})
+
+
 def is_handle(line: str) -> bool:
     """A lowercase profile handle on its own line, with at least one word of 3 letters."""
-    s = line.strip()
+    s = line.strip().translate(UNICODE_HYPHENS)
     return (len(s) >= 6 and HANDLE.fullmatch(s) is not None
             and any(len(p) >= 3 and p.isalpha() for p in re.split(r"[-_/]", s)))
 
@@ -200,7 +204,7 @@ def is_handle(line: str) -> bool:
 def _identifier_parts(identifier: str) -> list[str]:
     """Words of an email local part or handle that may be a name: "jane.doe95" -> jane, doe."""
     parts = []
-    for segment in NAME_PART_SPLIT.split(identifier.lower()):
+    for segment in NAME_PART_SPLIT.split(identifier.lower().translate(UNICODE_HYPHENS)):
         segment = re.sub(r"\d+$", "", segment)
         if len(segment) >= 3 and segment.isalpha() and segment not in EVIDENCE_STOPWORDS:
             parts.append(segment)
@@ -233,7 +237,7 @@ def name_evidence(lines: list[str]) -> list[str]:
             break
         section = heading_key(line) or section
         if is_handle(line):
-            handle = line.strip().removeprefix("in/").lstrip("@")
+            handle = line.strip().translate(UNICODE_HYPHENS).removeprefix("in/").lstrip("@")
             (trusted if section == "contact" else other).append(handle)
     for handle in trusted:
         evidence += _identifier_parts(handle)
@@ -247,18 +251,17 @@ def find_name_by_evidence(lines: list[str], evidence: list[str]) -> str | None:
 
     Matching the letters with spaces removed also finds letter-spaced names
     ("J A N E D O E", whose word gap is lost) and names written in capitals
-    or with other accents.
+    or with other accents. The whole text is searched: in two-column templates
+    the name heads the right column, which is read after the whole sidebar.
+    The evidence is anchored on the CV's own identifiers, and only short
+    letters-only lines qualify, so a line deep in the text is not a risk.
     """
     if not evidence:
         return None
-    seen = 0
     for line in lines:
         candidate = collapse_spaced_letters(line).strip()
         if not candidate:
             continue
-        seen += 1
-        if seen > EVIDENCE_LINES:
-            break
         if (heading_key(candidate) is not None or is_handle(candidate) or len(candidate.split()) > 5
                 or not re.fullmatch(r"[^\W\d_]+(?:[\s'’.-]+[^\W\d_]+)*", candidate)):
             continue
