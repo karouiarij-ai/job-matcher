@@ -106,6 +106,7 @@ class ContactInfo:
     phones: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
     addresses: list[str] = field(default_factory=list)
+    name_source: str | None = None    # "evidence" (email or profile handle) or "layout"
 
 
 # Separators between the parts of a title line: "CV – Jane Doe – Comptable", "Jane Doe | Comptable"
@@ -167,12 +168,124 @@ def _collapse_blank_lines(lines: list[str]) -> str:
     return "\n".join(out).strip()
 
 
-def redact_contact(text: str) -> tuple[str, ContactInfo]:
-    """Return the text without name, email, phone and links, and what was removed."""
-    info = ContactInfo()
-    lines = text.split("\n")
-    # The name is the first name-like line among the first non-empty lines. Headings
-    # ("Centres D'intérêt") are skipped: they can look like a name.
+# A profile handle written on its own line, without its URL: "jane-doe", "in/jane-doe-1a2b3c/".
+# Templates often print it next to a LinkedIn icon, or split the URL over two lines.
+HANDLE = re.compile(r"^(?:in/|@)?[a-z0-9]+(?:[-_][a-z0-9]+)+/?$")
+NAME_PART_SPLIT = re.compile(r"[._\-+/]+")
+EVIDENCE_STOPWORDS = {"contact", "info", "infos", "mail", "email", "gmail", "yahoo", "hotmail",
+                      "outlook", "live", "linkedin", "github", "www", "com", "http", "https",
+                      "resume", "pro", "work", "job", "jobs", "the", "rh", "hr"}
+EVIDENCE_LINES = 30          # where the name is searched with the evidence of the identifiers
+EVIDENCE_COVERAGE = 0.6      # share of the line's letters the evidence must explain
+NAME_WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
+NAME_PART = re.compile(r"[\s'’-]+")
+
+
+def _name_parts(text: str) -> list[str]:
+    """Accent-free lowercase parts of a name: "Ben-Ali Hélène" -> ["ben", "ali", "helene"]."""
+    return [w for w in (fold(part) for part in NAME_PART.split(text or "")) if w]
+
+
+def _letters(text: str) -> str:
+    return fold(text).replace(" ", "")
+
+
+def is_handle(line: str) -> bool:
+    """A lowercase profile handle on its own line, with at least one word of 3 letters."""
+    s = line.strip()
+    return (len(s) >= 6 and HANDLE.fullmatch(s) is not None
+            and any(len(p) >= 3 and p.isalpha() for p in re.split(r"[-_/]", s)))
+
+
+def _identifier_parts(identifier: str) -> list[str]:
+    """Words of an email local part or handle that may be a name: "jane.doe95" -> jane, doe."""
+    parts = []
+    for segment in NAME_PART_SPLIT.split(identifier.lower()):
+        segment = re.sub(r"\d+$", "", segment)
+        if len(segment) >= 3 and segment.isalpha() and segment not in EVIDENCE_STOPWORDS:
+            parts.append(segment)
+    return parts
+
+
+def name_evidence(lines: list[str]) -> list[str]:
+    """Name parts found in the identifiers of the CV, to recognize the name line.
+
+    Email local parts are the main evidence. A handle written alone on a line
+    ("jane-doe") is used only when its words also appear in an email local part,
+    so a header line such as "front-end" is not taken for a name.
+    """
+    text = "\n".join(lines)
+    locals_ = [e.split("@")[0].lower() for e in EMAIL.findall(text)]
+    evidence: list[str] = []
+    for local in locals_:
+        evidence += _identifier_parts(local)
+    joined = "".join(re.sub(r"[^a-z]", "", local) for local in locals_)
+    handles = [u.rstrip("/").rsplit("/", 1)[-1] for u in URL.findall(text)]
+    handles += [line.strip().removeprefix("in/").lstrip("@") for line in lines[:EVIDENCE_LINES]
+                if is_handle(line)]
+    for handle in handles:
+        evidence += [part for part in _identifier_parts(handle) if part in joined]
+    return list(dict.fromkeys(evidence))
+
+
+def find_name_by_evidence(lines: list[str], evidence: list[str]) -> str | None:
+    """First short, letters-only line mostly made of the evidence words, or None.
+
+    Matching the letters with spaces removed also finds letter-spaced names
+    ("J A N E D O E", whose word gap is lost) and names written in capitals
+    or with other accents.
+    """
+    if not evidence:
+        return None
+    seen = 0
+    for line in lines:
+        candidate = collapse_spaced_letters(line).strip()
+        if not candidate:
+            continue
+        seen += 1
+        if seen > EVIDENCE_LINES:
+            break
+        if (heading_key(candidate) is not None or is_handle(candidate) or len(candidate.split()) > 5
+                or not re.fullmatch(r"[^\W\d_]+(?:[\s'’.-]+[^\W\d_]+)*", candidate)):
+            continue
+        letters = _letters(candidate)
+        found = [part for part in evidence if part in letters]
+        if len(letters) >= 5 and found and \
+                sum(len(p) for p in found) >= EVIDENCE_COVERAGE * len(letters):
+            return candidate
+    return None
+
+
+def remove_name(line: str, parts: set[str]) -> str:
+    """Remove every run of two or more name words from a line, whatever the accents,
+    the case, the order or the punctuation ("DOE Jane", "Hélène Ben-Ali")."""
+    words = list(NAME_WORD.finditer(line))
+    spans, run, covered = [], [], 0
+
+    def close():
+        if covered >= 2:
+            spans.append((run[0].start(), run[-1].end()))
+
+    for i, word in enumerate(words):
+        word_parts = _name_parts(word.group())
+        gap = line[words[i - 1].end():word.start()] if run else ""
+        if word_parts and set(word_parts) <= parts and (not run or re.fullmatch(r"[\s'’-]*", gap)):
+            run.append(word)
+            covered += len(word_parts)
+            continue
+        close()
+        run, covered = [], 0
+        if word_parts and set(word_parts) <= parts:
+            run, covered = [word], len(word_parts)
+    close()
+    for start, end in reversed(spans):
+        line = line[:start] + " " + line[end:]
+    return line
+
+
+def find_name_by_layout(lines: list[str]) -> str | None:
+    """The first name-like line among the first non-empty lines, or a name inside a
+    title line. Headings ("Centres D'intérêt") are skipped: they can look like a name."""
     seen = 0
     for line in lines:
         candidate = collapse_spaced_letters(line).strip()
@@ -181,21 +294,35 @@ def redact_contact(text: str) -> tuple[str, ContactInfo]:
         seen += 1
         if seen > NAME_SEARCH_LINES:
             break
-        if heading_key(candidate) is None and looks_like_name(candidate):
-            info.name = candidate
-            break
-        if heading_key(candidate) is None and (inline := name_in_title_line(candidate)):
-            info.name = inline
-            break
+        if heading_key(candidate) is not None:
+            continue
+        if looks_like_name(candidate):
+            return candidate
+        if inline := name_in_title_line(candidate):
+            return inline
+    return None
+
+
+def redact_contact(text: str) -> tuple[str, ContactInfo]:
+    """Return the text without name, email, phone and links, and what was removed."""
+    info = ContactInfo()
+    lines = text.split("\n")
+    # 1. The line the email (or a profile handle) points to: the most reliable
+    #    evidence, and the only one for letter-spaced names.
+    evidence = name_evidence(lines)
+    info.name = find_name_by_evidence(lines, evidence)
     if info.name:
-        # Remove every line that is the name, wherever it is (some CVs repeat it),
-        # and the name where it appears inside a line ("CV – Jane Doe – Comptable").
-        target = fold(info.name)
-        inline = re.compile(r"\s+".join(map(re.escape, info.name.split())), re.I)
-        lines = ["" if fold(collapse_spaced_letters(line)) == target
-                 else _tidy_separators(DOUBLE_SEPARATOR.sub(" – ", inline.sub(" ", line)))
-                 if inline.search(line) else line
-                 for line in lines]
+        info.name_source = "evidence"
+    # 2. Otherwise, the first name-like line of the layout.
+    if info.name is None:
+        info.name = find_name_by_layout(lines)
+        info.name_source = "layout" if info.name else None
+    # Name parts to remove. "JANEDOE" (letter-spaced, gap lost) has a single part:
+    # its parts come from the evidence.
+    target = _letters(info.name) if info.name else ""
+    parts = set(_name_parts(info.name)) if info.name else set()
+    if info.name and len(parts) < 2:
+        parts |= {p for p in evidence if p in target}
 
     cleaned: list[str] = []
     section = None
@@ -203,6 +330,12 @@ def redact_contact(text: str) -> tuple[str, ContactInfo]:
         key = heading_key(original)
         if key:
             section = key
+        # The name line itself, wherever it is (some CVs repeat it), even letter-spaced
+        # or with other accents.
+        if (target and not is_handle(original)
+                and _letters(collapse_spaced_letters(original)) == target):
+            cleaned.append("")
+            continue
         line = original
         # A street address is personal data: removed from the header and contact parts.
         if (section in (None, "contact") and ADDRESS_WORDS.search(fold(line))
@@ -215,10 +348,21 @@ def redact_contact(text: str) -> tuple[str, ContactInfo]:
         info.links += URL.findall(line)
         line = URL.sub(" ", line)
         line = PHONE.sub(lambda m: _mask_phone(m, info.phones), line)
-        if line != original:
-            line = _tidy_separators(line)
         if LINK_WORDS.fullmatch(fold(line)):  # a bare "LinkedIn · GitHub" line
             line = ""
+        # A profile handle alone on a line ("jane-doe-1a2b3c/"): it often holds the name.
+        if section in (None, "contact") and is_handle(line) and (
+                re.search(r"\d|/$", line.strip()) or set(_identifier_parts(line)) & set(evidence)):
+            info.links.append(line.strip())
+            line = ""
+        # Identifiers are gone: now every run of two or more name words inside a line
+        # ("CV – Jane Doe – Comptable", "DOE Jane", "Hélène Ben-Ali").
+        if parts:
+            named = remove_name(line, parts)
+            if named != line:
+                line = DOUBLE_SEPARATOR.sub(" – ", named)
+        if line != original:
+            line = _tidy_separators(line)
         cleaned.append(line)
     return _collapse_blank_lines(cleaned), info
 

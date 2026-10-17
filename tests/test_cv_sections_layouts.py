@@ -116,3 +116,63 @@ def test_name_and_title_separated_by_a_bar():
 def test_place_names_in_a_title_line_are_not_a_name():
     _, info = redact_contact("Tunis | Ariana\nExpérience\nComptable 2019 - 2021")
     assert info.name is None
+
+
+# ---- names found through the identifiers (email local part, profile handle) ----
+# Invented names; the layouts reproduce real CVs of the test set.
+
+def test_letter_spaced_template_with_a_bare_handle():
+    # Letter-spaced headings and name with single gaps: the name collapses to one
+    # word ("LINAHAMDI"), which the layout rule cannot take for a name. The handle
+    # is printed alone next to an icon, without its URL.
+    cv = ("C O N T A C T\nlina-hamdi\nlina.hamdi@mail.com\n+216 22 333 444\n"
+          "S O F T S K I L L S\nTeamwork\nL I N A H A M D I\nData Analyst\n"
+          "E X P E R I E N C E\nData analyst 2022 - 2024")
+    text, info = redact_contact(cv)
+    assert info.name_source == "evidence"
+    assert "lina" not in text.lower() and "hamdi" not in text.lower()
+    assert "L I N A" not in text
+    assert "lina-hamdi" in info.links
+    assert "Data Analyst" in text and "Teamwork" in text and "2022 - 2024" in text
+
+
+def test_handle_with_profile_hash_and_lowercase_particle():
+    # "ben" starts with a lowercase letter: the layout rule rejects the line.
+    cv = ("Contact\nben-salah-3287aa150/\namira.bensalah@gmail.com\nPermis de conduire : B\n"
+          "Compétences\nExcel\nAmira ben Salah\nComptable\n"
+          "Expérience\nComptable 2019 - 2021, encadrée par Mme Amira BEN SALAH")
+    text, info = redact_contact(cv)
+    assert info.name == "Amira ben Salah"
+    assert "3287aa150" not in text and "salah" not in text.lower()
+    assert "Comptable 2019 - 2021" in text
+
+
+def test_second_occurrence_with_other_accents_is_removed():
+    cv = "Hélène Ben-Ali\nComptable\nHELENE BEN ALI – CV\nExpérience\nComptable 2019 - 2021"
+    text, info = redact_contact(cv)
+    assert info.name == "Hélène Ben-Ali"
+    assert "helene" not in text.lower() and "ben" not in text.lower().split()
+    assert text.startswith("Comptable\nCV")
+
+
+def test_name_in_reversed_order_and_capitals():
+    text, info = redact_contact("Jane Doe\nComptable\nRéférence : DOE Jane, Expérience 2019")
+    assert "doe" not in text.lower()
+
+
+def test_a_single_name_word_is_kept():
+    # One word alone is not removed: "Doe" may be a company or a place.
+    text, _ = redact_contact("Jane Doe\nExpérience\nComptable chez Doe Industries 2019 - 2021")
+    assert "Doe Industries" in text
+
+
+def test_header_word_with_hyphen_is_not_a_handle():
+    text, info = redact_contact("Développeuse front-end\nSkills\nAngular")
+    assert "front-end" in text and info.links == []
+
+
+def test_handle_unrelated_to_the_email_is_kept_without_digits():
+    # Without digits, a slash or a word shared with the email, a bare lowercase
+    # hyphenated word is not taken for a handle.
+    text, info = redact_contact("Contact\nfull-stack\njane.doe@mail.com\nSkills\nJava")
+    assert "full-stack" in text and info.links == []

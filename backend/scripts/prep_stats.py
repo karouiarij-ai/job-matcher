@@ -204,6 +204,7 @@ def redaction_summary(per_cv: list[dict]) -> dict:
     return {
         "cvs": n,
         "name_removed": sum(cv["name"] for cv in per_cv),
+        "name_source": dict(Counter(cv.get("name_source") or "none" for cv in per_cv)),
         "with_email": sum(cv["emails"] > 0 for cv in per_cv),
         "with_phone": sum(cv["phones"] > 0 for cv in per_cv),
         "with_link": sum(cv["links"] > 0 for cv in per_cv),
@@ -327,7 +328,8 @@ def _two_column_pages(path: Path) -> tuple[int, int]:
 
 def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
     from processing.cv_parse import cv_id
-    from processing.cv_sections import EMAIL, URL, redact_contact, split_sections
+    from processing.cv_sections import (EMAIL, URL, find_name_by_layout, redact_contact,
+                                        split_sections)
     from processing.cv_text import CVTextError, extract_cv_text
 
     test_ids = {p.stem for p in parsed_dir.glob("cv_*.json")}
@@ -349,10 +351,12 @@ def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
         ids = (info.name, info.emails, info.phones, info.links)
         sections = split_sections(text)
         if diagnose:
-            _diagnose(cv_id(path), text, sections, info.name, leaked_identifiers(text, *ids))
+            _diagnose(cv_id(path), text, sections, info.name, leaked_identifiers(text, *ids),
+                      find_name_by_layout(cv.text.split("\n")), info.name_source)
         per_cv.append({
             "method": cv.method, "pages": pages, "two_column_pages": two_col,
-            "name": info.name is not None, "emails": len(info.emails),
+            "name": info.name is not None, "name_source": info.name_source,
+            "emails": len(info.emails),
             "phones": len(info.phones), "links": len(info.links),
             "addresses": len(info.addresses),
             "sections": list(sections),
@@ -367,8 +371,19 @@ def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
     return redaction_summary(per_cv)
 
 
-def _diagnose(cid: str, text: str, sections: dict, name: str | None, leaked: set) -> None:
-    """Console-only details for a CV whose redaction needs a look. Never written to a file."""
+def shape(text: str) -> str:
+    """Layout of a line without its content: letters become a/A, digits 9."""
+    return re.sub(r"\d", "9", re.sub(r"[^\W\d_]", lambda m: "A" if m.group().isupper() else "a",
+                                     text))
+
+
+def _diagnose(cid: str, text: str, sections: dict, name: str | None, leaked: set,
+              layout_name: str | None = None, source: str | None = None) -> None:
+    """Console-only details for a CV whose redaction needs a look. Never written to a
+    file, and no CV content is printed: lines are shown as shapes (Aaaa Aaa)."""
+    if name and layout_name and source == "evidence" and _fold(name) != _fold(layout_name):
+        print(f"  {cid}: the email points to another line than the layout rule: "
+              f"{shape(name)} instead of {shape(layout_name)}")
     if name and "name" in leaked:
         where = [s for s, body in sections.items() if f" {_fold(name)} " in f" {_fold(body)} "]
         print(f"  {cid}: name still in the text ({name_leak_shape(text, name)}), "
@@ -377,10 +392,9 @@ def _diagnose(cid: str, text: str, sections: dict, name: str | None, leaked: set
         print(f"  {cid}: still in the text: {', '.join(other)}")
     if not name:
         head = [line for line in text.split("\n") if line.strip()][:3]
-        print(f"  {cid}: no name detected; first lines of the redacted text "
-              "(may contain personal data, do not share):")
+        print(f"  {cid}: no name detected; shape of the first redacted lines:")
         for line in head:
-            print(f"      | {line[:80]}")
+            print(f"      | {shape(line[:80])}")
 
 
 # ---------------------------------------------------------------- models (optional)
@@ -659,7 +673,7 @@ def main() -> None:
     json_path.write_text(json.dumps(stats, indent=2, ensure_ascii=False), encoding="utf-8")
     written = write_tables(stats, tables)
     print(json.dumps(stats, indent=2, ensure_ascii=False))
-    print(f"\nWritten: {json_path.relative_to(ROOT)}, tables: {', '.join(written) or 'none'}"
+    print(f"\nWritten: {json_path.resolve()}, tables: {', '.join(written) or 'none'}"
           + (", figures/prep_skill_thresholds.pdf" if args.calibration else ""))
 
 

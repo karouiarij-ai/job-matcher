@@ -137,3 +137,8 @@ def test_failure_types_and_spread():
     assert failure_types(records, "m") == {"invalid JSON": 1, "timeout": 1, "other": 1}
     s = spread([1, 2, 3, 4, 12356.8])
     assert (s["median"], s["q1"], s["q3"]) == (3, 2, 4)
+
+
+def test_shape_hides_content():
+    from scripts.prep_stats import shape
+    assert shape("Jane Doe-12 é") == "Aaaa Aaa-99 a"
