@@ -1,0 +1,424 @@
+{
+  "generated_at": "2026-10-17T02:15:37",
+  "offers_files": {
+    "raw_records": 925,
+    "parse_ok": 925,
+    "anonymous_company": 177,
+    "cleaning": {
+      "generated_at": "2026-10-04T17:52:20",
+      "input_records": 925,
+      "unique_records": 925,
+      "repeated_records": 0,
+      "duplicates_flagged": 19,
+      "offers_kept": 906,
+      "languages_kept": {
+        "fr": 853,
+        "en": 33,
+        "ar": 1,
+        "de": 7,
+        "it": 8,
+        "es": 2,
+        "pt": 1,
+        "mixed": 1
+      },
+      "missing_fields": {
+        "title": 0,
+        "company": 177,
+        "location": 0,
+        "description": 0,
+        "published_at": 0
+      },
+      "anonymous_company": 177,
+      "description_words_kept": {
+        "min": 47,
+        "median": 185.0,
+        "mean": 222.6,
+        "max": 1255
+      }
+    },
+    "skills": {
+      "offers": 906,
+      "retried": 6,
+      "salvaged": 0,
+      "truncated_input": 62,
+      "no_skill": 14,
+      "with_required": 868,
+      "with_nice": 695,
+      "required_at_cap": 27,
+      "nice_at_cap": 4,
+      "required_per_offer": {
+        "median": 4.0,
+        "min": 0,
+        "max": 15,
+        "unknown": 0,
+        "q1": 3.0,
+        "q3": 7.0
+      },
+      "nice_per_offer": {
+        "median": 2.0,
+        "min": 0,
+        "max": 15,
+        "unknown": 0,
+        "q1": 1.0,
+        "q3": 4.0
+      },
+      "skills_per_offer": {
+        "median": 7.0,
+        "min": 0,
+        "max": 30,
+        "unknown": 0,
+        "q1": 4.0,
+        "q3": 10.0
+      },
+      "seconds": {
+        "median": 18.15,
+        "min": 5.4,
+        "max": 12356.8,
+        "unknown": 0,
+        "q1": 13.4,
+        "q3": 25.2
+      },
+      "prompt_tokens": {
+        "median": 565.5,
+        "min": 317,
+        "max": 1113,
+        "unknown": 0,
+        "q1": 444.0,
+        "q3": 730.5
+      },
+      "output_tokens": {
+        "median": 85.0,
+        "min": 17,
+        "max": 344,
+        "unknown": 0,
+        "q1": 66.0,
+        "q3": 117.0
+      },
+      "raw_items": 10011,
+      "kept_items": 6905,
+      "removed_share": 0.31,
+      "failed_attempts_logged": 34,
+      "failed_attempts_by_type": {
+        "invalid JSON": 33,
+        "timeout": 1
+      }
+    }
+  },
+  "database": {
+    "offers": {
+      "in_database": 925,
+      "not_duplicate": 906,
+      "required_languages_unknown": 171,
+      "requires_de_it_es": 103,
+      "with_required_skill": 868
+    },
+    "skills": {
+      "offer_occurrences": 6905,
+      "offer_distinct": 3713,
+      "cv_occurrences": 638,
+      "cv_distinct": 538,
+      "shared_distinct": 159,
+      "distinct_total": 4092
+    },
+    "test_set_candidates": 34,
+    "models": {
+      "main": {
+        "name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "skill_vectors": 4094,
+        "dim": 384,
+        "offer_fields": {
+          "description": {
+            "vectors": 906,
+            "chunks": 3076,
+            "mean_chunks": 3.4
+          },
+          "full": {
+            "vectors": 906,
+            "chunks": 3420,
+            "mean_chunks": 3.77
+          },
+          "skills": {
+            "vectors": 892,
+            "chunks": 895,
+            "mean_chunks": 1.0
+          },
+          "title": {
+            "vectors": 906,
+            "chunks": 906,
+            "mean_chunks": 1.0
+          }
+        },
+        "cv_fields": {
+          "description": {
+            "vectors": 34,
+            "chunks": 100,
+            "mean_chunks": 2.94
+          },
+          "full": {
+            "vectors": 34,
+            "chunks": 121,
+            "mean_chunks": 3.56
+          },
+          "skills": {
+            "vectors": 34,
+            "chunks": 37,
+            "mean_chunks": 1.09
+          },
+          "title": {
+            "vectors": 34,
+            "chunks": 34,
+            "mean_chunks": 1.0
+          }
+        }
+      },
+      "baseline": {
+        "name": "sentence-transformers/all-MiniLM-L6-v2",
+        "skill_vectors": 4094,
+        "dim": 384,
+        "offer_fields": {
+          "description": {
+            "vectors": 906,
+            "chunks": 1962,
+            "mean_chunks": 2.17
+          },
+          "full": {
+            "vectors": 906,
+            "chunks": 2142,
+            "mean_chunks": 2.36
+          },
+          "skills": {
+            "vectors": 892,
+            "chunks": 892,
+            "mean_chunks": 1.0
+          },
+          "title": {
+            "vectors": 906,
+            "chunks": 906,
+            "mean_chunks": 1.0
+          }
+        },
+        "cv_fields": {
+          "description": {
+            "vectors": 34,
+            "chunks": 55,
+            "mean_chunks": 1.62
+          },
+          "full": {
+            "vectors": 34,
+            "chunks": 66,
+            "mean_chunks": 1.94
+          },
+          "skills": {
+            "vectors": 34,
+            "chunks": 34,
+            "mean_chunks": 1.0
+          },
+          "title": {
+            "vectors": 34,
+            "chunks": 34,
+            "mean_chunks": 1.0
+          }
+        }
+      },
+      "mpnet": {
+        "name": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        "skill_vectors": 4092,
+        "dim": 768,
+        "offer_fields": {
+          "description": {
+            "vectors": 906,
+            "chunks": 3076,
+            "mean_chunks": 3.4
+          },
+          "full": {
+            "vectors": 906,
+            "chunks": 3420,
+            "mean_chunks": 3.77
+          },
+          "skills": {
+            "vectors": 892,
+            "chunks": 895,
+            "mean_chunks": 1.0
+          },
+          "title": {
+            "vectors": 906,
+            "chunks": 906,
+            "mean_chunks": 1.0
+          }
+        },
+        "cv_fields": {
+          "description": {
+            "vectors": 34,
+            "chunks": 100,
+            "mean_chunks": 2.94
+          },
+          "full": {
+            "vectors": 34,
+            "chunks": 121,
+            "mean_chunks": 3.56
+          },
+          "skills": {
+            "vectors": 34,
+            "chunks": 37,
+            "mean_chunks": 1.09
+          },
+          "title": {
+            "vectors": 34,
+            "chunks": 34,
+            "mean_chunks": 1.0
+          }
+        }
+      },
+      "e5": {
+        "name": "intfloat/multilingual-e5-base",
+        "skill_vectors": 4092,
+        "dim": 768,
+        "offer_fields": {
+          "description": {
+            "vectors": 906,
+            "chunks": 1104,
+            "mean_chunks": 1.22
+          },
+          "full": {
+            "vectors": 906,
+            "chunks": 1148,
+            "mean_chunks": 1.27
+          },
+          "skills": {
+            "vectors": 892,
+            "chunks": 892,
+            "mean_chunks": 1.0
+          },
+          "title": {
+            "vectors": 906,
+            "chunks": 906,
+            "mean_chunks": 1.0
+          }
+        },
+        "cv_fields": {
+          "description": {
+            "vectors": 34,
+            "chunks": 37,
+            "mean_chunks": 1.09
+          },
+          "full": {
+            "vectors": 34,
+            "chunks": 40,
+            "mean_chunks": 1.18
+          },
+          "skills": {
+            "vectors": 34,
+            "chunks": 34,
+            "mean_chunks": 1.0
+          },
+          "title": {
+            "vectors": 34,
+            "chunks": 34,
+            "mean_chunks": 1.0
+          }
+        }
+      }
+    }
+  },
+  "redaction": {
+    "cvs": 34,
+    "name_removed": 34,
+    "name_source": {
+      "evidence": 26,
+      "layout": 8
+    },
+    "with_email": 34,
+    "with_phone": 34,
+    "with_link": 7,
+    "with_address": 9,
+    "identifiers_removed": 128,
+    "pdf_cvs": 31,
+    "two_column_cvs": 9,
+    "pages": 41,
+    "two_column_pages": 12,
+    "sections": {
+      "header": 30,
+      "contact": 4,
+      "summary": 23,
+      "skills": 33,
+      "experience": 34,
+      "projects": 7,
+      "education": 32,
+      "languages": 30,
+      "certifications": 7,
+      "interests": 7
+    },
+    "leaked_in_text": {},
+    "leaked_in_profile": {},
+    "cvs_with_identifier_words_left": 0,
+    "email_pattern_in_profile": 0,
+    "url_pattern_in_profile": 0
+  },
+  "timing": {
+    "sample_offers": 200,
+    "main": {
+      "max_seq_length": 128,
+      "seconds": 13.1,
+      "seconds_per_1000_offers": 65.3,
+      "mean_chunks": 3.35
+    },
+    "baseline": {
+      "max_seq_length": 256,
+      "seconds": 9.1,
+      "seconds_per_1000_offers": 45.3,
+      "mean_chunks": 2.15
+    },
+    "mpnet": {
+      "max_seq_length": 128,
+      "seconds": 52.6,
+      "seconds_per_1000_offers": 263.2,
+      "mean_chunks": 3.35
+    },
+    "e5": {
+      "max_seq_length": 512,
+      "seconds": 59.4,
+      "seconds_per_1000_offers": 296.9,
+      "mean_chunks": 1.2
+    }
+  },
+  "calibration": {
+    "equivalent_pairs": 42,
+    "different_pairs": 42,
+    "main": {
+      "threshold_used": 0.6,
+      "threshold_best": 0.599,
+      "balanced_accuracy": 0.869,
+      "equivalent_kept": 0.905,
+      "different_rejected": 0.833,
+      "equivalent_median": 0.828,
+      "different_median": 0.462
+    },
+    "baseline": {
+      "threshold_used": 0.57,
+      "threshold_best": 0.571,
+      "balanced_accuracy": 0.714,
+      "equivalent_kept": 0.524,
+      "different_rejected": 0.905,
+      "equivalent_median": 0.583,
+      "different_median": 0.288
+    },
+    "mpnet": {
+      "threshold_used": 0.7,
+      "threshold_best": 0.702,
+      "balanced_accuracy": 0.893,
+      "equivalent_kept": 0.833,
+      "different_rejected": 0.952,
+      "equivalent_median": 0.902,
+      "different_median": 0.468
+    },
+    "e5": {
+      "threshold_used": 0.897,
+      "threshold_best": 0.897,
+      "balanced_accuracy": 0.845,
+      "equivalent_kept": 0.833,
+      "different_rejected": 0.833,
+      "equivalent_median": 0.922,
+      "different_median": 0.85
+    }
+  }
+}

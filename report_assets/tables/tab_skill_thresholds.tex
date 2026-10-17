@@ -1,0 +1,15 @@
+\begin{table}[H]
+  \centering
+  \caption{Skill-matching thresholds calibrated on 42 equivalent and 42 different skill pairs}
+  \label{tab:skill-thresholds}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    \textbf{Model} & \textbf{Threshold} & \textbf{Bal. acc.} & \textbf{Equiv. kept} & \textbf{Diff. rejected} & \textbf{Median equiv.} & \textbf{Median diff.} \\
+    \midrule
+    \texttt{paraphrase-multilingual-MiniLM-L12-v2} & 0.6 & 0.869 & 90\% & 83\% & 0.828 & 0.462 \\
+    \texttt{all-MiniLM-L6-v2} & 0.57 & 0.714 & 52\% & 90\% & 0.583 & 0.288 \\
+    \texttt{paraphrase-multilingual-mpnet-base-v2} & 0.7 & 0.893 & 83\% & 95\% & 0.902 & 0.468 \\
+    \texttt{multilingual-e5-base} & 0.897 & 0.845 & 83\% & 83\% & 0.922 & 0.850 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

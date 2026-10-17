@@ -1,0 +1,15 @@
+\begin{table}[H]
+  \centering
+  \caption{Embeddings stored for each model (non-duplicate offers)}
+  \label{tab:embeddings}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    \textbf{Model} & \textbf{Dim.} & \textbf{Skill vectors} & \textbf{Chunks per description} & \textbf{Input limit} & \textbf{s / 1{,}000 offers} \\
+    \midrule
+    \texttt{paraphrase-multilingual-MiniLM-L12-v2} & 384 & 4094 & 3.4 & 128 & 65.3 \\
+    \texttt{all-MiniLM-L6-v2} & 384 & 4094 & 2.2 & 256 & 45.3 \\
+    \texttt{paraphrase-multilingual-mpnet-base-v2} & 768 & 4092 & 3.4 & 128 & 263.2 \\
+    \texttt{multilingual-e5-base} & 768 & 4092 & 1.2 & 512 & 296.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
