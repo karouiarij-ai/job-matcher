@@ -45,7 +45,9 @@ def test_skill_extraction_summary_counts():
     assert s["offers"] == 3
     assert (s["retried"], s["salvaged"], s["truncated_input"]) == (1, 1, 1)
     assert s["no_skill"] == 1 and s["with_required"] == 2 and s["with_nice"] == 1
-    assert s["required_per_offer"] == {"median": 1, "min": 0, "max": 2, "unknown": 0}
+    assert s["required_per_offer"] == {"median": 1, "min": 0, "max": 2, "unknown": 0,
+                                       "q1": 0.5, "q3": 1.5}
+    assert s["required_at_cap"] == 0
     assert s["seconds"]["median"] == 15.0
     # raw: 3 + 1 (a) + 1 (b) + 1 (c) = 6 items; kept: 3 + 0 + 1 = 4
     assert (s["raw_items"], s["kept_items"], s["removed_share"]) == (6, 4, 0.333)
@@ -116,3 +118,22 @@ def test_write_tables_with_files_only(tmp_path):
     pipeline = (tmp_path / "tab_offer_pipeline.tex").read_text(encoding="utf-8")
     assert "Duplicates flagged & 19" in pipeline and r"\label{tab:offer-pipeline}" in pipeline
     json.dumps(stats)   # everything stored in prep_stats.json must be serializable
+
+
+def test_name_leak_shape():
+    from scripts.prep_stats import name_leak_shape
+    assert name_leak_shape("Profil\nJane\nDoe\nComptable", "Jane Doe") == "split across lines"
+    assert name_leak_shape("Signé : Hélène Ben-Ali", "Helene Ben Ali") == "spelling variant"
+    assert name_leak_shape("Contact: jane doe", "Jane Doe") == "same spelling"
+
+
+def test_failure_types_and_spread():
+    from scripts.prep_stats import failure_types, spread
+    records = [{"model": "m", "error": "Expecting ',' delimiter: line 1"},
+               {"model": "m", "error": "Read timed out. (read timeout=600)"},
+               {"model": "m", "error": "500 Server Error"},
+               {"model": "m", "required_skills": []},
+               {"model": "other", "error": "timed out"}]
+    assert failure_types(records, "m") == {"invalid JSON": 1, "timeout": 1, "other": 1}
+    s = spread([1, 2, 3, 4, 12356.8])
+    assert (s["median"], s["q1"], s["q3"]) == (3, 2, 4)

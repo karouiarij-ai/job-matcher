@@ -47,6 +47,7 @@ PARSED_DIR = CVS_DIR / "parsed"
 OUT_DIR = ROOT / "report_assets"
 
 SKILLS_MODEL = "qwen2.5:3b"
+MAX_OFFER_SKILLS = 15          # cap of each list in processing/extract_offer_skills.py
 MODEL_ALIASES = ("main", "baseline", "mpnet", "e5")
 MODEL_LABELS = {
     "main": "paraphrase-multilingual-MiniLM-L12-v2",
@@ -87,6 +88,38 @@ def count_failures(records: list[dict], model: str) -> int:
     return sum(1 for r in records if r.get("model") == model and r.get("error"))
 
 
+def failure_types(records: list[dict], model: str) -> dict[str, int]:
+    """Failed attempts grouped by cause: invalid JSON, timeout or other."""
+    counts: Counter = Counter()
+    for r in records:
+        if r.get("model") != model or not r.get("error"):
+            continue
+        error = str(r["error"]).lower()
+        if "timed out" in error or "timeout" in error:
+            counts["timeout"] += 1
+        elif any(w in error for w in ("json", "expecting", "unterminated", "delimiter")):
+            counts["invalid JSON"] += 1
+        else:
+            counts["other"] += 1
+    return dict(counts)
+
+
+def spread(values) -> dict:
+    """describe() plus the quartiles: robust to the few extreme values of a long run.
+
+    A run interrupted by the computer going to sleep leaves one offer with a
+    processing time of hours; the median and quartiles are unaffected.
+    """
+    out = describe(values)
+    known = sorted(v for v in values if v is not None)
+    if len(known) >= 2:
+        q1, _, q3 = statistics.quantiles(known, n=4, method="inclusive")
+        out.update(q1=round(q1, 1), q3=round(q3, 1))
+    else:
+        out.update(q1=out["median"], q3=out["median"])
+    return out
+
+
 def skill_extraction_summary(final: dict[str, dict]) -> dict:
     recs = list(final.values())
     n = len(recs)
@@ -101,13 +134,15 @@ def skill_extraction_summary(final: dict[str, dict]) -> dict:
         "no_skill": sum(1 for r in recs if not r["required_skills"] and not r["nice_to_have_skills"]),
         "with_required": sum(1 for r in recs if r["required_skills"]),
         "with_nice": sum(1 for r in recs if r["nice_to_have_skills"]),
-        "required_per_offer": describe([len(r["required_skills"]) for r in recs]),
-        "nice_per_offer": describe([len(r["nice_to_have_skills"]) for r in recs]),
-        "skills_per_offer": describe([len(r["required_skills"]) + len(r["nice_to_have_skills"])
-                                      for r in recs]),
-        "seconds": describe([r.get("seconds") for r in recs]),
-        "prompt_tokens": describe([r.get("prompt_tokens") for r in recs]),
-        "output_tokens": describe([r.get("output_tokens") for r in recs]),
+        "required_at_cap": sum(len(r["required_skills"]) >= MAX_OFFER_SKILLS for r in recs),
+        "nice_at_cap": sum(len(r["nice_to_have_skills"]) >= MAX_OFFER_SKILLS for r in recs),
+        "required_per_offer": spread([len(r["required_skills"]) for r in recs]),
+        "nice_per_offer": spread([len(r["nice_to_have_skills"]) for r in recs]),
+        "skills_per_offer": spread([len(r["required_skills"]) + len(r["nice_to_have_skills"])
+                                    for r in recs]),
+        "seconds": spread([r.get("seconds") for r in recs]),
+        "prompt_tokens": spread([r.get("prompt_tokens") for r in recs]),
+        "output_tokens": spread([r.get("output_tokens") for r in recs]),
         "raw_items": raw_items,
         "kept_items": kept_items,
         "removed_share": round(1 - kept_items / raw_items, 3) if raw_items else None,
@@ -142,6 +177,22 @@ def leaked_identifiers(text: str, name: str | None, emails, phones, links) -> se
     if any(link.lower().rstrip("/.,") in lowered for link in links if len(link) > 8):
         leaked.add("link")
     return leaked
+
+
+def name_leak_shape(text: str, name: str) -> str:
+    """Why a detected name is still in the redacted text (the name itself is never returned).
+
+    - 'split across lines': first and last name on two lines, so no single line matched;
+    - 'spelling variant': on one line, but with other accents or punctuation
+      ("Hélène" written "Helene", "Ben-Ali" written "Ben Ali");
+    - 'same spelling': on one line with the same spelling (a bug in the removal).
+    """
+    target = f" {_fold(name)} "
+    lines = [line for line in (text or "").split("\n") if target in f" {_fold(line)} "]
+    if not lines:
+        return "split across lines"
+    same = re.compile(r"\s+".join(map(re.escape, name.split())), re.I)
+    return "same spelling" if any(same.search(line) for line in lines) else "spelling variant"
 
 
 def redaction_summary(per_cv: list[dict]) -> dict:
@@ -191,6 +242,7 @@ def offer_files_stats() -> dict:
     stats["skills"] = skill_extraction_summary(final) if final else None
     if stats["skills"]:
         stats["skills"]["failed_attempts_logged"] = count_failures(records, SKILLS_MODEL)
+        stats["skills"]["failed_attempts_by_type"] = failure_types(records, SKILLS_MODEL)
     return stats
 
 
@@ -273,7 +325,7 @@ def _two_column_pages(path: Path) -> tuple[int, int]:
     return len(flags), sum(flags)
 
 
-def cv_redaction_stats(parsed_dir: Path) -> dict | None:
+def cv_redaction_stats(parsed_dir: Path, diagnose: bool = False) -> dict | None:
     from processing.cv_parse import cv_id
     from processing.cv_sections import EMAIL, URL, redact_contact, split_sections
     from processing.cv_text import CVTextError, extract_cv_text
@@ -295,12 +347,15 @@ def cv_redaction_stats(parsed_dir: Path) -> dict | None:
         profile_text = (parsed_dir / f"{cv_id(path)}.json").read_text(encoding="utf-8")
         pages, two_col = _two_column_pages(path) if cv.method == "pdf" else (cv.n_pages, 0)
         ids = (info.name, info.emails, info.phones, info.links)
+        sections = split_sections(text)
+        if diagnose:
+            _diagnose(cv_id(path), text, sections, info.name, leaked_identifiers(text, *ids))
         per_cv.append({
             "method": cv.method, "pages": pages, "two_column_pages": two_col,
             "name": info.name is not None, "emails": len(info.emails),
             "phones": len(info.phones), "links": len(info.links),
             "addresses": len(info.addresses),
-            "sections": [s for s in split_sections(text)],
+            "sections": list(sections),
             "leaked_in_text": sorted(leaked_identifiers(text, *ids)),
             "leaked_in_profile": sorted(leaked_identifiers(profile_text, *ids)),
             "email_pattern_in_profile": len(EMAIL.findall(profile_text)),
@@ -310,6 +365,22 @@ def cv_redaction_stats(parsed_dir: Path) -> dict | None:
     if missing:
         print(f"WARNING {missing} test-set CV(s) without a readable file")
     return redaction_summary(per_cv)
+
+
+def _diagnose(cid: str, text: str, sections: dict, name: str | None, leaked: set) -> None:
+    """Console-only details for a CV whose redaction needs a look. Never written to a file."""
+    if name and "name" in leaked:
+        where = [s for s, body in sections.items() if f" {_fold(name)} " in f" {_fold(body)} "]
+        print(f"  {cid}: name still in the text ({name_leak_shape(text, name)}), "
+              f"sections: {', '.join(where) or 'across sections'}")
+    if other := sorted(leaked - {"name"}):
+        print(f"  {cid}: still in the text: {', '.join(other)}")
+    if not name:
+        head = [line for line in text.split("\n") if line.strip()][:3]
+        print(f"  {cid}: no name detected; first lines of the redacted text "
+              "(may contain personal data, do not share):")
+        for line in head:
+            print(f"      | {line[:80]}")
 
 
 # ---------------------------------------------------------------- models (optional)
@@ -427,8 +498,8 @@ def _row(label: str, value) -> str:
 
 def _stat_row(label: str, d: dict | None) -> str:
     d = d or {}
-    return (f"{label} & {fmt(d.get('median'))} & {fmt(d.get('min'))} & "
-            f"{fmt(d.get('max'))} \\\\")
+    return (f"{label} & {fmt(d.get('median'))} & {fmt(d.get('q1'))} & "
+            f"{fmt(d.get('q3'))} \\\\")
 
 
 def write_tables(stats: dict, tables: Path) -> list[str]:
@@ -470,6 +541,7 @@ def write_tables(stats: dict, tables: Path) -> list[str]:
                              ("Truncated JSON salvaged", share(sk["salvaged"], n)),
                              ("At least one required skill", share(sk["with_required"], n)),
                              ("At least one nice-to-have skill", share(sk["with_nice"], n)),
+                             ("Required list at the 15-skill cap", share(sk["required_at_cap"], n)),
                              ("No skill after filtering", share(sk["no_skill"], n))):
             body.append(f"{label} & \\multicolumn{{3}}{{r}}{{{latex_escape(value)}}} \\\\")
         if sk["removed_share"] is not None:
@@ -478,7 +550,7 @@ def write_tables(stats: dict, tables: Path) -> list[str]:
             body.append(f"Items removed by the rule filter & \\multicolumn{{3}}{{r}}{{{removed}}} \\\\")
         write_table(tables / "tab_offer_skills.tex",
                     f"Skill extraction from job offers with {SKILLS_MODEL}",
-                    "tab:offer-skills", "@{}lrrr@{}", ["Indicator", "Median", "Min", "Max"], body)
+                    "tab:offer-skills", "@{}lrrr@{}", ["Indicator", "Median", "Q1", "Q3"], body)
         written.append("tab_offer_skills.tex")
 
     red = stats.get("redaction")
@@ -553,6 +625,8 @@ def main() -> None:
     parser.add_argument("--parsed", type=Path, default=PARSED_DIR)
     parser.add_argument("--skip-db", action="store_true", help="files only, no database")
     parser.add_argument("--skip-cvs", action="store_true", help="skip the redaction check")
+    parser.add_argument("--diagnose-redaction", action="store_true",
+                        help="print, on the console only, the CVs whose redaction needs a look")
     parser.add_argument("--timing", type=int, metavar="N", default=0,
                         help="time the embedding of N offer descriptions with each model")
     parser.add_argument("--calibration", action="store_true",
@@ -573,7 +647,7 @@ def main() -> None:
         stats["database"] = db_stats()
     if not args.skip_cvs:
         print("CV redaction (counts only)...")
-        stats["redaction"] = cv_redaction_stats(args.parsed)
+        stats["redaction"] = cv_redaction_stats(args.parsed, args.diagnose_redaction)
     if args.timing:
         print(f"Embedding timing on {args.timing} offers...")
         stats["timing"] = embedding_timing(args.timing)
