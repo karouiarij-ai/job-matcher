@@ -30,9 +30,15 @@
           Ranked for your profile{{ profileTitle() ? ' as ' + profileTitle() : '' }}.
           <a routerLink="/profile">Edit profile</a>
         </p>
-        <p class="how">Drag a card right to like it, left to pass, or use the arrow keys.</p>
-        @if (liked() + passed() > 0) {
-          <p class="tally" aria-live="off">{{ liked() }} liked, {{ passed() }} passed</p>
+        <p class="how">Drag a card right to like it, left to pass. Save keeps it for later without deciding.</p>
+        <dl class="keys">
+          <div><dt><kbd>→</kbd></dt><dd>Like</dd></div>
+          <div><dt><kbd>←</kbd></dt><dd>Pass</dd></div>
+          <div><dt><kbd>↑</kbd></dt><dd>Save</dd></div>
+          <div><dt><kbd>Backspace</kbd></dt><dd>Undo</dd></div>
+        </dl>
+        @if (tally()) {
+          <p class="tally" aria-live="off">{{ tally() }}</p>
         }
       </header>
 
@@ -52,12 +58,14 @@
                  (pointerup)="i === 0 && onUp($event)"
                  (pointercancel)="i === 0 && onCancel()"
                  (lostpointercapture)="i === 0 && dragging() && !leaving() && onCancel()">
-              <km-match-card [rec]="item.rec" [rank]="item.rank" [skillsMode]="skillsMode()" />
+              <km-match-card [rec]="item.rec" [rank]="item.rank" [skillsMode]="skillsMode()" (opened)="opened(item)" />
               @if (i === 0) {
                 <span class="stamp stamp--like" aria-hidden="true"
                       [style.opacity]="leaving()?.dir === 'like' ? 1 : likeLean()">Like</span>
                 <span class="stamp stamp--pass" aria-hidden="true"
                       [style.opacity]="leaving()?.dir === 'dismiss' ? 1 : passLean()">Pass</span>
+                <span class="stamp stamp--save" aria-hidden="true"
+                      [style.opacity]="leaving()?.dir === 'save' ? 1 : 0">Saved</span>
               }
             </div>
           }
@@ -81,17 +89,25 @@
           }
         </div>
 
-        @if (front()) {
+        @if (front() || canUndo()) {
           <div class="actions">
-            <button type="button" class="act act--pass" (click)="swipe('dismiss')" [disabled]="busy()"
+            <button type="button" class="act act--small" (click)="undo()" [disabled]="!canUndo() || busy()"
+                    aria-keyshortcuts="Backspace" aria-label="Undo the last reaction" title="Undo (Backspace)">
+              <mat-icon aria-hidden="true">undo</mat-icon>
+            </button>
+            <button type="button" class="act act--pass" (click)="react('dismiss')" [disabled]="!front() || busy()"
                     aria-keyshortcuts="ArrowLeft">
               <mat-icon aria-hidden="true">close</mat-icon>
               <span>Pass</span>
             </button>
-            <button type="button" class="act act--like" (click)="swipe('like')" [disabled]="busy()"
+            <button type="button" class="act act--like" (click)="react('like')" [disabled]="!front() || busy()"
                     aria-keyshortcuts="ArrowRight">
               <mat-icon aria-hidden="true">favorite</mat-icon>
               <span>Like</span>
+            </button>
+            <button type="button" class="act act--small" (click)="react('save')" [disabled]="!front() || busy()"
+                    aria-keyshortcuts="ArrowUp" aria-label="Save for later" title="Save for later (↑)">
+              <mat-icon aria-hidden="true">bookmark</mat-icon>
             </button>
           </div>
         }

@@ -28,8 +28,7 @@ export const routes: Routes = [
   {
     path: 'saved',
     title: 'Saved offers · Khedma',
-    loadComponent: () => import('./pages/upcoming/upcoming').then((m) => m.Upcoming),
-    data: { heading: 'Saved offers' },
+    loadComponent: () => import('./pages/saved/saved').then((m) => m.Saved),
   },
   {
     path: 'admin',

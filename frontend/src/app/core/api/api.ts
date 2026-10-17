@@ -10,6 +10,7 @@ import {
   FeedbackIn,
   FeedbackOut,
   Health,
+  LikedOfferOut,
   ProfileUpdate,
   RecommendationsOut,
   SavedOfferOut,
@@ -62,6 +63,15 @@ export class CandidateApi {
 
   react(id: number, event: FeedbackIn): Observable<FeedbackOut> {
     return this.http.post<FeedbackOut>(`${API}/candidates/${id}/feedback`, event);
+  }
+
+  /** Undo a like, dismiss or save: only the most recent one still in effect (409 otherwise). */
+  undo(id: number, eventId: number): Observable<FeedbackOut> {
+    return this.http.post<FeedbackOut>(`${API}/candidates/${id}/feedback/${eventId}/undo`, null);
+  }
+
+  liked(id: number): Observable<LikedOfferOut[]> {
+    return this.http.get<LikedOfferOut[]>(`${API}/candidates/${id}/liked`);
   }
 
   saved(id: number): Observable<SavedOfferOut[]> {

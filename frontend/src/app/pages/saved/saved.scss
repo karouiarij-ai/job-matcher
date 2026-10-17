@@ -1,0 +1,215 @@
+// Saved offers: one quiet list per kind, rows separated by hairlines rather
+// than boxed one by one, so the page reads like a shortlist to work through.
+
+.state {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 560px;
+  padding-top: 24px;
+  color: var(--mat-sys-on-surface-variant);
+
+  h1 {
+    color: var(--mat-sys-on-surface);
+    font-size: 32px;
+  }
+}
+
+.problem {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page {
+  display: grid;
+  gap: 36px;
+  max-width: 760px;
+  padding-top: 32px;
+}
+
+.intro {
+  display: grid;
+  gap: 8px;
+
+  h1 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+}
+
+.lede {
+  font-size: 16px;
+  color: var(--mat-sys-on-surface-variant);
+  max-width: 60ch;
+}
+
+section {
+  display: grid;
+  gap: 12px;
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.count {
+  font-family: var(--km-body);
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 22px;
+  padding: 1px 8px;
+  border-radius: var(--km-radius-chip);
+  text-align: center;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  &--gone .main {
+    opacity: 0.65;
+  }
+}
+
+.main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.company {
+  font-weight: 600;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.gone {
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: var(--km-radius-chip);
+  background: var(--km-missing-soft);
+  color: var(--km-missing);
+}
+
+.open {
+  flex: none;
+}
+
+.remove {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.empty {
+  font-size: 15px;
+  color: var(--mat-sys-on-surface-variant);
+  line-height: 1.6;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    vertical-align: -3px;
+  }
+
+  a {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+kbd {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .page {
+    gap: 28px;
+    padding-top: 16px;
+  }
+
+  .intro h1 {
+    font-size: 28px;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .main {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .open {
+    order: 3;
+  }
+}

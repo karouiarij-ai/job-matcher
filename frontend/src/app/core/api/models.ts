@@ -12,6 +12,8 @@ export type ProcessingStage = 'queued' | 'reading' | 'understanding' | 'embeddin
 export type Fusion = 'early' | 'late';
 export type SkillsMode = 'cosine' | 'coverage';
 export type FeedbackAction = 'like' | 'dismiss' | 'save' | 'unsave' | 'open';
+/** Every event of the log: the interface's actions, plus the undo the server writes. */
+export type EventAction = FeedbackAction | 'undo';
 
 export interface Health {
   status: string;
@@ -155,7 +157,9 @@ export interface FeedbackOut {
   id: number;
   candidate_id: number;
   offer_id: number;
-  action: FeedbackAction;
+  action: EventAction;
+  /** For an undo: the event it cancels. */
+  undoes: number | null;
   created_at: string;
 }
 
@@ -168,6 +172,17 @@ export interface SavedOfferOut {
   url: string | null;
   is_active: boolean;
   saved_at: string;
+}
+
+export interface LikedOfferOut {
+  offer_id: number;
+  title: string;
+  company: string | null;
+  city: string | null;
+  contract_type: string | null;
+  url: string | null;
+  is_active: boolean;
+  liked_at: string;
 }
 
 export interface FacetValue {

@@ -128,7 +128,7 @@ describe('Matches deck', () => {
     req.flush({ id: 1, candidate_id: 80, offer_id: 1, action: 'like', created_at: '' });
     ctx.fixture.detectChanges();
     expect(ctx.el.querySelector('.slot')!.textContent).toContain('Offer 2');
-    expect(ctx.el.textContent).toContain('1 liked, 0 passed');
+    expect(ctx.el.textContent).toContain('1 liked');
   });
 
   it('logs a pass as dismiss, also from the left arrow key', () => {
@@ -168,7 +168,7 @@ describe('Matches deck', () => {
     http.expectOne('/api/candidates/80/feedback').flush('down', { status: 503, statusText: 'Down' });
     ctx.fixture.detectChanges();
     expect(ctx.el.querySelector('.slot')!.textContent).toContain('Offer 1');
-    expect(ctx.deck.liked()).toBe(0);
+    expect(ctx.deck.counts().like).toBe(0);
   });
 
   it('says so when every match has been seen', () => {
@@ -177,6 +177,69 @@ describe('Matches deck', () => {
     http.expectOne('/api/candidates/80/feedback').flush({});
     ctx.fixture.detectChanges();
     expect(ctx.el.textContent).toContain("You've seen all your matches");
-    expect(ctx.el.querySelector('.actions')).toBeNull();
+    expect(ctx.el.querySelector('.act--like')!.hasAttribute('disabled')).toBe(true);
+  });
+
+  const ok = (id: number, offer_id: number, action = 'like') =>
+    ({ id, candidate_id: 80, offer_id, action, undoes: null, created_at: '' });
+
+  it('saves with the up arrow and says where to find the offer', () => {
+    const ctx = open(ids(1, BATCH));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    vi.advanceTimersByTime(400);
+    const req = http.expectOne('/api/candidates/80/feedback');
+    expect(req.request.body).toMatchObject({ offer_id: 1, action: 'save' });
+    req.flush(ok(41, 1, 'save'));
+    ctx.fixture.detectChanges();
+    expect(document.body.textContent).toContain('Find it under Saved');
+    expect(ctx.deck.counts().save).toBe(1);
+  });
+
+  it('undoes the last reaction with its event id and brings the card back on top', () => {
+    const ctx = open(ids(1, BATCH));
+    swipe(ctx, 'like');
+    http.expectOne('/api/candidates/80/feedback').flush(ok(41, 1));
+    swipe(ctx, 'dismiss');
+    http.expectOne('/api/candidates/80/feedback').flush(ok(42, 2, 'dismiss'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace' }));
+    http.expectOne('/api/candidates/80/feedback/42/undo').flush(ok(43, 2, 'undo'));
+    ctx.deck.undo();
+    http.expectOne('/api/candidates/80/feedback/41/undo').flush(ok(44, 1, 'undo'));
+    ctx.fixture.detectChanges();
+    expect(ctx.el.querySelector('.slot')!.textContent).toContain('Offer 1');
+    expect(ctx.deck.counts()).toEqual({ like: 0, dismiss: 0, save: 0 });
+    expect(ctx.deck.canUndo()).toBe(false);
+  });
+
+  it('waits for a reaction on its way before undoing it', () => {
+    const ctx = open(ids(1, BATCH));
+    swipe(ctx, 'like');
+    const post = http.expectOne('/api/candidates/80/feedback');
+    ctx.deck.undo();
+    http.expectNone((r) => r.url.includes('/undo'));   // the event id is not known yet
+    post.flush(ok(41, 1));
+    http.expectOne('/api/candidates/80/feedback/41/undo').flush(ok(42, 1, 'undo'));
+    expect(ctx.deck.front().rec.offer_id).toBe(1);
+  });
+
+  it('takes the card off again when the undo is not saved', () => {
+    const ctx = open(ids(1, BATCH));
+    swipe(ctx, 'like');
+    http.expectOne('/api/candidates/80/feedback').flush(ok(41, 1));
+    ctx.deck.undo();
+    http.expectOne('/api/candidates/80/feedback/41/undo').flush('down', { status: 503, statusText: 'Down' });
+    ctx.fixture.detectChanges();
+    expect(ctx.deck.front().rec.offer_id).toBe(2);
+    expect(ctx.deck.counts().like).toBe(1);
+  });
+
+  it('logs an open of the original offer and keeps the card', () => {
+    const ctx = open(ids(1, BATCH));
+    ctx.deck.opened(ctx.deck.front());
+    const req = http.expectOne('/api/candidates/80/feedback');
+    expect(req.request.body).toMatchObject({ offer_id: 1, action: 'open', position: 1 });
+    req.flush(ok(41, 1, 'open'));
+    expect(ctx.deck.front().rec.offer_id).toBe(1);
+    expect(ctx.deck.canUndo()).toBe(false);
   });
 });

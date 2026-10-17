@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
@@ -41,6 +41,8 @@ export class MatchCard {
   /** 1-based position in the candidate's ranking. */
   readonly rank = input.required<number>();
   readonly skillsMode = input<SkillsMode | null>(null);
+  /** The candidate followed the link to the original offer. */
+  readonly opened = output<void>();
 
   protected readonly allMatched = signal(false);
   protected readonly allMissing = signal(false);

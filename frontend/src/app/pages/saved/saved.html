@@ -1,0 +1,92 @@
+@switch (load().kind) {
+  @case ('loading') {
+    <p class="state" aria-live="polite">Loading your saved offers…</p>
+  }
+  @case ('no-cv') {
+    <section class="state">
+      <h1>Nothing saved yet</h1>
+      <p>Upload your CV first: you save offers from the matches ranked for your profile.</p>
+      <a mat-flat-button routerLink="/upload">Upload my CV</a>
+    </section>
+  }
+  @case ('failed') {
+    <section class="state">
+      <h1>Your saved offers could not be loaded</h1>
+      <p class="problem" role="alert">{{ $any(load()).message }}</p>
+    </section>
+  }
+  @case ('ready') {
+    <div class="page">
+      <header class="intro">
+        <h1>Saved offers</h1>
+        <p class="lede">The offers you kept from your matches. Open one to apply on the site that published it.</p>
+      </header>
+
+      <section aria-labelledby="saved-h">
+        <h2 id="saved-h">Saved for later <span class="count">{{ saved().length }}</span></h2>
+        @if (saved().length) {
+          <ul class="list">
+            @for (o of saved(); track o.offer_id) {
+              <li class="row" [class.row--gone]="!o.is_active">
+                <ng-container *ngTemplateOutlet="offer; context: { $implicit: o, verb: 'Saved' }" />
+                <button mat-icon-button type="button" class="remove" (click)="remove(o)"
+                        [attr.aria-label]="'Remove ' + o.title + ' from saved'" matTooltip="Remove from saved">
+                  <mat-icon>bookmark_remove</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">
+            Nothing saved for later. In your matches, <mat-icon aria-hidden="true">bookmark</mat-icon> or <kbd>↑</kbd>
+            keeps an offer here without deciding. <a routerLink="/matches">Go to your matches</a>
+          </p>
+        }
+      </section>
+
+      <section aria-labelledby="liked-h">
+        <h2 id="liked-h">Offers you liked <span class="count">{{ liked().length }}</span></h2>
+        @if (liked().length) {
+          <ul class="list">
+            @for (o of liked(); track o.offer_id) {
+              <li class="row" [class.row--gone]="!o.is_active">
+                <ng-container *ngTemplateOutlet="offer; context: { $implicit: o, verb: 'Liked' }" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">No liked offers yet. <a routerLink="/matches">Go to your matches</a></p>
+        }
+      </section>
+    </div>
+  }
+}
+
+<ng-template #offer let-o let-verb="verb">
+  <div class="main">
+    <h3 class="title">{{ o.title }}</h3>
+    <p class="meta">
+      @if (o.company) {
+        <span class="company">{{ o.company }}</span>
+      }
+      @if (o.city) {
+        <span><mat-icon aria-hidden="true">location_on</mat-icon>{{ o.city }}</span>
+      }
+      @if (o.contract_type) {
+        <span><mat-icon aria-hidden="true">work</mat-icon>{{ o.contract_type }}</span>
+      }
+    </p>
+    <p class="when">
+      {{ verb }} {{ date(o.at) }}
+      @if (!o.is_active) {
+        <span class="gone">No longer published</span>
+      }
+    </p>
+  </div>
+  @if (o.url && o.is_active) {
+    <a mat-stroked-button class="open" [href]="o.url" target="_blank" rel="noopener noreferrer" (click)="opened(o)">
+      View offer<mat-icon iconPositionEnd aria-hidden="true">open_in_new</mat-icon>
+      <span class="sr"> (opens in a new tab)</span>
+    </a>
+  }
+</ng-template>

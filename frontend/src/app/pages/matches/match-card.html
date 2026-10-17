@@ -19,6 +19,11 @@
         <li><mat-icon aria-hidden="true">translate</mat-icon><span class="sr">Offer written in </span>{{ languageName() }}</li>
       }
     </ul>
+    @if (r.url) {
+      <a class="view" [href]="r.url" target="_blank" rel="noopener noreferrer" (click)="opened.emit()">
+        View the original offer<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> (opens in a new tab)</span>
+      </a>
+    }
   </div>
 </header>
 
