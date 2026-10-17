@@ -1,0 +1,16 @@
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Skill-matching thresholds calibrated on 42 equivalent and 42 different skill pairs}
+  \label{tab:skill-thresholds}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    \textbf{Model} & \textbf{Threshold} & \textbf{\shortstack[r]{Balanced\\accuracy}} & \textbf{\shortstack[r]{Equiv.\\kept}} & \textbf{\shortstack[r]{Diff.\\rejected}} & \textbf{\shortstack[r]{Median\\equiv.}} & \textbf{\shortstack[r]{Median\\diff.}} \\
+    \midrule
+    MiniLM-L12 (multi.) & 0.6 & 0.869 & 90\% & 83\% & 0.828 & 0.462 \\
+    MiniLM-L6 & 0.57 & 0.714 & 52\% & 90\% & 0.583 & 0.288 \\
+    MPNet (multi.) & 0.7 & 0.893 & 83\% & 95\% & 0.902 & 0.468 \\
+    E5-base (multi.) & 0.897 & 0.845 & 83\% & 83\% & 0.922 & 0.850 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

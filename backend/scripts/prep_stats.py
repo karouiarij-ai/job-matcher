@@ -55,6 +55,9 @@ MODEL_LABELS = {
     "mpnet": "paraphrase-multilingual-mpnet-base-v2",
     "e5": "multilingual-e5-base",
 }
+# Short names for the report tables (the full names are given in the text).
+SHORT_LABELS = {"main": "MiniLM-L12 (multi.)", "baseline": "MiniLM-L6",
+                "mpnet": "MPNet (multi.)", "e5": "E5-base (multi.)"}
 BLOCKING_LANGUAGES = ("de", "it", "es")
 SECTION_ORDER = ("header", "contact", "summary", "skills", "experience", "projects",
                  "education", "languages", "certifications", "interests")
@@ -618,16 +621,18 @@ def write_tables(stats: dict, tables: Path) -> list[str]:
 
     models, timing = db.get("models") or {}, stats.get("timing") or {}
     if models:
-        header = ["Model", "Dim.", "Skill vectors", "Chunks per description"]
+        header = ["Model", "Dim.", r"\shortstack[r]{Skill\\vectors}",
+                  r"\shortstack[r]{Chunks per\\description}"]
         colspec = "@{}lrrr"
         if timing:
-            header += ["Input limit", "s / 1{,}000 offers"]
+            header += [r"\shortstack[r]{Input limit\\(tokens)}",
+                       r"\shortstack[r]{Seconds per\\1{,}000 offers}"]
             colspec += "rr"
         body = []
         for alias in MODEL_ALIASES:
             m = models.get(alias) or {}
             desc = (m.get("offer_fields") or {}).get("description") or {}
-            cells = [rf"\texttt{{{MODEL_LABELS[alias]}}}", fmt(m.get("dim")),
+            cells = [SHORT_LABELS[alias], fmt(m.get("dim")),
                      fmt(m.get("skill_vectors") or None), fmt(desc.get("mean_chunks"))]
             if timing:
                 t = timing.get(alias) or {}
@@ -643,7 +648,7 @@ def write_tables(stats: dict, tables: Path) -> list[str]:
         body = []
         for alias in MODEL_ALIASES:
             c = cal[alias]
-            body.append(" & ".join([rf"\texttt{{{MODEL_LABELS[alias]}}}", f"{c['threshold_used']:g}",
+            body.append(" & ".join([SHORT_LABELS[alias], f"{c['threshold_used']:g}",
                                     f"{c['balanced_accuracy']:.3f}",
                                     f"{100 * c['equivalent_kept']:.0f}\\%",
                                     f"{100 * c['different_rejected']:.0f}\\%",
@@ -653,9 +658,15 @@ def write_tables(stats: dict, tables: Path) -> list[str]:
                     f"Skill-matching thresholds calibrated on {cal['equivalent_pairs']} equivalent "
                     f"and {cal['different_pairs']} different skill pairs",
                     "tab:skill-thresholds", "@{}lrrrrrr@{}",
-                    ["Model", "Threshold", "Bal. acc.", "Equiv. kept", "Diff. rejected",
-                     "Median equiv.", "Median diff."], body)
+                    ["Model", "Threshold", r"\shortstack[r]{Balanced\\accuracy}",
+                     r"\shortstack[r]{Equiv.\\kept}", r"\shortstack[r]{Diff.\\rejected}",
+                     r"\shortstack[r]{Median\\equiv.}", r"\shortstack[r]{Median\\diff.}"], body)
         written.append("tab_skill_thresholds.tex")
+    for name in ("tab_embeddings.tex", "tab_skill_thresholds.tex"):
+        path = tables / name
+        if name in written:        # wide tables: smaller font
+            path.write_text(path.read_text(encoding="utf-8").replace(
+                "\\centering\n", "\\centering\n  \\small\n", 1), encoding="utf-8")
     return written
 
 
