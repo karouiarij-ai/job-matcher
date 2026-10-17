@@ -63,7 +63,8 @@ export function emptyExperience(): ExperienceRow {
 }
 
 export function emptyPeriod(): PeriodRow {
-  return { start: '', end: null, key: key() };
+  // end '' = not chosen yet; null means "I still work here".
+  return { start: '', end: '', key: key() };
 }
 
 // ---------------------------------------------------------------- text lists
@@ -133,29 +134,63 @@ export function periodProblem(p: Period, today = new Date()): string | null {
   return null;
 }
 
-/**
- * Years of experience covered by the periods, exactly as the server computes
- * them (profile_edit.years_from_periods): overlapping or back-to-back periods
- * are merged so parallel jobs count once, nothing counts past the current
- * month, and both end months are included. Invalid rows are ignored, as on
- * the server; null when no valid period remains (unknown).
- */
-export function yearsOf(periods: Period[], today = new Date()): number | null {
+/** A month range as indices (inclusive), see monthIndex. */
+export type Range = readonly [start: number, end: number];
+
+/** The months a valid period covers, clipped to the current month; null if invalid. */
+export function rangeOf(p: Period, today = new Date()): Range | null {
+  if (periodProblem(p, today) !== null) return null;
   const now = monthIndex(currentMonth(today));
+  const range = [monthIndex(p.start), p.end === null ? now : Math.min(monthIndex(p.end), now)] as const;
+  return range[0] <= range[1] ? range : null;
+}
+
+/**
+ * The periods as the server counts them (profile_edit.years_from_periods):
+ * overlapping or back-to-back periods merged so parallel jobs count once,
+ * nothing past the current month, both end months included. Invalid rows
+ * are ignored, as on the server.
+ */
+export function mergedRanges(periods: Period[], today = new Date()): Range[] {
   const ranges = periods
-    .filter((p) => periodProblem(p, today) === null)
-    .map((p) => [monthIndex(p.start), p.end === null ? now : Math.min(monthIndex(p.end), now)] as const)
-    .filter(([s, e]) => s <= e)
+    .map((p) => rangeOf(p, today))
+    .filter((r): r is Range => r !== null)
     .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  if (!ranges.length) return null;
   const merged: [number, number][] = [];
   for (const [s, e] of ranges) {
     const last = merged.at(-1);
     if (last && s <= last[1] + 1) last[1] = Math.max(last[1], e);
     else merged.push([s, e]);
   }
-  const months = merged.reduce((sum, [s, e]) => sum + e - s + 1, 0);
-  return Math.round((months / 12) * 10) / 10;
+  return merged;
+}
+
+export function monthsIn(ranges: readonly Range[]): number {
+  return ranges.reduce((sum, [s, e]) => sum + e - s + 1, 0);
+}
+
+/** Years of experience, exactly as the server computes them; null when unknown. */
+export function yearsOf(periods: Period[], today = new Date()): number | null {
+  const merged = mergedRanges(periods, today);
+  return merged.length ? Math.round((monthsIn(merged) / 12) * 10) / 10 : null;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTH_NAMES = MONTHS;
+
+/** 'YYYY-MM' -> 'Mar 2021'. */
+export function monthLabel(label: string): string {
+  const [year, month] = label.split('-').map(Number);
+  return `${MONTHS[month - 1]} ${year}`;
+}
+
+/** A number of months in words: '8 months', '1 year', '2 years 3 months'. */
+export function durationLabel(months: number): string {
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const part = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (!y) return part(m, 'month');
+  return m ? `${part(y, 'year')} ${part(m, 'month')}` : part(y, 'year');
 }
 
 // ---------------------------------------------------------------- whole form

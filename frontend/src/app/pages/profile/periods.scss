@@ -1,0 +1,288 @@
+:host {
+  display: grid;
+  gap: 16px;
+}
+
+// ---------------------------------------------------------------- timeline
+
+.timeline {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  padding: 16px 16px 12px;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.lanes {
+  display: grid;
+  gap: 6px;
+}
+
+.lane {
+  position: relative;
+  height: 12px;
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+  cursor: pointer;
+  transition: background-color 150ms, transform 150ms;
+
+  // An open-ended period fades into "now".
+  &.is-current {
+    background: linear-gradient(to right,
+      color-mix(in srgb, var(--mat-sys-primary) 45%, transparent) 70%,
+      color-mix(in srgb, var(--mat-sys-primary) 15%, transparent));
+  }
+
+  &.is-hover,
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-primary) 70%, transparent);
+  }
+
+  &.is-open {
+    background: var(--mat-sys-primary);
+    transform: scaleY(1.35);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+// What is counted: the merged ranges, on a dashed track so gaps read as gaps.
+.lane--counted {
+  height: 16px;
+  margin-top: 6px;
+}
+
+.track {
+  position: absolute;
+  inset: 7px 0 auto;
+  border-top: 2px dashed var(--mat-sys-outline-variant);
+}
+
+.counted {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 6px;
+  border-radius: 8px;
+  background: var(--km-match);
+  transition: left 250ms ease, width 250ms ease;
+}
+
+.ticks {
+  position: relative;
+  height: 16px;
+
+  span {
+    position: absolute;
+    top: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--mat-sys-on-surface-variant);
+    padding-left: 4px;
+    border-left: 1px solid var(--mat-sys-outline-variant);
+    line-height: 16px;
+  }
+}
+
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+}
+
+.legend--counted {
+  width: 14px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--km-match);
+}
+
+.overlap {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---------------------------------------------------------------- rows
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  border-radius: 14px;
+  background: var(--mat-sys-surface-container);
+  border: 1px solid transparent;
+  transition: border-color 150ms, background-color 150ms;
+
+  &.is-hover {
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+  }
+
+  &.is-open {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &.has-problem {
+    border-color: var(--mat-sys-error);
+  }
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 0;
+}
+
+.summary__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+  }
+}
+
+.dates {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.duration {
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.now {
+  padding: 1px 8px;
+  border-radius: var(--km-radius-chip);
+  background: var(--km-match-soft);
+  color: var(--km-match);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 4px 14px 14px;
+  animation: open 180ms ease-out;
+}
+
+.end {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.present {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-height: 176px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--km-match-soft);
+  color: var(--km-match);
+
+  strong {
+    font-family: var(--km-display);
+    font-size: 22px;
+  }
+
+  span:last-child {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+}
+
+.present--wait {
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px dashed var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.present__label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.done {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.problem {
+  padding: 0 14px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mat-sys-error);
+}
+
+.empty {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--mat-sys-outline-variant);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.add {
+  justify-self: start;
+}
+
+@keyframes open {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+@media (max-width: 600px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .present {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor { animation: none; }
+  .bar, .counted { transition: none; }
+}

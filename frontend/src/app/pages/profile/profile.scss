@@ -1,7 +1,6 @@
 :host {
   display: block;
-  padding-top: 16px;
-  padding-bottom: 48px;
+  padding: 16px 0 64px;
 }
 
 h1 {
@@ -11,18 +10,8 @@ h1 {
   line-height: 1.05;
 }
 
-h2 {
-  font-size: 20px;
-  font-weight: 700;
-}
-
-h3 {
-  margin-top: 12px;
-  font-size: 16px;
-  font-weight: 700;
-}
-
 .lede {
+  max-width: 60ch;
   font-size: 18px;
   line-height: 1.5;
   color: var(--mat-sys-on-surface-variant);
@@ -46,137 +35,131 @@ h3 {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 40px;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 56px;
   align-items: start;
 }
 
 .main {
   display: grid;
-  gap: 20px;
   min-width: 0;
 }
 
 .intro {
   display: grid;
   gap: 12px;
-  margin-bottom: 4px;
+  padding-bottom: 32px;
 }
 
-.card {
+// One section: its name and what it changes on the left, the fields on the
+// right. The hairline between sections is the only separator.
+.block {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px 32px;
+  padding: 28px 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.block__side {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.block__body {
   display: grid;
   gap: 14px;
-  padding: 22px;
-  border-radius: var(--km-radius-card);
-  background: var(--mat-sys-surface-container-low);
-  border: 1px solid var(--mat-sys-outline-variant);
-}
-
-.card__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px 16px;
-}
-
-.help {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--mat-sys-on-surface-variant);
+  min-width: 0;
+  align-content: start;
 }
 
 .pair {
-  display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 14px;
+  align-items: start;
 }
 
 mat-form-field {
   width: 100%;
 }
 
-// ---------------------------------------------------------------- years counter
-
+// The years counter: the number the experience rule reads.
 .years {
-  display: inline-flex;
+  display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 15px;
-  color: var(--mat-sys-on-surface-variant);
+  margin: 4px 0 0;
 
   strong {
     font-family: var(--km-display);
-    font-size: 28px;
+    font-size: 40px;
     font-weight: 800;
-    color: var(--mat-sys-primary);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--mat-sys-on-surface);
     font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface-variant);
   }
 }
 
-.years__was {
-  padding: 2px 8px;
+.block__side .was {
+  justify-self: start;
+  padding: 2px 10px;
   border-radius: var(--km-radius-chip);
   background: var(--km-missing-soft);
   color: var(--km-missing);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-// ---------------------------------------------------------------- editable rows
+// ---------------------------------------------------------------- positions
 
-.rows {
+.positions {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 10px;
-}
 
-.period,
-.position {
-  display: grid;
-  gap: 10px;
-  align-items: center;
-  padding: 10px;
-  border-radius: 14px;
-  background: var(--mat-sys-surface-container);
-  animation: row-in 200ms ease-out;
-
-  &.has-problem {
-    outline: 2px solid var(--mat-sys-error);
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+    gap: 10px;
+    align-items: start;
   }
-}
 
-.period {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
-}
+  li > button {
+    margin-top: 4px;
+  }
 
-.position {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
-}
-
-.row-problem {
-  grid-column: 1 / -1;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--mat-sys-error);
-}
-
-.empty {
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px dashed var(--mat-sys-outline-variant);
-  font-size: 14px;
-  color: var(--mat-sys-on-surface-variant);
+  .empty {
+    display: block;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px dashed var(--mat-sys-outline-variant);
+    font-size: 14px;
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 .add {
   justify-self: start;
-}
-
-@keyframes row-in {
-  from { opacity: 0; transform: translateY(-4px); }
 }
 
 // ---------------------------------------------------------------- side panel
@@ -185,170 +168,167 @@ mat-form-field {
   position: sticky;
   top: 96px;
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
-.summary {
+.panel {
   display: grid;
-  gap: 14px;
-  padding: 22px;
+  gap: 16px;
+  padding: 20px;
   border-radius: var(--km-radius-card);
   background: var(--mat-sys-surface-container);
-  box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--mat-sys-primary) 60%, transparent);
+  border: 1px solid var(--mat-sys-outline-variant);
+  transition: border-color 200ms, box-shadow 200ms;
+
+  // Unsaved changes: the panel asks for attention, nothing else on the page does.
+  &.is-dirty {
+    border-color: var(--km-missing);
+    box-shadow: 0 16px 36px -24px color-mix(in srgb, var(--km-missing) 70%, transparent);
+  }
 }
 
-.summary__kicker {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mat-sys-primary);
+.panel__who {
+  display: grid;
+  gap: 4px;
 }
 
-.summary__title {
+.panel__title {
   font-family: var(--km-display);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-.stats {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-
-  div {
-    display: grid;
-    gap: 2px;
-    padding: 10px;
-    border-radius: 12px;
-    background: var(--mat-sys-surface-container-lowest);
-    text-align: center;
-  }
-
-  dt {
-    font-size: 12px;
-    color: var(--mat-sys-on-surface-variant);
-  }
-
-  dd {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
+.panel__facts {
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.changes {
-  display: grid;
-  gap: 6px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--km-missing-soft);
-  color: var(--km-missing);
-
-  p {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-  }
-
-  ul {
-    margin: 0;
-    padding-left: 22px;
-    font-size: 14px;
-  }
-}
-
-.clean {
+.status {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  gap: 8px;
+  align-items: flex-start;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.4;
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.status--dirty {
+  color: var(--km-missing);
+}
+
+.status--clean {
   color: var(--km-match);
 }
 
-.changes mat-icon,
-.clean mat-icon {
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
-}
-
-.side__actions {
+.panel__actions {
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
-.note {
+.panel__secondary {
+  display: flex;
+  justify-content: space-between;
+}
+
+.aside-note {
+  padding: 0 4px;
   font-size: 13px;
   line-height: 1.5;
   color: var(--mat-sys-on-surface-variant);
+
+  a {
+    display: inline-block;
+    margin-top: 6px;
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+  }
 }
 
-.replace {
-  justify-self: center;
-  font-size: 14px;
-  color: var(--mat-sys-on-surface-variant);
-}
+// ---------------------------------------------------------------- smaller screens
 
-// ---------------------------------------------------------------- small screens
-
-@media (max-width: 900px) {
-  .layout {
+@media (max-width: 1000px) {
+  .block {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 14px;
   }
 
-  // The summary and its buttons follow the form, sticking to the bottom of
-  // the screen so Save is always one tap away.
+  .block__side {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+
+    h2,
+    p:not(.years):not(.was) {
+      grid-column: 1;
+    }
+
+    .years {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+    }
+
+    .was {
+      grid-column: 2;
+      grid-row: 2;
+      justify-self: end;
+    }
+  }
+
+  .years strong {
+    font-size: 30px;
+  }
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  // Save stays one tap away: the panel becomes a bar at the bottom of the screen.
   .side {
     position: sticky;
     top: auto;
     bottom: 0;
     z-index: 2;
-    order: 1;
+    margin: 0 -20px -64px;
   }
 
-  .summary {
-    padding: 14px 16px;
+  .panel {
+    gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     border-radius: var(--km-radius-card) var(--km-radius-card) 0 0;
+    border-width: 1px 0 0;
   }
 
-  .summary__kicker,
-  .summary__title,
-  .stats,
-  .note {
-    display: none;
-  }
-
-  .replace {
+  .panel__who,
+  .aside-note {
     display: none;
   }
 }
 
 @media (max-width: 600px) {
-  .card {
-    padding: 16px;
-  }
-
   .pair,
-  .position {
+  .positions li {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .period {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .positions li {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .period,
-  .position {
-    animation: none;
+  .positions li > button {
+    justify-self: end;
+    margin-top: -6px;
   }
 }

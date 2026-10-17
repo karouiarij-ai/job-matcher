@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -23,16 +22,14 @@ import { CandidateApi } from '../../core/api/api';
 import { CandidateDetail } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
 import { ChipList } from './chip-list';
+import { Periods } from './periods';
 import {
   ExperienceRow,
   LIMITS,
-  PeriodRow,
   ProfileForm,
   USED_FOR,
   changedParts,
-  currentMonth,
   emptyExperience,
-  emptyPeriod,
   formOf,
   hasProblems,
   isDirty,
@@ -60,9 +57,9 @@ type Load =
   selector: 'km-profile',
   imports: [
     ChipList,
+    Periods,
     DecimalPipe,
     MatButtonModule,
-    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -82,7 +79,6 @@ export class Profile implements OnInit {
 
   protected readonly limits = LIMITS;
   protected readonly usedFor = USED_FOR;
-  protected readonly thisMonth = currentMonth();
 
   protected readonly load = signal<Load>({ kind: 'loading' });
   protected readonly saved = signal<CandidateDetail | null>(null);
@@ -114,6 +110,8 @@ export class Profile implements OnInit {
     const s = this.saved();
     return f && s ? changedParts(f, s) : [];
   });
+  /** True once the candidate changed a period: the "Was" badge shows only then. */
+  protected readonly periodsEdited = computed(() => this.changes().includes('years of experience'));
   /** Years recomputed live from the periods, with the server's own rule. */
   protected readonly years = computed(() => {
     const f = this.form();
@@ -174,22 +172,6 @@ export class Profile implements OnInit {
 
   protected removeExperience(row: ExperienceRow): void {
     this.patch({ experiences: this.form()!.experiences.filter((e) => e.key !== row.key) });
-  }
-
-  protected setPeriod(row: PeriodRow, change: Partial<PeriodRow>): void {
-    this.patch({ periods: this.form()!.periods.map((p) => (p.key === row.key ? { ...p, ...change } : p)) });
-  }
-
-  protected toggleCurrent(row: PeriodRow, current: boolean): void {
-    this.setPeriod(row, { end: current ? null : this.thisMonth });
-  }
-
-  protected addPeriod(): void {
-    this.patch({ periods: [...this.form()!.periods, emptyPeriod()] });
-  }
-
-  protected removePeriod(row: PeriodRow): void {
-    this.patch({ periods: this.form()!.periods.filter((p) => p.key !== row.key) });
   }
 
   protected discard(): void {

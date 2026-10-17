@@ -18,7 +18,7 @@
   }
   @case ('failed') {
     <section class="state">
-      <h1>Something went wrong</h1>
+      <h1>Your profile could not be loaded</h1>
       <p class="problem" role="alert">{{ $any(load()).message }}</p>
     </section>
   }
@@ -33,176 +33,173 @@
         <header class="intro">
           <h1>Review your profile</h1>
           <p class="lede">
-            This is what we understood from your CV. Fix anything wrong or missing:
-            your matches are computed from it.
+            This is what we read in your CV. Correct anything wrong or missing: your matches
+            are computed from it.
           </p>
         </header>
 
-        <!-- ------------------------------------------------ title & location -->
-        <section class="card">
-          <h2>About you</h2>
-          <div class="pair">
+        <!-- ------------------------------------------------ about -->
+        <section class="block" aria-labelledby="h-about">
+          <div class="block__side">
+            <h2 id="h-about">Target job</h2>
+            <p>{{ usedFor.title }}.</p>
+          </div>
+          <div class="block__body pair">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Job title you are looking for</mat-label>
               <input matInput #title [value]="f.title" (input)="patch({ title: title.value })"
                      [attr.maxlength]="limits.text" placeholder="e.g. Data analyst" />
               @if (show && pb.title) { <mat-error>{{ pb.title }}</mat-error> }
-              <mat-hint>{{ usedFor.title }}</mat-hint>
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>City</mat-label>
+              <mat-icon matIconPrefix aria-hidden="true">location_on</mat-icon>
               <input matInput #loc [value]="f.location" (input)="patch({ location: loc.value })"
                      [attr.maxlength]="limits.text" placeholder="e.g. Tunis" />
-              <mat-hint>{{ usedFor.location }}</mat-hint>
+              <mat-hint>Shown on your profile only. Filter cities on your matches.</mat-hint>
             </mat-form-field>
           </div>
         </section>
 
         <!-- ------------------------------------------------ skills -->
-        <section class="card">
-          <h2>Skills</h2>
-          <km-chip-list label="Your skills" [items]="f.skills" (itemsChange)="patch({ skills: $event })"
-                        [max]="limits.skills" placeholder="Add a skill, e.g. Power BI"
-                        [hint]="usedFor.skills + '. Paste a list separated by commas to add several.'" />
-        </section>
-
-        <!-- ------------------------------------------------ experience -->
-        <section class="card">
-          <div class="card__head">
-            <h2>Experience</h2>
-            <span class="years" aria-live="polite">
-              <strong>{{ years() === null ? '?' : (years() | number: '1.0-1') }}</strong>
-              {{ years() === 1 ? 'year' : 'years' }}
-              @if (years() !== s.years_of_experience) {
-                <span class="years__was">
-                  was {{ s.years_of_experience === null ? 'unknown' : (s.years_of_experience | number: '1.0-1') }}
-                </span>
-              }
-            </span>
+        <section class="block" aria-labelledby="h-skills">
+          <div class="block__side">
+            <h2 id="h-skills">Skills</h2>
+            <p>{{ usedFor.skills }}. Matched and missing skills are shown on every offer.</p>
           </div>
-          <p class="help">
-            {{ usedFor.experience_periods }}. Overlapping periods count once, so a part-time job
-            next to a full-time one does not add years.
-          </p>
-
-          <ul class="rows">
-            @for (p of f.periods; track p.key; let i = $index) {
-              <li class="period" [class.has-problem]="show && pb.periods[i]">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>From</mat-label>
-                  <input matInput type="month" #start [value]="p.start" [max]="thisMonth"
-                         placeholder="YYYY-MM" (input)="setPeriod(p, { start: start.value })" />
-                </mat-form-field>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>To</mat-label>
-                  <input matInput type="month" #end [value]="p.end ?? ''" [disabled]="p.end === null"
-                         [max]="thisMonth" placeholder="YYYY-MM"
-                         (input)="setPeriod(p, { end: end.value })" />
-                </mat-form-field>
-                <mat-checkbox [checked]="p.end === null" (change)="toggleCurrent(p, $event.checked)">
-                  Still there
-                </mat-checkbox>
-                <button mat-icon-button type="button" (click)="removePeriod(p)" aria-label="Remove this period">
-                  <mat-icon>delete_outline</mat-icon>
-                </button>
-                @if (show && pb.periods[i]) { <p class="row-problem" role="alert">{{ pb.periods[i] }}</p> }
-              </li>
-            } @empty {
-              <li class="empty">No dates found in your CV. Add your work periods so offers asking for experience can be checked.</li>
-            }
-          </ul>
-          @if (f.periods.length < limits.periods) {
-            <button mat-stroked-button type="button" class="add" (click)="addPeriod()">
-              <mat-icon>add</mat-icon> Add a period
-            </button>
-          }
-
-          <h3>Positions</h3>
-          <p class="help">{{ usedFor.experiences }}.</p>
-          <ul class="rows">
-            @for (e of f.experiences; track e.key; let i = $index) {
-              <li class="position" [class.has-problem]="show && pb.experiences[i]">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>Job title</mat-label>
-                  <input matInput #et [value]="e.title" [attr.maxlength]="limits.text"
-                         (input)="setExperience(e, { title: et.value })" />
-                </mat-form-field>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>Company</mat-label>
-                  <input matInput #ec [value]="e.company ?? ''" [attr.maxlength]="limits.text"
-                         (input)="setExperience(e, { company: ec.value })" />
-                </mat-form-field>
-                <button mat-icon-button type="button" (click)="removeExperience(e)" aria-label="Remove this position">
-                  <mat-icon>delete_outline</mat-icon>
-                </button>
-                @if (show && pb.experiences[i]) { <p class="row-problem" role="alert">{{ pb.experiences[i] }}</p> }
-              </li>
-            } @empty {
-              <li class="empty">No positions listed.</li>
-            }
-          </ul>
-          @if (f.experiences.length < limits.experiences) {
-            <button mat-stroked-button type="button" class="add" (click)="addExperience()">
-              <mat-icon>add</mat-icon> Add a position
-            </button>
-          }
+          <div class="block__body">
+            <km-chip-list label="Your skills" [items]="f.skills" (itemsChange)="patch({ skills: $event })"
+                          [max]="limits.skills" placeholder="Add a skill, e.g. Power BI"
+                          hint="Press Enter after each skill, or paste a list separated by commas." />
+          </div>
         </section>
 
-        <!-- ------------------------------------------------ education & languages -->
-        <section class="card">
-          <h2>Education</h2>
-          <km-chip-list label="Degrees" [items]="f.education" (itemsChange)="patch({ education: $event })"
-                        [max]="limits.education" placeholder="e.g. Licence en informatique"
-                        [hint]="usedFor.education" />
+        <!-- ------------------------------------------------ periods -->
+        <section class="block" aria-labelledby="h-years">
+          <div class="block__side">
+            <h2 id="h-years">Experience</h2>
+            <p class="years" aria-live="polite">
+              <strong>{{ years() === null ? '?' : (years() | number: '1.0-1') }}</strong>
+              <span>{{ years() === 1 ? 'year' : 'years' }}</span>
+            </p>
+            @if (periodsEdited() && years() !== s.years_of_experience) {
+              <p class="was">Was {{ s.years_of_experience === null ? 'unknown' : (s.years_of_experience | number: '1.0-1') + ' years' }}</p>
+            }
+            <p>Checked against the experience each offer asks for. Overlapping jobs count once.</p>
+          </div>
+          <div class="block__body">
+            <km-periods [periods]="f.periods" (periodsChange)="patch({ periods: $event })"
+                        [problems]="pb.periods" [showProblems]="show" />
+          </div>
         </section>
 
-        <section class="card">
-          <h2>Languages</h2>
-          <km-chip-list label="Languages you speak" [items]="f.languages" (itemsChange)="patch({ languages: $event })"
-                        [max]="limits.languages" placeholder="e.g. Français, English, Deutsch"
-                        [hint]="usedFor.languages" />
+        <!-- ------------------------------------------------ positions -->
+        <section class="block" aria-labelledby="h-positions">
+          <div class="block__side">
+            <h2 id="h-positions">Positions</h2>
+            <p>Shown on your profile. Matching reads the experience text of your CV as written.</p>
+          </div>
+          <div class="block__body">
+            <ul class="positions">
+              @for (e of f.experiences; track e.key; let i = $index) {
+                <li [class.has-problem]="show && pb.experiences[i]">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Job title</mat-label>
+                    <input matInput #et [value]="e.title" [attr.maxlength]="limits.text"
+                           (input)="setExperience(e, { title: et.value })" />
+                    @if (show && pb.experiences[i]) { <mat-error>{{ pb.experiences[i] }}</mat-error> }
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Company</mat-label>
+                    <input matInput #ec [value]="e.company ?? ''" [attr.maxlength]="limits.text"
+                           (input)="setExperience(e, { company: ec.value })" />
+                  </mat-form-field>
+                  <button mat-icon-button type="button" (click)="removeExperience(e)"
+                          [attr.aria-label]="'Remove ' + (e.title || 'this position')">
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </li>
+              } @empty {
+                <li class="empty">No positions were found in your CV.</li>
+              }
+            </ul>
+            @if (f.experiences.length < limits.experiences) {
+              <button mat-stroked-button type="button" class="add" (click)="addExperience()">
+                <mat-icon>add</mat-icon> Add a position
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- ------------------------------------------------ education -->
+        <section class="block" aria-labelledby="h-edu">
+          <div class="block__side">
+            <h2 id="h-edu">Education</h2>
+            <p>{{ usedFor.education }}.</p>
+          </div>
+          <div class="block__body">
+            <km-chip-list label="Degrees" [items]="f.education" (itemsChange)="patch({ education: $event })"
+                          [max]="limits.education" placeholder="e.g. Licence en informatique" />
+          </div>
+        </section>
+
+        <!-- ------------------------------------------------ languages -->
+        <section class="block" aria-labelledby="h-lang">
+          <div class="block__side">
+            <h2 id="h-lang">Languages</h2>
+            <p>{{ usedFor.languages }}.</p>
+          </div>
+          <div class="block__body">
+            <km-chip-list label="Languages you speak" [items]="f.languages" (itemsChange)="patch({ languages: $event })"
+                          [max]="limits.languages" placeholder="e.g. Français, English, Deutsch" />
+          </div>
         </section>
 
         @if (show && pb.empty) { <p class="problem" role="alert">{{ pb.empty }}</p> }
       </form>
 
       <!-- ------------------------------------------------ side panel -->
-      <aside class="side">
-        <div class="summary">
-          <p class="summary__kicker">Your profile</p>
-          <p class="summary__title">{{ f.title || 'No job title yet' }}</p>
-          <dl class="stats">
-            <div><dt>Skills</dt><dd>{{ f.skills.length }}</dd></div>
-            <div><dt>Years</dt><dd>{{ years() === null ? '?' : (years() | number: '1.0-1') }}</dd></div>
-            <div><dt>Languages</dt><dd>{{ f.languages.length }}</dd></div>
-          </dl>
+      <aside class="side" aria-label="Save your profile">
+        <div class="panel" [class.is-dirty]="dirty()">
+          <div class="panel__who">
+            <p class="panel__title">{{ f.title || 'No target job yet' }}</p>
+            <p class="panel__facts">
+              {{ f.skills.length }} {{ f.skills.length === 1 ? 'skill' : 'skills' }},
+              {{ years() === null ? 'experience unknown' : (years() | number: '1.0-1') + ' years' }},
+              {{ f.languages.length }} {{ f.languages.length === 1 ? 'language' : 'languages' }}
+            </p>
+          </div>
 
           @if (dirty()) {
-            <div class="changes" aria-live="polite">
-              <p><mat-icon aria-hidden="true">edit_note</mat-icon> Unsaved changes</p>
-              <ul>@for (c of changes(); track c) { <li>{{ c }}</li> }</ul>
+            <div class="status status--dirty" aria-live="polite">
+              <mat-icon aria-hidden="true">edit_note</mat-icon>
+              <span>Not saved yet: {{ changes().join(', ') }}</span>
             </div>
           } @else {
-            <p class="clean"><mat-icon aria-hidden="true">check_circle</mat-icon> Saved, matches are up to date</p>
+            <div class="status status--clean" aria-live="polite">
+              <mat-icon aria-hidden="true">check_circle</mat-icon>
+              <span>Saved. Your matches use this profile.</span>
+            </div>
           }
 
           @if (saveError()) { <p class="problem" role="alert">{{ saveError() }}</p> }
 
-          <div class="side__actions">
+          <div class="panel__actions">
             <button mat-flat-button type="button" (click)="save(true)" [disabled]="saving()">
               @if (saving()) { Saving… } @else if (dirty()) { Save and see my matches } @else { See my matches }
             </button>
             @if (dirty()) {
-              <button mat-button type="button" (click)="save(false)" [disabled]="saving()">Save only</button>
-              <button mat-button type="button" (click)="discard()" [disabled]="saving()">Discard changes</button>
+              <div class="panel__secondary">
+                <button mat-button type="button" (click)="save(false)" [disabled]="saving()">Save</button>
+                <button mat-button type="button" (click)="discard()" [disabled]="saving()">Undo changes</button>
+              </div>
             }
           </div>
-          <p class="note">
-            Saving updates only the parts you changed. Your CV's own wording (summary and
-            experience text) is kept as written and is always used for matching.
-          </p>
         </div>
-        <a class="replace" routerLink="/upload">Use another CV instead</a>
+        <p class="aside-note">
+          Your CV's own wording is kept as written and always used for matching.
+          <a routerLink="/upload">Upload a different CV</a>
+        </p>
       </aside>
     </div>
   }

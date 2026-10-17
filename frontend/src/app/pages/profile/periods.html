@@ -1,0 +1,106 @@
+@let a = axis();
+@if (a) {
+  <figure class="timeline" aria-label="Your work periods on a timeline">
+    <div class="lanes">
+      @for (r of rows(); track r.row.key; let i = $index) {
+        @if (r.range) {
+          @let b = bar(r.range);
+          <div class="lane">
+            <button type="button" class="bar"
+                    [class.is-open]="open() === r.row.key" [class.is-hover]="hover() === r.row.key"
+                    [class.is-current]="r.row.end === null"
+                    [style.left.%]="b.left" [style.width.%]="b.width"
+                    (click)="toggle(r.row)" (mouseenter)="hover.set(r.row.key)" (mouseleave)="hover.set(null)"
+                    [attr.aria-label]="'Edit ' + r.text"></button>
+          </div>
+        }
+      }
+      <div class="lane lane--counted">
+        <span class="track" aria-hidden="true"></span>
+        @for (m of merged(); track m[0]) {
+          @let b = bar(m);
+          <span class="counted" [style.left.%]="b.left" [style.width.%]="b.width"></span>
+        }
+      </div>
+    </div>
+    <div class="ticks" aria-hidden="true">
+      @for (t of a.ticks; track t.year) {
+        <span [style.left.%]="t.left">{{ t.year }}</span>
+      }
+    </div>
+    <figcaption>
+      <span class="legend legend--counted"></span>
+      <span>Counted: <strong>{{ counted() }}</strong>.</span>
+      @if (overlap() > 0) {
+        <span class="overlap">{{ overlap() }} {{ overlap() === 1 ? 'month overlaps' : 'months overlap' }} and {{ overlap() === 1 ? 'counts' : 'count' }} once.</span>
+      }
+    </figcaption>
+  </figure>
+}
+
+<ul class="rows">
+  @for (r of rows(); track r.row.key; let i = $index) {
+    @let isOpen = open() === r.row.key;
+    @let problem = showProblems() ? problems()[i] : null;
+    <li class="row" [class.is-open]="isOpen" [class.is-hover]="hover() === r.row.key"
+        [class.has-problem]="problem" (mouseenter)="hover.set(r.row.key)" (mouseleave)="hover.set(null)">
+      <div class="summary">
+        <button type="button" class="summary__main" (click)="toggle(r.row)" [attr.aria-expanded]="isOpen">
+          <span class="dates">{{ r.text }}</span>
+          @if (r.duration) { <span class="duration">{{ r.duration }}</span> }
+          @if (r.row.end === null && r.row.start) { <span class="now">Current</span> }
+        </button>
+        <button mat-icon-button type="button" (click)="toggle(r.row)"
+                [attr.aria-label]="isOpen ? 'Close the editor' : 'Edit ' + r.text">
+          <mat-icon>{{ isOpen ? 'expand_less' : 'edit' }}</mat-icon>
+        </button>
+        <button mat-icon-button type="button" (click)="remove(r.row)" [attr.aria-label]="'Remove ' + r.text">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+
+      @if (isOpen) {
+        <div class="editor">
+          <km-month-picker label="From" [value]="r.row.start || null" [max]="thisMonth"
+                           [rangeStart]="r.row.start || null" [rangeEnd]="r.row.end || null"
+                           (picked)="setStart(r.row, $event)" />
+          <div class="end">
+            @if (!r.row.start && r.row.end !== null) {
+              <div class="present present--wait">
+                <span class="present__label">To</span>
+                <span>Pick the start month first, then the end.</span>
+              </div>
+            } @else if (r.row.end === null) {
+              <div class="present">
+                <span class="present__label">To</span>
+                <strong>Present</strong>
+                <span>Counted up to {{ monthLabel(thisMonth) }}, and it keeps growing.</span>
+              </div>
+            } @else {
+              <km-month-picker label="To" [value]="r.row.end || null" [min]="r.row.start || null"
+                               [max]="thisMonth" [rangeStart]="r.row.start || null"
+                               [rangeEnd]="r.row.end || null"
+                               (picked)="setEnd(r.row, $event)" />
+            }
+            <mat-slide-toggle [checked]="r.row.end === null" (change)="setCurrent(r.row, $event.checked)">
+              I still work here
+            </mat-slide-toggle>
+          </div>
+          <button mat-flat-button type="button" class="done" (click)="toggle(r.row)">Done</button>
+        </div>
+      }
+      @if (problem) { <p class="problem" role="alert">{{ problem }}</p> }
+    </li>
+  } @empty {
+    <li class="empty">
+      <mat-icon aria-hidden="true">event_busy</mat-icon>
+      <span>No dates were found in your CV. Add your work periods so offers that ask for experience can be checked.</span>
+    </li>
+  }
+</ul>
+
+@if (periods().length < max) {
+  <button mat-stroked-button type="button" class="add" (click)="add()">
+    <mat-icon>add</mat-icon> Add a period
+  </button>
+}

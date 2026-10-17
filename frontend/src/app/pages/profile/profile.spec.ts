@@ -9,6 +9,7 @@ import { CandidateSession } from '../../core/candidate-session';
 import { Profile, saveErrorMessage } from './profile';
 import {
   addItems,
+  durationLabel,
   changedParts,
   formOf,
   hasProblems,
@@ -54,6 +55,12 @@ describe('Years of experience (same cases as tests/test_profile_edit.py)', () =>
 
   it('merges back-to-back periods and matches the edit test (82 months)', () => {
     expect(yearsOf([{ start: '2020-01', end: '2021-12' }, { start: '2022-01', end: null }], TODAY)).toBe(6.8);
+  });
+
+  it('describes durations in words', () => {
+    expect(durationLabel(8)).toBe('8 months');
+    expect(durationLabel(12)).toBe('1 year');
+    expect(durationLabel(27)).toBe('2 years 3 months');
   });
 
   it('ignores rows that are not finished yet', () => {
@@ -164,7 +171,7 @@ describe('Profile page', () => {
     const { fixture, page, el } = start();
     http.expectOne('/api/candidates/80').flush(candidate());
     fixture.detectChanges();
-    expect(el.textContent).toContain('Saved, matches are up to date');
+    expect(el.textContent).toContain('Saved. Your matches use this profile.');
     expect(el.querySelectorAll('mat-chip-row')).toHaveLength(2 + 1 + 2);   // skills, degree, languages
 
     const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -174,7 +181,7 @@ describe('Profile page', () => {
 
     page.patch({ skills: ['Python', 'SQL', 'Docker'] });
     fixture.detectChanges();
-    expect(el.textContent).toContain('Unsaved changes');
+    expect(el.textContent).toContain('Not saved yet: skills');
     expect(page.canLeave()).toBe(false);
 
     page.save(false);
@@ -185,7 +192,7 @@ describe('Profile page', () => {
     req.flush(candidate({ skills: ['Python', 'SQL', 'Docker'] }));
     fixture.detectChanges();
     expect(page.canLeave()).toBe(true);
-    expect(el.textContent).toContain('Saved, matches are up to date');
+    expect(el.textContent).toContain('Saved. Your matches use this profile.');
   });
 
   it('updates the years live and blocks a save with a broken period', () => {
@@ -194,13 +201,13 @@ describe('Profile page', () => {
     page.patch({ periods: [...page.form().periods, { start: '2022-01', end: '2022-12', key: 998 }] });
     fixture.detectChanges();
     expect(el.querySelector('.years strong')?.textContent).toBe('3');
-    expect(el.textContent).toContain('was 2');
+    expect(el.textContent).toContain('Was 2 years');
 
     page.patch({ periods: [...page.form().periods, { start: '2024-01', end: '2023-01', key: 999 }] });
     page.save(true);
     fixture.detectChanges();
     http.expectNone('/api/candidates/80/profile');
-    expect(el.querySelector('.row-problem')?.textContent).toContain('before the start');
+    expect(el.querySelector('km-periods .problem')?.textContent).toContain('before the start');
   });
 
   it('keeps the corrections when the save fails', () => {
