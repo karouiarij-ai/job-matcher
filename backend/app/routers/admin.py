@@ -7,14 +7,17 @@ defense. Candidates never reach these settings.
 """
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg.rows import dict_row
 
+from app import feedback
+from app.config import settings
 from app.db import get_conn
+from app.judgments import load_judgments, score_ranking
 from app.ranking import RankConfig, candidate_config, rank
 from app.routers.candidates import SUMMARY_COLUMNS, candidate_detail, load_candidate
-from app.schemas import (AdminConfigOut, CandidateDetail, CandidateSummary, RankConfigOut,
-                         RecommendationsOut)
+from app.schemas import (AdminConfigOut, CandidateDetail, CandidateSummary, LabEvaluationOut,
+                         LabRecommendationsOut, RankConfigOut, ReactionsOut)
 from app.security import require_admin
 from ml.embeddings import MODELS
 
@@ -50,7 +53,7 @@ def get_candidate(candidate_id: int, conn=Depends(get_conn)):
     return candidate_detail(load_candidate(conn, candidate_id, include_test_set=True))
 
 
-@router.get("/candidates/{candidate_id}/recommendations", response_model=RecommendationsOut)
+@router.get("/candidates/{candidate_id}/recommendations", response_model=LabRecommendationsOut)
 def get_recommendations(
     candidate_id: int,
     model: str = Query("main", description="Model alias: " + ", ".join(MODELS)),
@@ -67,11 +70,50 @@ def get_recommendations(
     contract: list[str] = Query(default=[]),
     min_score: float | None = Query(None, ge=-1, le=1),
     language_filter: bool = True,
+    catalog: Literal["live", "frozen"] = Query(
+        "live", description="live: the active offers; frozen: the catalogue the annotators "
+                            "judged (needs qrels.json), so the metrics match the evaluation's"),
     conn=Depends(get_conn),
 ):
     """Top-k offers with any configuration, best first. Reactions are not
-    excluded: the lab shows the full ranking, to compare configurations."""
+    excluded: the lab shows the full ranking, to compare configurations.
+
+    For a test-set CV, when qrels.json exists, each judged offer carries its
+    label and the ranking is scored with the evaluation's metrics."""
     row = load_candidate(conn, candidate_id, include_test_set=True)
+    judgments = load_judgments(settings.qrels_file)
+    judged = judgments.for_cv(row["cv_key"]) if judgments else None
+    cap = None
+    if catalog == "frozen":
+        if judgments is None or judgments.catalog_max_id is None:
+            raise HTTPException(409, "No frozen catalogue: qrels.json is missing or has no catalog")
+        cap = judgments.catalog_max_id
     cfg = RankConfig(model=model, fusion=fusion, skills=skills, rules=rules)
-    return rank(conn, row, cfg, k, cities=city, contracts=contract, min_score=min_score,
-                explain=explain, language_filter=language_filter)
+    out = rank(conn, row, cfg, k, cities=city, contracts=contract, min_score=min_score,
+               explain=explain, language_filter=language_filter, catalog_max_id=cap)
+    lab = LabRecommendationsOut(**out.model_dump())
+    if judged is not None:
+        lab.labels, lab.evaluation = lab_evaluation(
+            [item.offer_id for item in out.items], judged, judgments, row["cv_key"], catalog,
+            comparable=(catalog == "frozen" and language_filter and not city and not contract
+                        and min_score is None))
+    return lab
+
+
+def lab_evaluation(ranking: list[int], judged: dict[str, int], judgments, cv_key: str,
+                   catalog: str, comparable: bool) -> tuple[dict[int, int], LabEvaluationOut]:
+    """Labels of the judged offers shown, and the ranking's scores against its CV's ground truth."""
+    labels = {oid: judged[str(oid)] for oid in ranking if str(oid) in judged}
+    return labels, LabEvaluationOut(
+        cv_key=cv_key, frozen_at=judgments.frozen_at, catalog=catalog, comparable=comparable,
+        relevant_from=judgments.relevant_from, judged_offers=len(judged),
+        relevant_offers=sum(l >= judgments.relevant_from for l in judged.values()),
+        metrics=score_ranking(ranking, judged, judgments.relevant_from),
+    )
+
+
+@router.get("/reactions", response_model=ReactionsOut)
+def get_reactions(conn=Depends(get_conn)):
+    """The online signals: like, dismiss and save rates of the candidates' reactions,
+    per ranking configuration (the one each card was shown with) and overall."""
+    return feedback.reaction_stats(conn)

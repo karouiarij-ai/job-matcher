@@ -131,3 +131,34 @@ def test_the_schema_refuses_an_undo_without_a_target(conn):
     with pytest.raises(psycopg.errors.CheckViolation):
         conn.execute("INSERT INTO feedback (candidate_id, offer_id, action, config) "
                      "VALUES (1, 1, 'undo', '{}'::jsonb)")
+
+
+# ---------------------------------------------------------------- reaction rates
+
+EARLY = {"model": "main", "fusion": "early", "skills": "coverage", "rules": True}
+
+
+def test_reaction_stats_count_reactions_in_effect_per_configuration(conn):
+    for offer, action, position in ((1, "like", 1), (2, "dismiss", 2), (3, "like", 3), (4, "open", None)):
+        feedback.record(conn, 1, offer, action, CONFIG, position=position)
+        conn.commit()
+    undone = react(conn, 5, "dismiss")
+    feedback.undo_reaction(conn, 1, undone)                       # taken back: not counted
+    conn.commit()
+    feedback.record(conn, 2, 1, "save", EARLY, position=1)
+    conn.commit()
+    stats = feedback.reaction_stats(conn)
+
+    late, early = stats["configs"]                                # most swiped first
+    assert late["config"] == CONFIG and early["config"] == EARLY
+    assert (late["swiped"], late["likes"], late["dismisses"], late["opens"]) == (3, 2, 1, 1)
+    assert late["like_rate"]["value"] == pytest.approx(2 / 3)
+    assert late["mean_like_position"] == 2
+    assert early["save_rate"]["value"] == 1 and early["like_rate"]["value"] == 0
+    total = stats["total"]
+    assert (total["config"], total["candidates"], total["swiped"]) == (None, 2, 4)
+
+
+def test_reaction_stats_without_reactions(conn):
+    stats = feedback.reaction_stats(conn)
+    assert stats["configs"] == [] and stats["total"]["like_rate"] is None

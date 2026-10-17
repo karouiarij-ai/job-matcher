@@ -24,5 +24,10 @@ class Settings(BaseSettings):
     rec_skills: Literal["cosine", "coverage"] = "coverage"
     rec_rules: bool = True
 
+    # Frozen ground truth of the test collection. The admin lab reads it to
+    # show the annotators' labels and the evaluation metrics; when the file
+    # is missing the lab works without them.
+    qrels_file: Path = ROOT / "data" / "annotation" / "qrels.json"
+
 
 settings = Settings()

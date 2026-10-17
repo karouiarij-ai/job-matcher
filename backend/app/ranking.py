@@ -45,11 +45,15 @@ def drop_excluded(recs: list, exclude: Iterable[int], k: int) -> list:
 
 def rank(conn, candidate: dict, cfg: RankConfig, k: int, *, cities: list[str] = (),
          contracts: list[str] = (), min_score: float | None = None, explain: bool = True,
-         language_filter: bool = True, exclude: Iterable[int] = ()) -> RecommendationsOut:
+         language_filter: bool = True, exclude: Iterable[int] = (),
+         catalog_max_id: int | None = None) -> RecommendationsOut:
     """Top-k explained offers for a candidate row (as read by the routers), best first.
 
     exclude: offer ids to leave out (the cards already swiped). The ranking
     asks for k more offers per excluded one, so the deck still gets k cards.
+    catalog_max_id: rank the frozen catalogue of the evaluation (offers up to
+    this id, expired ones included) instead of the active offers; the admin
+    lab uses it so its rankings are those the evaluation scored.
     """
     if cfg.model not in MODELS:
         raise HTTPException(422, f"Unknown model {cfg.model!r}; expected one of {sorted(MODELS)}")
@@ -67,7 +71,8 @@ def rank(conn, candidate: dict, cfg: RankConfig, k: int, *, cities: list[str] = 
     exclude = set(exclude)
     spoken = readable_languages(candidate["language_codes"], candidate["language"])
     filters = Filters(languages=(spoken or None) if language_filter else None,
-                      cities=list(cities), contract_types=list(contracts), min_score=min_score)
+                      cities=list(cities), contract_types=list(contracts), min_score=min_score,
+                      catalog_max_id=catalog_max_id)
     late = cfg.fusion == "late"
     penalties = RULE_PENALTIES if late and cfg.rules else None
     n = k + len(exclude)

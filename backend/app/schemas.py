@@ -250,3 +250,54 @@ class AdminConfigOut(BaseModel):
     candidate_config: RankConfigOut
     models: dict[str, str]               # alias -> full Hugging Face name
     embedded_models: list[str]           # aliases with candidate embeddings in the database
+
+
+# ---------- Admin lab: ground truth and online signals ----------
+
+class LabEvaluationOut(BaseModel):
+    """How a lab ranking scores against the frozen ground truth of its CV."""
+    cv_key: str
+    frozen_at: str | None                # when qrels.json was frozen
+    catalog: Literal["frozen", "live"]   # frozen: the catalogue the annotators judged
+    comparable: bool = Field(description="True when the ranking is the evaluation's: frozen "
+                                         "catalogue, language filters on, no other filter")
+    relevant_from: int                   # labels from this value count as relevant
+    judged_offers: int                   # offers judged for this CV
+    relevant_offers: int                 # of which relevant
+    metrics: dict[str, float] | None = Field(
+        description="P@k, R@k, NDCG@k, judged@k and MRR@10 of this ranking; None when no "
+                    "judged offer of the CV is relevant (the CV is left out of the evaluation)")
+
+
+class LabRecommendationsOut(RecommendationsOut):
+    """A lab ranking: the candidate's recommendations, plus the ground truth when it exists."""
+    labels: dict[int, int] = Field(default_factory=dict,
+                                   description="Annotators' label (0-3) of each judged offer shown")
+    evaluation: LabEvaluationOut | None = None   # None: not a test-set CV, or no qrels.json
+
+
+class RateOut(BaseModel):
+    """A proportion with its 95 % Wilson interval (sound for small counts)."""
+    value: float
+    low: float
+    high: float
+
+
+class ReactionStatsOut(BaseModel):
+    """Reactions still in effect (undone ones left out), for one configuration or overall."""
+    config: RankConfigOut | None         # None: every configuration together
+    candidates: int                      # candidates who reacted
+    swiped: int                          # cards taken off the deck: likes + dismisses + saves
+    likes: int
+    dismisses: int
+    saves: int
+    opens: int
+    like_rate: RateOut | None            # likes / swiped; None when nothing was swiped
+    dismiss_rate: RateOut | None
+    save_rate: RateOut | None
+    mean_like_position: float | None     # average rank of the liked cards when shown
+
+
+class ReactionsOut(BaseModel):
+    total: ReactionStatsOut
+    configs: list[ReactionStatsOut]      # most swiped first

@@ -124,3 +124,72 @@ def undo_reaction(conn, candidate_id: int, event_id: int) -> dict:
         # A second undo of the same event arrived first (feedback_undoes_idx).
         conn.rollback()
         raise HTTPException(409, f"Reaction {event_id} is already undone")
+
+
+# ---------------------------------------------------------------- online signals
+
+# Reactions still in effect, counted per ranking configuration. The undo
+# events themselves and the reactions they cancel are left out, so a swipe
+# taken back does not count. config is JSONB: equal objects group together
+# whatever their key order.
+STATS_QUERY = f"""
+SELECT f.config,
+       count(DISTINCT f.candidate_id)                      AS candidates,
+       count(*) FILTER (WHERE f.action = 'like')           AS likes,
+       count(*) FILTER (WHERE f.action = 'dismiss')        AS dismisses,
+       count(*) FILTER (WHERE f.action = 'save')           AS saves,
+       count(*) FILTER (WHERE f.action = 'open')           AS opens,
+       sum(f.position) FILTER (WHERE f.action = 'like')    AS like_positions,
+       count(f.position) FILTER (WHERE f.action = 'like')  AS liked_with_position
+FROM feedback f
+WHERE f.action <> 'undo' AND {LIVE}
+GROUP BY f.config
+"""
+
+# Distinct candidates over every configuration (one candidate may have
+# reacted under two configurations: the per-config counts cannot be summed).
+CANDIDATES_QUERY = f"SELECT count(DISTINCT f.candidate_id) FROM feedback f WHERE f.action <> 'undo' AND {LIVE}"
+
+
+def wilson(successes: int, n: int, z: float = 1.96) -> dict | None:
+    """Proportion with its Wilson score interval; None when n is 0.
+
+    With a few dozen swipes, the usual normal interval p +- z*sqrt(p(1-p)/n)
+    can leave [0, 1] and is far too narrow near 0 or 1; Wilson's interval
+    stays inside [0, 1] and keeps its coverage for small n.
+    """
+    if n == 0:
+        return None
+    p = successes / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return {"value": p, "low": max(0.0, centre - half), "high": min(1.0, centre + half)}
+
+
+def _stats(config, candidates: int, likes: int, dismisses: int, saves: int, opens: int,
+           like_positions: int, liked_with_position: int) -> dict:
+    swiped = likes + dismisses + saves
+    return {
+        "config": config, "candidates": candidates, "swiped": swiped,
+        "likes": likes, "dismisses": dismisses, "saves": saves, "opens": opens,
+        "like_rate": wilson(likes, swiped), "dismiss_rate": wilson(dismisses, swiped),
+        "save_rate": wilson(saves, swiped),
+        "mean_like_position": like_positions / liked_with_position if liked_with_position else None,
+    }
+
+
+def reaction_stats(conn) -> dict:
+    """Like, dismiss and save rates per configuration and overall (ReactionsOut fields).
+
+    The rates are shares of the swiped cards, the decisions a candidate made
+    on the deck. Opens are counted apart: a candidate opens an offer to read
+    it, before deciding, so an open is not a decision.
+    """
+    rows = conn.cursor(row_factory=dict_row).execute(STATS_QUERY).fetchall()
+    keys = ("likes", "dismisses", "saves", "opens", "like_positions", "liked_with_position")
+    configs = [_stats(r["config"], r["candidates"], *(int(r[k] or 0) for k in keys)) for r in rows]
+    configs.sort(key=lambda s: (-s["swiped"], -s["opens"]))
+    totals = {k: sum(int(r[k] or 0) for r in rows) for k in keys}
+    candidates = conn.execute(CANDIDATES_QUERY).fetchone()[0]
+    return {"total": _stats(None, candidates, *(totals[k] for k in keys)), "configs": configs}
