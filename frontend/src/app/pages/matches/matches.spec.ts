@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 
 import { CandidateDetail, RecommendationOut, RecommendationsOut } from '../../core/api/models';
@@ -241,5 +242,92 @@ describe('Matches deck', () => {
     req.flush(ok(41, 1, 'open'));
     expect(ctx.deck.front().rec.offer_id).toBe(1);
     expect(ctx.deck.canUndo()).toBe(false);
+  });
+});
+
+describe('Matches deck with filters', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'matches', component: Matches }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(CandidateSession).remember(80);
+  });
+
+  afterEach(() => http.verify());
+
+  /** Open /matches at `url` and answer the candidate; returns the first ranking request. */
+  async function open(url: string) {
+    const harness = await RouterTestingHarness.create(url);
+    const deck = harness.routeDebugElement!.componentInstance as any;
+    http.expectOne('/api/candidates/80').flush(candidate());
+    const req = http.expectOne((r) => r.url === '/api/candidates/80/recommendations');
+    return { harness, deck, req };
+  }
+
+  it('ranks the first deck with the filters of the address', async () => {
+    const { req, harness } = await open('/matches?city=Tunis&city=Ariana&contract=CDI&min=50');
+    expect(req.request.params.getAll('city')).toEqual(['Tunis', 'Ariana']);
+    expect(req.request.params.getAll('contract')).toEqual(['CDI']);
+    expect(req.request.params.get('min_score')).toBe('0.5');
+    req.flush(page(ids(1, BATCH)));
+    harness.detectChanges();
+    const chips = [...harness.routeNativeElement!.querySelectorAll('.fchip')].map((c) => c.textContent!.trim());
+    expect(chips).toEqual(['Tunisclose', 'Arianaclose', 'CDIclose', 'Score ≥ 50close']);
+    expect(harness.routeNativeElement!.querySelector('.filters__badge')!.textContent!.trim()).toBe('4');
+  });
+
+  it('starts a new deck when a filter is removed, dropping the old ranking on its way', async () => {
+    const { deck, req, harness } = await open('/matches?city=Tunis&contract=CDI');
+    req.flush(page(ids(1, BATCH)));
+    harness.detectChanges();
+    deck.removeFilter({ kind: 'city', value: 'Tunis', label: 'Tunis' });
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/matches?contract=CDI');
+    const next = http.expectOne((r) => r.url === '/api/candidates/80/recommendations');
+    expect(next.request.params.has('city')).toBe(false);
+    expect(next.request.params.getAll('contract')).toEqual(['CDI']);
+    expect(next.request.params.get('k')).toBe(String(BATCH));
+    next.flush(page(ids(21, BATCH)));
+    expect(deck.front().rec.offer_id).toBe(21);
+    expect(deck.front().rank).toBe(1);
+  });
+
+  it('cancels a ranking still on its way when the filters change', async () => {
+    const { deck, req } = await open('/matches?min=40');
+    deck.clearFilters();
+    await TestBed.inject(Router).navigated;
+    await new Promise((r) => setTimeout(r));
+    expect(req.cancelled).toBe(true);
+    http.expectOne((r) => r.url === '/api/candidates/80/recommendations' && !r.params.has('min_score')).flush(page([]));
+  });
+
+  it('says when no offer passes the filters, and offers to change or clear them', async () => {
+    const { req, harness } = await open('/matches?min=90');
+    req.flush(page([]));
+    harness.detectChanges();
+    const text = harness.routeNativeElement!.textContent!;
+    expect(text).toContain('No offer matches these filters');
+    expect(text).toContain('reaches 90 / 100');
+    expect(text).toContain('Clear filters');
+  });
+
+  it('opens the panel with the filter values, loaded once', async () => {
+    const { deck, req } = await open('/matches');
+    req.flush(page(ids(1, BATCH)));
+    deck.openFilters();
+    http.expectOne('/api/offers/facets').flush({ cities: [{ value: 'Tunis', count: 300 }], contract_types: [] });
+    expect(document.body.textContent).toContain('Filter your matches');
+    deck.dialog.closeAll();
+    deck.openFilters();
+    http.expectNone('/api/offers/facets');
+    deck.dialog.closeAll();
   });
 });

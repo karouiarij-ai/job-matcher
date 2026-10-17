@@ -1,0 +1,150 @@
+// The filter panel. Three groups separated by thin rules; the actions stay
+// at the bottom while the groups scroll, so "Show matches" is always reachable.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 12px;
+
+  h2 {
+    font-family: var(--km-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
+
+.content {
+  display: grid;
+  gap: 0;
+  padding-top: 0;
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  &__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--mat-sys-on-surface);
+  }
+
+  &__count {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mat-sys-primary);
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--km-radius-chip);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface-variant);
+
+  &:focus-within {
+    border-color: var(--mat-sys-primary);
+    outline: 1px solid var(--mat-sys-primary);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.chips {
+  --mat-chip-selected-container-color: var(--mat-sys-primary-container);
+  --mat-chip-selected-label-text-color: var(--mat-sys-on-primary-container);
+}
+
+// The offer count of each value, quieter than its name.
+.n {
+  margin-left: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+
+.more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.none,
+.note {
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.score {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--km-match);
+
+  &--any {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.slider {
+  width: 100%;
+  margin: 0;
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -10px;
+  font-size: 12px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  gap: 8px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.spacer {
+  flex: 1;
+}

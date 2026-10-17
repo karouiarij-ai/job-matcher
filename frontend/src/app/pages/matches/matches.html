@@ -30,6 +30,31 @@
           Ranked for your profile{{ profileTitle() ? ' as ' + profileTitle() : '' }}.
           <a routerLink="/profile">Edit profile</a>
         </p>
+        <div class="filters" role="group" aria-label="Filters">
+          <button mat-stroked-button type="button" class="filters__open" (click)="openFilters()"
+                  [disabled]="openingFilters()" aria-haspopup="dialog">
+            <mat-icon aria-hidden="true">tune</mat-icon>
+            Filters
+            @if (filterCount()) {
+              <span class="filters__badge" [attr.aria-label]="filterCount() + ' active'">{{ filterCount() }}</span>
+            }
+          </button>
+          @if (filterChips().length) {
+            <ul class="filters__chips" aria-label="Active filters">
+              @for (chip of filterChips(); track chip.kind + chip.value) {
+                <li>
+                  <button type="button" class="fchip" (click)="removeFilter(chip)"
+                          [attr.aria-label]="'Remove filter ' + chip.label">
+                    {{ chip.label }}<mat-icon aria-hidden="true">close</mat-icon>
+                  </button>
+                </li>
+              }
+              @if (filterChips().length > 1) {
+                <li><button type="button" class="link link--quiet" (click)="clearFilters()">Clear all</button></li>
+              }
+            </ul>
+          }
+        </div>
         <p class="how">Drag a card right to like it, left to pass. Save keeps it for later without deciding.</p>
         <dl class="keys">
           <div><dt><kbd>→</kbd></dt><dd>Like</dd></div>
@@ -70,12 +95,38 @@
             </div>
           }
 
-          @if (done()) {
+          @if (filteredOut()) {
+            <section class="end">
+              <mat-icon aria-hidden="true" class="end__icon--quiet">filter_alt_off</mat-icon>
+              <h2>No offer matches these filters</h2>
+              <p>
+                @if (filters().minScore > 0) {
+                  No offer for your profile reaches {{ filters().minScore }} / 100 here. Try a lower minimum score or
+                  more cities.
+                } @else {
+                  None of the offers for your profile fit these cities and contract types. Try adding more.
+                }
+              </p>
+              <div class="end__actions">
+                <button mat-flat-button type="button" (click)="openFilters()">Change filters</button>
+                <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
+              </div>
+            </section>
+          } @else if (done()) {
             <section class="end">
               <mat-icon aria-hidden="true">task_alt</mat-icon>
-              <h2>You've seen all your matches</h2>
-              <p>New offers join the catalog as it refreshes. Correcting your profile also changes the ranking.</p>
-              <a mat-stroked-button routerLink="/profile">Review my profile</a>
+              @if (filterCount()) {
+                <h2>You've seen every match for these filters</h2>
+                <p>Widening the filters brings more offers. New offers also join the catalog as it refreshes.</p>
+                <div class="end__actions">
+                  <button mat-flat-button type="button" (click)="openFilters()">Change filters</button>
+                  <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
+                </div>
+              } @else {
+                <h2>You've seen all your matches</h2>
+                <p>New offers join the catalog as it refreshes. Correcting your profile also changes the ranking.</p>
+                <a mat-stroked-button routerLink="/profile">Review my profile</a>
+              }
             </section>
           } @else if (!front()) {
             <section class="end" aria-live="polite">

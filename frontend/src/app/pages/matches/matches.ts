@@ -11,15 +11,31 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { CandidateApi } from '../../core/api/api';
-import { RecommendationOut, SkillsMode } from '../../core/api/models';
+import { FacetsOut, RecommendationOut, SkillsMode } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import {
+  DeckFilters,
+  FilterChip,
+  NO_FILTERS,
+  activeCount,
+  chipsOf,
+  fromParams,
+  sameFilters,
+  toDeckQuery,
+  toQueryParams,
+  withoutChip,
+} from './deck-filters';
+import { FilterPanel, FilterPanelData } from './filter-panel';
 import { MatchCard } from './match-card';
 import { offerName } from './match-explain';
 import { Swipe, axisOf, decide, lean } from './swipe';
@@ -35,6 +51,9 @@ const FLY_MS = 320;
 
 /** A reaction that takes the card off the deck. */
 export type Reaction = Swipe | 'save';
+
+/** Phones get the filters as a sheet from the bottom, wider screens as a dialog. */
+const PHONE = '(max-width: 600px)';
 
 /** Deck messages open at the top: at the bottom they would cover Undo and the reaction buttons. */
 const TOP = { verticalPosition: 'top' } as const;
@@ -91,6 +110,12 @@ interface Drag {
  * offers out of the next ranking, so a candidate who comes back sees new
  * cards. Undo (Backspace) walks the reactions of this visit back, one at a
  * time, and opening the original offer is logged without leaving the deck.
+ *
+ * Filters (city, contract type, minimum score) are kept in the page address
+ * and sent with every ranking request; changing them starts a new deck
+ * ranked under the new filters. Reactions already made stay recorded, and
+ * Undo still brings back the last one, even if that offer is outside the
+ * new filters: an undo is an explicit request for that card.
  */
 @Component({
   selector: 'km-matches',
@@ -104,6 +129,10 @@ export class Matches implements OnInit {
   private readonly session = inject(CandidateSession);
   private readonly snack = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly breakpoints = inject(BreakpointObserver);
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
 
   protected readonly load = signal<Load>({ kind: 'loading' });
@@ -121,6 +150,16 @@ export class Matches implements OnInit {
   /** Read by screen readers after each reaction. */
   protected readonly announce = signal('');
 
+  /** The filters of this deck, read from the page address. */
+  protected readonly filters = signal<DeckFilters>(NO_FILTERS);
+  protected readonly filterCount = computed(() => activeCount(this.filters()));
+  protected readonly filterChips = computed(() => chipsOf(this.filters()));
+  /** The filter values, loaded the first time the panel opens. */
+  private facets: FacetsOut | null = null;
+  protected readonly openingFilters = signal(false);
+  /** Cards dealt since the filters last changed: none means no offer passes them. */
+  protected readonly dealt = signal(0);
+
   /** The front card's horizontal offset while dragged, and whether it follows the pointer. */
   protected readonly dx = signal(0);
   protected readonly dragging = signal(false);
@@ -132,6 +171,8 @@ export class Matches implements OnInit {
   protected readonly likeLean = computed(() => (this.dx() > 0 ? lean(this.dx(), this.width()) : 0));
   protected readonly passLean = computed(() => (this.dx() < 0 ? lean(this.dx(), this.width()) : 0));
   protected readonly done = computed(() => this.queue().length === 0 && this.exhausted());
+  /** The filters let no offer through at all (as opposed to: all their offers were seen). */
+  protected readonly filteredOut = computed(() => this.done() && this.filterCount() > 0 && this.dealt() === 0);
   protected readonly busy = computed(() => this.leaving() !== null);
   protected readonly canUndo = computed(() => this.history().length > 0);
   protected readonly tally = computed(() => {
@@ -146,10 +187,21 @@ export class Matches implements OnInit {
   /** Every offer this deck has held, so a refill never brings a card back. */
   private readonly seen = new Set<number>();
   private drag: Drag | null = null;
+  /** The ranking request on its way, cancelled when the filters change. */
+  private fetchSub: Subscription | null = null;
+  private ready = false;
   private readonly reducedMotion =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   ngOnInit(): void {
+    // The first value arrives at once, before the candidate is loaded: the
+    // first ranking already uses the filters of the address.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const next = fromParams(params);
+      if (sameFilters(next, this.filters())) return;
+      this.filters.set(next);
+      if (this.ready) this.restart();
+    });
     const id = this.session.id();
     if (id === null) {
       this.load.set({ kind: 'no-cv' });
@@ -165,6 +217,7 @@ export class Matches implements OnInit {
           if (c.status === 'failed') return this.load.set({ kind: 'no-cv' });
           this.profileTitle.set(c.title);
           this.load.set({ kind: 'ready' });
+          this.ready = true;
           this.refill();
         },
         error: (err: HttpErrorResponse) => {
@@ -190,8 +243,8 @@ export class Matches implements OnInit {
     const k = Math.min(100, this.queue().length + this.inFlight() + BATCH);
     this.fetching.set(true);
     this.fetchError.set(null);
-    this.api
-      .recommendations(this.candidateId, { k })
+    this.fetchSub = this.api
+      .recommendations(this.candidateId, { k, ...toDeckQuery(this.filters()) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -200,6 +253,7 @@ export class Matches implements OnInit {
           const fresh = res.items.filter((r) => !this.seen.has(r.offer_id));
           fresh.forEach((r) => this.seen.add(r.offer_id));
           this.queue.update((q) => [...q, ...fresh.map((rec) => ({ rec, rank: this.nextRank++ }))]);
+          this.dealt.update((n) => n + fresh.length);
           // Fewer offers than asked: the catalog has no more for this profile.
           // No new card although the server had more: stop rather than loop.
           if (res.items.length < k || fresh.length === 0) this.exhausted.set(true);
@@ -213,6 +267,96 @@ export class Matches implements OnInit {
           );
         },
       });
+  }
+
+  // ---------------------------------------------------------------- filters
+
+  /**
+   * Open the filter panel; the filter values are loaded on the first
+   * opening only, since they change only when the catalogue refreshes.
+   */
+  protected openFilters(): void {
+    if (this.openingFilters()) return;
+    if (this.facets) return this.showPanel(this.facets);
+    this.openingFilters.set(true);
+    this.api
+      .facets()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (facets) => {
+          this.openingFilters.set(false);
+          this.facets = facets;
+          this.showPanel(facets);
+        },
+        error: () => {
+          this.openingFilters.set(false);
+          this.snack.open('The filters could not be loaded. Check that the API is running.', 'OK', { ...TOP, duration: 5000 });
+        },
+      });
+  }
+
+  private showPanel(facets: FacetsOut): void {
+    const phone = this.breakpoints.isMatched(PHONE);
+    const config: MatDialogConfig<FilterPanelData> = {
+      data: { facets, value: this.filters() },
+      ariaLabelledBy: 'filters-title',
+      autoFocus: 'dialog',
+      restoreFocus: true,
+      ...(phone
+        ? { width: '100vw', maxWidth: '100vw', maxHeight: '88dvh', position: { bottom: '0' }, panelClass: ['km-filters', 'km-filters--sheet'] }
+        : { width: '560px', maxWidth: 'calc(100vw - 32px)', maxHeight: '86dvh', panelClass: 'km-filters' }),
+    };
+    this.dialog
+      .open<FilterPanel, FilterPanelData, DeckFilters>(FilterPanel, config)
+      .afterClosed()
+      .subscribe((next) => next && this.setFilters(next));
+  }
+
+  protected removeFilter(chip: FilterChip): void {
+    this.setFilters(withoutChip(this.filters(), chip));
+  }
+
+  protected clearFilters(): void {
+    this.setFilters(NO_FILTERS);
+  }
+
+  /**
+   * Write the filters into the address; the address subscription then
+   * restarts the deck. replaceUrl: Back leaves the deck instead of stepping
+   * through every filter tried.
+   */
+  private setFilters(next: DeckFilters): void {
+    if (sameFilters(next, this.filters())) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: toQueryParams(next),
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /**
+   * A new deck for the new filters. Cards still in the deck were only
+   * looked at, so they may come back if they pass the new filters; offers
+   * reacted to in this visit stay out (the server leaves out recorded
+   * reactions, `seen` covers the ones still on their way).
+   */
+  private restart(): void {
+    this.fetchSub?.unsubscribe();
+    this.fetchSub = null;
+    this.fetching.set(false);
+    this.queue.set([]);
+    this.seen.clear();
+    this.history().forEach((e) => this.seen.add(e.item.rec.offer_id));
+    this.exhausted.set(false);
+    this.fetchError.set(null);
+    this.leaving.set(null);
+    this.dx.set(0);
+    this.dealt.set(0);
+    this.nextRank = 1;
+    const n = this.filterCount();
+    this.announce.set(n ? `${n} filter${n > 1 ? 's' : ''} applied. Ranking the offers again.` : 'Filters cleared. Ranking the offers again.');
+    this.refill();
   }
 
   // ---------------------------------------------------------------- reactions

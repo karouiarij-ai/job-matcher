@@ -93,3 +93,28 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+// ---------------------------------------------------------------- filter panel
+// Dialogs render in an overlay outside the page components, so the panel's
+// shape is set here. Wide screens: a rounded card. Phones: a sheet attached
+// to the bottom edge that slides up, within reach of the thumb.
+
+.km-filters {
+  --mat-dialog-container-shape: var(--km-radius-card);
+}
+
+.km-filters--sheet {
+  --mat-dialog-container-shape: var(--km-radius-card) var(--km-radius-card) 0 0;
+
+  .mat-mdc-dialog-surface {
+    animation: km-sheet-up 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .mat-mdc-dialog-actions {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes km-sheet-up {
+  from { transform: translateY(40%); }
+}
