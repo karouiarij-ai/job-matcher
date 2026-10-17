@@ -91,34 +91,53 @@ def _gap(a: tuple[int, int], b: tuple[int, int]) -> int:
     return max(0, max(a[0], b[0]) - min(a[1], b[1]))
 
 
-def link_dates(positions: list[dict], text: str | None, today: date | None = None) -> list[dict]:
-    """Attach each date range of the experience section to a position.
-
-    Each range goes to the position whose title or company is written closest
-    to it (one range per position, closest pairs first, within MAX_GAP
-    characters). When the ranges left over and the positions still without
-    dates are equally many, they are paired in reading order, since CVs list
-    each job with its dates. A range that still has no position becomes an
-    untitled position, so no date found in the CV is lost and the years of
-    experience stay exactly those computed by the parser.
-
-    A range ending with "present", "aujourd'hui"... gets end None ("still there").
-    """
-    out = [{"title": p["title"], "company": p.get("company"), "start": None, "end": None}
-           for p in positions]
-    if not text:
-        return out
-    norm = normalize_text(text)
+def _text_ranges(norm: str, text: str, today: date | None) -> list[dict]:
+    """The date ranges written in the experience section, with where they are."""
     current = (today or date.today()).year * 12 + (today or date.today()).month - 1
     ranges = []
     for start, end, span in find_ranges(text, today):
         present = PRESENT_RE.search(norm[span[0]:span[1]]) is not None
         ranges.append({"start": _label(start), "end": None if present and end == current else _label(end),
                        "span": span})
+    return ranges
+
+
+def link_dates(positions: list[dict], text: str | None, today: date | None = None,
+               periods: list[dict] | None = None) -> list[dict]:
+    """Attach date ranges to positions.
+
+    The ranges are those written in the experience section, or `periods` when
+    given (dates stored by the first version of the review screen, which kept
+    them apart from the positions). A stored period written as such in the CV
+    gets the place where it is written; one the candidate typed has none.
+
+    Each range with a place goes to the position whose title or company is
+    written closest to it (one range per position, closest pairs first, within
+    MAX_GAP characters). When the ranges left over and the positions still
+    without dates are equally many, they are paired in the CV's order: by place
+    in the text, or, for ranges without one, by date in the direction the CV
+    lists its jobs (most CVs put the latest job first). A range that still has
+    no position becomes an untitled position, so no date is lost and the years
+    of experience stay the same.
+
+    A range ending with "present", "aujourd'hui"... gets end None ("still there").
+    """
+    out = [{"title": p["title"], "company": p.get("company"), "start": None, "end": None}
+           for p in positions]
+    norm = normalize_text(text) if text else ""
+    written = _text_ranges(norm, text, today) if text else []
+    if periods is None:
+        ranges = written
+    else:
+        places = {(r["start"], r["end"]): r["span"] for r in written}
+        ranges = [{"start": p["start"], "end": p.get("end"), "span": places.get((p["start"], p.get("end")))}
+                  for p in periods]
+    if not ranges:
+        return out
 
     pairs = sorted((_gap(r["span"], a), ri, pi)
                    for pi, p in enumerate(out) for a in _anchors(norm, p["title"], p["company"])
-                   for ri, r in enumerate(ranges))
+                   for ri, r in enumerate(ranges) if r["span"] is not None)
     used_r, used_p = set(), set()
     for gap, ri, pi in pairs:
         if gap <= MAX_GAP and ri not in used_r and pi not in used_p:
@@ -129,7 +148,13 @@ def link_dates(positions: list[dict], text: str | None, today: date | None = Non
     left_r = [r for i, r in enumerate(ranges) if i not in used_r]
     left_p = [i for i in range(len(out)) if i not in used_p]
     if len(left_r) == len(left_p):
-        for r, pi in zip(sorted(left_r, key=lambda r: r["span"][0]), left_p):
+        if all(r["span"] is not None for r in left_r):
+            left_r.sort(key=lambda r: r["span"][0])
+        else:
+            by_place = sorted(written, key=lambda r: r["span"][0])
+            oldest_first = len(by_place) > 1 and by_place[0]["start"] < by_place[-1]["start"]
+            left_r.sort(key=lambda r: r["start"], reverse=not oldest_first)
+        for r, pi in zip(left_r, left_p):
             out[pi].update(start=r["start"], end=r["end"])
     else:
         out += [{"title": "", "company": None, "start": r["start"], "end": r["end"]} for r in left_r]
@@ -142,11 +167,9 @@ def positions_of(profile: dict, today: date | None = None) -> list[dict]:
     if any("start" in e for e in experiences):          # saved from the review screen
         return [{"title": e["title"], "company": e.get("company"),
                  "start": e.get("start"), "end": e.get("end")} for e in experiences]
-    if "experience_periods" in profile:                 # saved by the first version of the screen
-        out = [{"title": e["title"], "company": e.get("company"), "start": None, "end": None}
-               for e in experiences]
-        return out + [{"title": "", "company": None, **p} for p in profile["experience_periods"]]
-    return link_dates(experiences, profile.get("experience_text"), today)
+    # Saved by the first version of the screen: its periods, attached to the positions.
+    periods = profile.get("experience_periods")
+    return link_dates(experiences, profile.get("experience_text"), today, periods)
 
 
 def dated_periods(positions: list[dict]) -> list[dict]:
