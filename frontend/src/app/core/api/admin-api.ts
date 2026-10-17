@@ -3,7 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API } from './api';
-import { AdminConfigOut, CandidateDetail, CandidateSummary, LabQuery, RecommendationsOut } from './models';
+import {
+  AdminConfigOut,
+  CandidateDetail,
+  CandidateSummary,
+  LabQuery,
+  LabRecommendationsOut,
+  ReactionsOut,
+} from './models';
 import { toParams } from './params';
 
 /** The admin routes. The token is added to every request by adminTokenInterceptor. */
@@ -32,9 +39,15 @@ export class AdminApi {
     return this.http.get<CandidateDetail>(`${API}/admin/candidates/${id}`);
   }
 
-  recommendations(id: number, query: LabQuery): Observable<RecommendationsOut> {
-    return this.http.get<RecommendationsOut>(`${API}/admin/candidates/${id}/recommendations`, {
+  /** A ranking with any configuration; for a test-set CV, with its labels and metrics. */
+  recommendations(id: number, query: LabQuery): Observable<LabRecommendationsOut> {
+    return this.http.get<LabRecommendationsOut>(`${API}/admin/candidates/${id}/recommendations`, {
       params: toParams(query),
     });
+  }
+
+  /** Like, dismiss and save rates per ranking configuration. */
+  reactions(): Observable<ReactionsOut> {
+    return this.http.get<ReactionsOut>(`${API}/admin/reactions`);
   }
 }

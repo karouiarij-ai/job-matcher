@@ -202,10 +202,20 @@ export interface RankConfigOut {
   rules: boolean;
 }
 
+/** The frozen ground truth the lab scores its rankings against (qrels.json). */
+export interface GroundTruthOut {
+  frozen_at: string | null;
+  /** cv_key of every judged CV. */
+  cvs: string[];
+  catalog_max_id: number | null;
+}
+
 export interface AdminConfigOut {
   candidate_config: RankConfigOut;
   models: Record<string, string>;
   embedded_models: string[];
+  /** null: no qrels.json on the server. */
+  ground_truth: GroundTruthOut | null;
 }
 
 /** Filters of the candidate deck. */
@@ -222,4 +232,58 @@ export interface LabQuery extends DeckQuery {
   fusion: Fusion;
   skills: SkillsMode;
   rules: boolean;
+  catalog?: LabCatalog;
+}
+
+// ---------- Admin lab: ground truth and online signals ----------
+
+/** How a lab ranking scores against the frozen ground truth of its CV. */
+export interface LabEvaluationOut {
+  cv_key: string;
+  frozen_at: string | null;
+  catalog: LabCatalog;
+  /** True when the ranking is the evaluation's: frozen catalogue, language filters on, no other filter. */
+  comparable: boolean;
+  relevant_from: number;
+  judged_offers: number;
+  relevant_offers: number;
+  /** P@k, R@k, NDCG@k, judged@k, MRR@10; null when no judged offer of the CV is relevant. */
+  metrics: Record<string, number> | null;
+}
+
+/** live: the active offers; frozen: the catalogue the annotators judged. */
+export type LabCatalog = 'live' | 'frozen';
+
+export interface LabRecommendationsOut extends RecommendationsOut {
+  /** Annotators' label (0-3) of each judged offer shown, keyed by offer id. */
+  labels: Record<string, number>;
+  /** null: not a test-set CV, or no qrels.json on the server. */
+  evaluation: LabEvaluationOut | null;
+}
+
+/** A proportion with its 95 % Wilson interval. */
+export interface RateOut {
+  value: number;
+  low: number;
+  high: number;
+}
+
+export interface ReactionStatsOut {
+  /** null: every configuration together. */
+  config: RankConfigOut | null;
+  candidates: number;
+  swiped: number;
+  likes: number;
+  dismisses: number;
+  saves: number;
+  opens: number;
+  like_rate: RateOut | null;
+  dismiss_rate: RateOut | null;
+  save_rate: RateOut | null;
+  mean_like_position: number | null;
+}
+
+export interface ReactionsOut {
+  total: ReactionStatsOut;
+  configs: ReactionStatsOut[];
 }

@@ -1,0 +1,215 @@
+import { Fusion, LabEvaluationOut, RankConfigOut, SkillsMode } from '../../core/api/models';
+
+/**
+ * What the comparison page computes from two lab rankings: pure functions,
+ * kept apart from the components so they can be tested on their own.
+ *
+ * Vocabulary: "A" is the left ranking, "B" the right one. A rank move is
+ * read from A to B: an offer at rank 5 in A and rank 2 in B moved up 3.
+ */
+
+export type LabConfig = RankConfigOut;
+
+/** Ground-truth grades of the annotation guide. */
+export const LABEL_TEXT: Record<number, string> = {
+  0: 'Not relevant',
+  1: 'Marginal',
+  2: 'Relevant',
+  3: 'Highly relevant',
+};
+
+export interface Preset {
+  id: string;
+  label: string;
+  /** What the comparison isolates, shown as the preset's tooltip. */
+  question: string;
+  a: LabConfig;
+  b: LabConfig;
+}
+
+const LATE: LabConfig = { model: 'main', fusion: 'late', skills: 'coverage', rules: true };
+
+/**
+ * One-click comparisons, one per design choice of the modeling chapter.
+ * Each changes a single setting between A and B, so a difference in the
+ * rankings can only come from that setting.
+ */
+export const PRESETS: Preset[] = [
+  {
+    id: 'fusion',
+    label: 'Early vs late fusion',
+    question: 'One vector per document, or one similarity per field combined with weights?',
+    a: { ...LATE, fusion: 'early' },
+    b: LATE,
+  },
+  {
+    id: 'model',
+    label: 'English vs multilingual model',
+    question: 'Does a model trained on French and English find better offers for French CVs?',
+    a: { ...LATE, model: 'baseline' },
+    b: LATE,
+  },
+  {
+    id: 'skills',
+    label: 'Cosine vs skill coverage',
+    question: 'Compare skill lists as one vector, or check the offer’s skills one by one?',
+    a: { ...LATE, skills: 'cosine' },
+    b: LATE,
+  },
+  {
+    id: 'rules',
+    label: 'Without vs with rules',
+    question: 'Do the experience and education penalties push unreachable offers down?',
+    a: { ...LATE, rules: false },
+    b: LATE,
+  },
+];
+
+/** Settings that change the ranking: skills and rules only exist in late fusion. */
+export function effective(c: LabConfig): LabConfig {
+  return c.fusion === 'early'
+    ? { model: c.model, fusion: 'early', skills: 'coverage', rules: true }
+    : c;
+}
+
+export function sameConfig(a: LabConfig, b: LabConfig): boolean {
+  const x = effective(a);
+  const y = effective(b);
+  return (
+    x.model === y.model && x.fusion === y.fusion && x.skills === y.skills && x.rules === y.rules
+  );
+}
+
+/** The preset two configurations form, if any. */
+export function presetOf(a: LabConfig, b: LabConfig): Preset | undefined {
+  return PRESETS.find((p) => sameConfig(p.a, a) && sameConfig(p.b, b));
+}
+
+/** A configuration in plain words, without the model: "Late fusion, skill coverage, rules on". */
+export function describe(c: LabConfig): string {
+  if (c.fusion === 'early') return 'Early fusion';
+  return `Late fusion, ${c.skills === 'coverage' ? 'skill coverage' : 'cosine of skills'}, rules ${c.rules ? 'on' : 'off'}`;
+}
+
+// ---------------------------------------------------------------- the page address
+
+/**
+ * A configuration as one query-parameter value, "main.late.coverage.1", so a
+ * comparison can be bookmarked or reloaded during the defense.
+ */
+export function encodeConfig(c: LabConfig): string {
+  return [c.model, c.fusion, c.skills, c.rules ? 1 : 0].join('.');
+}
+
+export function decodeConfig(
+  value: string | null,
+  models: string[],
+  fallback: LabConfig,
+): LabConfig {
+  const [model, fusion, skills, rules] = (value ?? '').split('.');
+  if (
+    !models.includes(model) ||
+    !isFusion(fusion) ||
+    !isSkills(skills) ||
+    !['0', '1'].includes(rules)
+  ) {
+    return fallback;
+  }
+  return { model, fusion, skills, rules: rules === '1' };
+}
+
+const isFusion = (v: string): v is Fusion => v === 'early' || v === 'late';
+const isSkills = (v: string): v is SkillsMode => v === 'cosine' || v === 'coverage';
+
+// ---------------------------------------------------------------- rank moves
+
+/** Where an offer of one ranking sits in the other. */
+export interface Move {
+  /** 1-based rank in the other ranking; null when the other ranking does not show it. */
+  otherRank: number | null;
+  /** Ranks gained compared with the other ranking (positive: higher here); null when absent there. */
+  delta: number | null;
+}
+
+/** For each offer of `here`, its rank in `other` and how far it moved. */
+export function moves(here: number[], other: number[]): Map<number, Move> {
+  const at = new Map(other.map((id, i) => [id, i + 1]));
+  return new Map(
+    here.map((id, i) => {
+      const otherRank = at.get(id) ?? null;
+      return [id, { otherRank, delta: otherRank === null ? null : otherRank - (i + 1) }];
+    }),
+  );
+}
+
+/** Offers both rankings show. */
+export function shared(a: number[], b: number[]): number {
+  const inB = new Set(b);
+  return new Set(a.filter((id) => inB.has(id))).size;
+}
+
+// ---------------------------------------------------------------- metrics
+
+export interface MetricRow {
+  key: string;
+  label: string;
+  /** What the metric answers, for its tooltip. */
+  help: string;
+  a: number | null;
+  b: number | null;
+  /** b - a, when both exist. */
+  delta: number | null;
+}
+
+/** The metrics of the main results table, in its order. */
+const METRICS: Omit<MetricRow, 'a' | 'b' | 'delta'>[] = [
+  {
+    key: 'NDCG@10',
+    label: 'NDCG@10',
+    help: 'Are the best offers at the top? Uses the 0-3 grades.',
+  },
+  { key: 'P@10', label: 'P@10', help: 'Share of the top 10 that is relevant (grade 2 or 3).' },
+  {
+    key: 'R@10',
+    label: 'R@10',
+    help: 'Share of the CV’s known relevant offers found in the top 10.',
+  },
+  {
+    key: 'MRR@10',
+    label: 'MRR@10',
+    help: 'How high the first relevant offer is: 1 at rank 1, 0.5 at rank 2…',
+  },
+  {
+    key: 'judged@10',
+    label: 'Judged',
+    help: 'Share of the top 10 the annotators labeled. Below 100 %, the scores are lower bounds.',
+  },
+];
+
+export function metricRows(a: LabEvaluationOut | null, b: LabEvaluationOut | null): MetricRow[] {
+  const ma = a?.metrics ?? null;
+  const mb = b?.metrics ?? null;
+  if (!ma && !mb) return [];
+  return METRICS.filter((m) => (ma && m.key in ma) || (mb && m.key in mb)).map((m) => {
+    const va = ma?.[m.key] ?? null;
+    const vb = mb?.[m.key] ?? null;
+    return { ...m, a: va, b: vb, delta: va !== null && vb !== null ? vb - va : null };
+  });
+}
+
+/** A metric on the page: two decimals; the judged share as a percentage. */
+export function formatMetric(key: string, value: number | null): string {
+  if (value === null) return '–';
+  return key.startsWith('judged') ? `${Math.round(value * 100)} %` : value.toFixed(2);
+}
+
+/** A difference: signed, and blank under half a hundredth. */
+export function formatDelta(key: string, delta: number | null): string {
+  if (delta === null) return '';
+  if (key.startsWith('judged')) {
+    const pts = Math.round(delta * 100);
+    return pts === 0 ? '' : `${pts > 0 ? '+' : '−'}${Math.abs(pts)}`;
+  }
+  if (Math.abs(delta) < 0.005) return '';
+  return `${delta > 0 ? '+' : '−'}${Math.abs(delta).toFixed(2)}`;
+}

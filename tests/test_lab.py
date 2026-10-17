@@ -152,3 +152,22 @@ def test_wilson_interval_stays_in_bounds_and_contains_the_rate():
     assert r["low"] < 0.7 < r["high"]
     assert r["low"] == pytest.approx(0.3968, abs=1e-3) and r["high"] == pytest.approx(0.8922, abs=1e-3)
     assert feedback.wilson(0, 0) is None
+
+
+class FakeConn:
+    def execute(self, sql, params=None):
+        class Rows:
+            def fetchall(self):
+                return [(name,) for name in ("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",)]
+        return Rows()
+
+
+def test_config_announces_the_ground_truth(qrels_file):
+    gt = admin.get_config(FakeConn()).ground_truth
+    assert gt.cvs == ["cv_a", "cv_none"] and gt.catalog_max_id == 900
+
+
+def test_config_without_ground_truth(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "qrels_file", tmp_path / "absent.json")
+    cfg = admin.get_config(FakeConn())
+    assert cfg.ground_truth is None and cfg.embedded_models == ["main"]

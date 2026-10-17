@@ -245,11 +245,19 @@ class RankConfigOut(BaseModel):
     rules: bool
 
 
+class GroundTruthOut(BaseModel):
+    """The frozen ground truth the lab scores its rankings against (qrels.json)."""
+    frozen_at: str | None
+    cvs: list[str]                       # cv_key of every judged CV
+    catalog_max_id: int | None           # None: no frozen catalogue recorded
+
+
 class AdminConfigOut(BaseModel):
     """What the admin lab can choose from, and the candidate interface's configuration."""
     candidate_config: RankConfigOut
     models: dict[str, str]               # alias -> full Hugging Face name
     embedded_models: list[str]           # aliases with candidate embeddings in the database
+    ground_truth: GroundTruthOut | None = None   # None: no qrels.json on the server
 
 
 # ---------- Admin lab: ground truth and online signals ----------

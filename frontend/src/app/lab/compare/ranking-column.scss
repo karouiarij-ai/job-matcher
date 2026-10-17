@@ -1,0 +1,356 @@
+:host {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+// ---------------------------------------------------------------- configuration
+
+.cfg {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--km-radius-card);
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.cfg__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cfg__model {
+  flex: 1;
+  min-width: 0;
+}
+
+// The side letter is the column's identity: cobalt for A, turquoise for B,
+// the two glazes of the brand, repeated on the twin highlight below.
+.side {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--km-display);
+  font-weight: 800;
+  font-size: 22px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.side[data-side='B'] {
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.cfg__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.cfg__late.is-off mat-slide-toggle {
+  opacity: 0.6;
+}
+
+.hint,
+.opt-note {
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+mat-button-toggle-group {
+  --mat-standard-button-toggle-shape: 12px;
+  --mat-standard-button-toggle-height: 36px;
+  font-size: 14px;
+}
+
+// ---------------------------------------------------------------- ranking
+
+.note {
+  padding: 24px 4px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.note--error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.row {
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--mat-sys-surface-container-lowest);
+  transition: background-color 120ms, border-color 120ms, box-shadow 120ms;
+}
+
+// An offer both sides rank: a quiet tint, so the overlap reads at a glance.
+.row.is-shared {
+  background: var(--mat-sys-surface-container);
+}
+
+// The offer pointed at, on both sides at once.
+.row.is-linked {
+  border-color: var(--link-line);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--link-line) 30%, transparent);
+}
+
+:host {
+  --link-line: var(--mat-sys-primary);
+}
+
+:host([data-side='B']) {
+  --link-line: var(--mat-sys-tertiary);
+}
+
+.row__main {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'rank what score'
+    '.    tags tags';
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-radius: 14px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.rank {
+  grid-area: rank;
+  font-family: var(--km-display);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: right;
+}
+
+.what {
+  grid-area: what;
+  display: grid;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score {
+  grid-area: score;
+  font-family: var(--km-display);
+  font-weight: 800;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+// Ground-truth grade: three pips filled up to the grade, then its name.
+.grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px 2px 6px;
+  border-radius: var(--km-radius-chip);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+
+  .pip {
+    width: 6px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--mat-sys-outline-variant);
+  }
+
+  .grade__txt {
+    margin-left: 4px;
+  }
+
+  &[data-grade='1'] {
+    background: var(--km-missing-soft);
+    color: var(--km-missing);
+    .pip:nth-child(-n + 1) { background: var(--km-missing); }
+  }
+
+  &[data-grade='2'],
+  &[data-grade='3'] {
+    background: var(--km-match-soft);
+    color: var(--km-match);
+  }
+
+  &[data-grade='2'] .pip:nth-child(-n + 2),
+  &[data-grade='3'] .pip {
+    background: var(--km-match);
+  }
+}
+
+.grade--none {
+  background: none;
+  border: 1px dashed var(--mat-sys-outline);
+  padding: 1px 8px;
+}
+
+.move {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--km-radius-chip);
+  font-variant-numeric: tabular-nums;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+
+  &[data-kind='up'] { color: var(--km-ok); }
+  &[data-kind='down'] { color: var(--km-down); }
+  &[data-kind='only'] {
+    background: none;
+    border: 1px solid var(--mat-sys-outline-variant);
+    font-weight: 600;
+  }
+}
+
+// ---------------------------------------------------------------- details
+
+.detail {
+  display: grid;
+  gap: 10px;
+  padding: 2px 12px 14px 52px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: grid;
+  gap: 3px;
+  min-width: 108px;
+}
+
+.field__name {
+  font-weight: 700;
+}
+
+.field--penalty {
+  color: var(--km-down);
+}
+
+.bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mat-sys-surface-container-highest);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--mat-sys-primary);
+  }
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  font-size: 12.5px;
+  padding: 3px 10px;
+  border-radius: var(--km-radius-chip);
+}
+
+.chip--match {
+  background: var(--km-match-soft);
+  color: var(--km-match);
+}
+
+.chip--miss {
+  background: var(--km-missing-soft);
+  color: var(--km-missing);
+}
+
+.small {
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+a.small {
+  color: var(--mat-sys-primary);
+  font-weight: 600;
+}
+
+// ---------------------------------------------------------------- loading
+
+.row--ghost {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 12px;
+}
+
+.ghost {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--mat-sys-surface-container-high);
+  animation: km-ghost 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes km-ghost {
+  to { opacity: 0.45; }
+}
+
+@media (max-width: 520px) {
+  .detail {
+    padding-left: 12px;
+  }
+}

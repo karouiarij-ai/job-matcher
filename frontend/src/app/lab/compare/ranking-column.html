@@ -1,0 +1,150 @@
+<header class="cfg">
+  <div class="cfg__title">
+    <span class="side" [attr.data-side]="side()">{{ side() }}</span>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cfg__model">
+      <mat-label>Model</mat-label>
+      <mat-select [value]="config().model" (valueChange)="set({ model: $event })">
+        @for (m of models(); track m.alias) {
+          <mat-option [value]="m.alias" [disabled]="!m.embedded">
+            {{ m.label }}@if (!m.embedded) { <span class="opt-note"> (no CV embeddings)</span> }
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="cfg__row">
+    <mat-button-toggle-group hideSingleSelectionIndicator [value]="config().fusion"
+                             (change)="setFusion($event.value)" [attr.aria-label]="'Fusion of ' + side()">
+      <mat-button-toggle value="early">Early fusion</mat-button-toggle>
+      <mat-button-toggle value="late">Late fusion</mat-button-toggle>
+    </mat-button-toggle-group>
+  </div>
+
+  <div class="cfg__row cfg__late" [class.is-off]="config().fusion === 'early'">
+    <mat-button-toggle-group hideSingleSelectionIndicator [value]="config().skills"
+                             [disabled]="config().fusion === 'early'"
+                             (change)="setSkills($event.value)" [attr.aria-label]="'Skill scoring of ' + side()">
+      <mat-button-toggle value="coverage">Skill coverage</mat-button-toggle>
+      <mat-button-toggle value="cosine">Cosine</mat-button-toggle>
+    </mat-button-toggle-group>
+    <mat-slide-toggle [checked]="config().rules" [disabled]="config().fusion === 'early'"
+                      (change)="set({ rules: $event.checked })">Rules</mat-slide-toggle>
+    @if (config().fusion === 'early') {
+      <span class="hint">Skill scoring and rules apply to late fusion only.</span>
+    }
+  </div>
+</header>
+
+@let c = column();
+@switch (c.state) {
+  @case ('idle') {
+    <p class="note">Pick a CV to rank.</p>
+  }
+  @case ('loading') {
+    <ol class="list" aria-busy="true" aria-label="Ranking">
+      @for (i of skeleton; track i) {
+        <li class="row row--ghost"><span class="rank">{{ i + 1 }}</span><span class="ghost"></span></li>
+      }
+    </ol>
+  }
+  @case ('error') {
+    <p class="note note--error" role="alert">{{ c.message }}</p>
+  }
+  @case ('ready') {
+    @if (c.result.items.length === 0) {
+      <p class="note">No offer passes the hard filters for this CV.</p>
+    } @else {
+      <ol class="list" [attr.aria-label]="'Ranking ' + side()">
+        @for (r of c.result.items; track r.offer_id; let i = $index) {
+          @let m = moves().get(r.offer_id);
+          @let b = badge(m);
+          @let grade = label(r.offer_id);
+          <li class="row" [class.is-shared]="m?.otherRank" [class.is-linked]="linked() === r.offer_id"
+              [class.is-open]="open() === r.offer_id"
+              (mouseenter)="linked.set(r.offer_id)" (mouseleave)="linked.set(null)">
+            <button type="button" class="row__main" (click)="toggle(r.offer_id)"
+                    (focus)="linked.set(r.offer_id)" (blur)="linked.set(null)"
+                    [attr.aria-expanded]="open() === r.offer_id">
+              <span class="rank">{{ i + 1 }}</span>
+              <span class="what">
+                <span class="title">{{ r.title }}</span>
+                <span class="meta">{{ meta(r) }}</span>
+              </span>
+              <span class="score" [matTooltip]="'Score ' + r.score.toFixed(3)">{{ points(r.score) }}</span>
+              <span class="tags">
+                @if (showLabels()) {
+                  @if (grade !== null) {
+                    <span class="grade" [attr.data-grade]="grade" [matTooltip]="'Ground truth: ' + labelText[grade]">
+                      <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+                      <span class="grade__txt">{{ labelText[grade] }}</span>
+                    </span>
+                  } @else {
+                    <span class="grade grade--none" matTooltip="The annotators never saw this pair">Not judged</span>
+                  }
+                }
+                @if (b) {
+                  <span class="move" [attr.data-kind]="b.kind" [matTooltip]="badgeTip(m)">{{ b.text }}</span>
+                }
+              </span>
+            </button>
+
+            @if (open() === r.offer_id) {
+              <div class="detail">
+                @if (r.breakdown?.length) {
+                  <div class="fields">
+                    @for (f of r.breakdown!; track f.field) {
+                      <span class="field">
+                        <span class="field__name">{{ fieldLabel[f.field] }}</span>
+                        {{ f.similarity.toFixed(2) }} &times; {{ f.weight.toFixed(2) }}
+                        <span class="bar"><span [style.width.%]="f.contribution * 100"></span></span>
+                      </span>
+                    }
+                    @if (r.base_score !== null && r.base_score > r.score) {
+                      <span class="field field--penalty">
+                        <span class="field__name">Rules</span>
+                        &minus;{{ (r.base_score - r.score).toFixed(3) }}
+                      </span>
+                    }
+                  </div>
+                } @else {
+                  <p class="small">Early fusion: one cosine similarity between the whole CV and the whole offer.</p>
+                }
+
+                @if (r.skills; as s) {
+                  <div class="skills">
+                    @for (k of s.matched.slice(0, 10); track k.skill) {
+                      <span class="chip chip--match">{{ k.skill }}</span>
+                    }
+                    @for (k of s.missing.slice(0, 8); track k.skill) {
+                      <span class="chip chip--miss">{{ k.skill }}</span>
+                    }
+                    @if (!s.matched.length && !s.missing.length) {
+                      <span class="small">The offer lists no required skill.</span>
+                    }
+                  </div>
+                }
+
+                @if (r.requirements; as q) {
+                  <p class="small">
+                    @if (q.experience; as e) {
+                      Experience: {{ e.candidate_years.toFixed(1) }} years for
+                      {{ e.max_years === null ? e.min_years + '+' : e.min_years + '–' + e.max_years }} asked.
+                    }
+                    @if (q.education; as d) {
+                      Education: {{ d.candidate_level }} for {{ d.required_level }} asked.
+                    }
+                  </p>
+                }
+
+                @if (r.url) {
+                  <a class="small" [href]="r.url" target="_blank" rel="noopener">Open the offer on Keejob</a>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ol>
+    }
+  }
+}

@@ -16,7 +16,8 @@ from app.db import get_conn
 from app.judgments import load_judgments, score_ranking
 from app.ranking import RankConfig, candidate_config, rank
 from app.routers.candidates import SUMMARY_COLUMNS, candidate_detail, load_candidate
-from app.schemas import (AdminConfigOut, CandidateDetail, CandidateSummary, LabEvaluationOut,
+from app.schemas import (AdminConfigOut, CandidateDetail, CandidateSummary, GroundTruthOut,
+                         LabEvaluationOut,
                          LabRecommendationsOut, RankConfigOut, ReactionsOut)
 from app.security import require_admin
 from ml.embeddings import MODELS
@@ -31,10 +32,13 @@ def get_config(conn=Depends(get_conn)):
     """The candidate interface's configuration and the models the lab can use."""
     stored = {r[0] for r in conn.execute(
         "SELECT DISTINCT model FROM candidate_embeddings").fetchall()}
+    judgments = load_judgments(settings.qrels_file)
     return AdminConfigOut(
         candidate_config=RankConfigOut(**candidate_config().as_dict()),
         models=dict(MODELS),
         embedded_models=[alias for alias, name in MODELS.items() if name in stored],
+        ground_truth=GroundTruthOut(frozen_at=judgments.frozen_at, cvs=sorted(judgments.qrels),
+                                    catalog_max_id=judgments.catalog_max_id) if judgments else None,
     )
 
 

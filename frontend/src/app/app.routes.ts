@@ -44,6 +44,18 @@ export const routes: Routes = [
         canMatch: [adminGuard],
         loadComponent: () => import('./lab/overview/overview').then((m) => m.LabOverview),
       },
+      {
+        path: 'compare',
+        title: 'Compare rankings · Khedma',
+        canMatch: [adminGuard],
+        loadComponent: () => import('./lab/compare/compare').then((m) => m.LabCompare),
+      },
+      {
+        path: 'reactions',
+        title: 'Reactions · Khedma',
+        canMatch: [adminGuard],
+        loadComponent: () => import('./lab/reactions/reactions').then((m) => m.LabReactions),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

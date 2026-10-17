@@ -1,0 +1,78 @@
+<header class="head">
+  <h1>Reactions</h1>
+  <p>What candidates did with the cards of their deck, for each ranking configuration they were shown.</p>
+</header>
+
+@let d = data();
+@if (d.state === 'loading') {
+  <p class="muted">Loading the reactions…</p>
+} @else if (d.state === 'error') {
+  <p class="error" role="alert">{{ d.message }}</p>
+} @else if (d.reactions.total.swiped === 0 && d.reactions.total.opens === 0) {
+  <section class="empty">
+    <h2>No reactions yet</h2>
+    <p>Rates appear here once candidates like, dismiss or save cards on their deck. Upload a CV, open
+      <strong>Matches</strong> and swipe a few cards to see the first row.</p>
+  </section>
+} @else {
+  @let t = d.reactions.total;
+  <section class="totals" aria-label="All configurations">
+    <p><strong>{{ t.swiped }}</strong> cards swiped by {{ t.candidates }} {{ t.candidates === 1 ? 'candidate' : 'candidates' }}</p>
+    <p><strong>{{ pct(t.like_rate) }}</strong> liked</p>
+    <p><strong>{{ pct(t.dismiss_rate) }}</strong> dismissed</p>
+    <p><strong>{{ pct(t.save_rate) }}</strong> saved</p>
+    <p><strong>{{ t.opens }}</strong> offers opened</p>
+  </section>
+
+  <section class="block">
+    <h2>By configuration</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Configuration</th>
+            <th scope="col" class="num">Swiped</th>
+            <th scope="col">Liked</th>
+            <th scope="col">Dismissed</th>
+            <th scope="col">Saved</th>
+            <th scope="col" class="num" matTooltip="Average rank of the liked cards when they were shown: lower means likes came early in the deck">Rank of likes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of d.reactions.configs; track $index) {
+            <tr>
+              <th scope="row">
+                @if (row.config; as c) {
+                  <span class="cfg">{{ modelName(c) }}</span>
+                  <span class="cfg__how">{{ describe(c) }}</span>
+                  @if (isCurrent(row, d.current)) { <span class="tag">Candidates now</span> }
+                }
+                <span class="cfg__how">{{ row.candidates }} {{ row.candidates === 1 ? 'candidate' : 'candidates' }}, {{ row.opens }} opened</span>
+              </th>
+              <td class="num">{{ row.swiped }}</td>
+              @for (r of [row.like_rate, row.dismiss_rate, row.save_rate]; track $index) {
+                <td>
+                  <span class="rate" [matTooltip]="interval(r)">
+                    <span class="rate__val">{{ pct(r) }}</span>
+                    @if (r) {
+                      <span class="rate__track" aria-hidden="true">
+                        <span class="rate__ci" [style.left.%]="r.low * 100" [style.width.%]="(r.high - r.low) * 100"></span>
+                        <span class="rate__dot" [style.left.%]="r.value * 100"></span>
+                      </span>
+                    }
+                  </span>
+                </td>
+              }
+              <td class="num">{{ row.mean_like_position === null ? '–' : row.mean_like_position.toFixed(1) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">
+      Rates are shares of the swiped cards; an offer opened before deciding is not a decision and is counted apart.
+      Undone reactions are left out. The band behind each rate is its 95 % interval: when two bands overlap,
+      the testers' reactions do not separate the two configurations.
+    </p>
+  </section>
+}

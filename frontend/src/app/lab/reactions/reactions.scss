@@ -1,0 +1,177 @@
+:host {
+  display: grid;
+  gap: 32px;
+  padding-top: 8px;
+}
+
+.head {
+  display: grid;
+  gap: 8px;
+
+  h1 {
+    font-size: clamp(28px, 6vw, 36px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+    max-width: 70ch;
+  }
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.small {
+  font-size: 14px;
+  max-width: 80ch;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.empty {
+  display: grid;
+  gap: 8px;
+  max-width: 60ch;
+  padding: 28px;
+  border-radius: var(--km-radius-card);
+  border: 1px dashed var(--mat-sys-outline-variant);
+
+  h2 {
+    font-size: 22px;
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  color: var(--mat-sys-on-surface-variant);
+
+  strong {
+    font-family: var(--km-display);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--mat-sys-on-surface);
+    margin-right: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.block {
+  display: grid;
+  gap: 14px;
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+
+  thead th {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface-variant);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    white-space: nowrap;
+  }
+
+  tbody th,
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    vertical-align: middle;
+  }
+
+  tbody th {
+    text-align: left;
+    font-weight: 400;
+    min-width: 220px;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.cfg {
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.cfg__how {
+  display: block;
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--km-radius-chip);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+// A rate: its value, then a track with the 95 % interval as a band and the
+// rate as a dot. A wide band says "few reactions"; the reader sees the
+// uncertainty without reading a number.
+.rate {
+  display: grid;
+  gap: 6px;
+  min-width: 110px;
+}
+
+.rate__val {
+  font-weight: 700;
+}
+
+.rate__track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mat-sys-surface-container-high);
+}
+
+.rate__ci {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 28%, transparent);
+}
+
+.rate__dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+  border: 2px solid var(--mat-sys-surface);
+  transform: translate(-50%, -50%);
+}

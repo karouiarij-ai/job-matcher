@@ -1,0 +1,130 @@
+<header class="head">
+  <h1>Compare two rankings</h1>
+  <p>The same CV, ranked by two configurations. Point at an offer to find it on the other side.</p>
+</header>
+
+@let s = setup();
+@if (s.state === 'loading') {
+  <p class="muted">Loading the CVs and models…</p>
+} @else if (s.state === 'error') {
+  <p class="error" role="alert">{{ s.message }}</p>
+} @else if (!groups().length) {
+  <p class="muted">No CV is ready to rank yet. Load the test set or upload a CV first.</p>
+} @else {
+  <section class="toolbar" aria-label="CV and catalogue">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cv">
+      <mat-label>CV</mat-label>
+      <mat-select [value]="candidate()?.id" (valueChange)="pick($event)" panelWidth="">
+        <mat-select-trigger>{{ candidate()?.title || 'No job title' }}
+          <span class="trigger-key">{{ candidate()?.cv_key }}</span></mat-select-trigger>
+        @for (g of groups(); track g.label) {
+          <mat-optgroup [label]="g.label">
+            @for (c of g.items; track c.id) {
+              <mat-option [value]="c.id">
+                <span class="opt">
+                  <span class="opt__title">{{ c.title || 'No job title' }}</span>
+                  <span class="opt__meta">{{ c.cv_key }}, {{ years(c) }}</span>
+                </span>
+              </mat-option>
+            }
+          </mat-optgroup>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <div class="catalog">
+      <mat-button-toggle-group hideSingleSelectionIndicator [value]="catalog()"
+                               (change)="setCatalog($event.value)" aria-label="Offers to rank">
+        <mat-button-toggle value="frozen" [disabled]="!judged()"
+                           matTooltip="The offers the annotators judged: the metrics match the evaluation">
+          Judged catalogue
+        </mat-button-toggle>
+        <mat-button-toggle value="live" matTooltip="The offers active today, as candidates see them">
+          Live offers
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </section>
+
+  @if (candidate(); as c) {
+    <p class="cv-line">
+      <strong>{{ c.title || 'No job title' }}</strong>,
+      {{ years(c) }}{{ c.location ? ', ' + c.location : '' }},
+      CV in {{ c.language === 'fr' ? 'French' : c.language === 'en' ? 'English' : (c.language || 'an unknown language') }}.
+      @if (!judged()) {
+        <span class="muted">
+          @if (!groundTruth()) { No ground truth on the server (data/annotation/qrels.json): labels and metrics are off. }
+          @else if (c.source === 'test_set') { This CV has no labels in the frozen ground truth. }
+          @else { An uploaded CV has no labels: rankings only. }
+        </span>
+      }
+    </p>
+  }
+
+  <section class="presets" aria-label="Comparisons">
+    <div class="presets__list" role="group" aria-label="Ready-made comparisons">
+      @for (p of presets; track p.id) {
+        <button type="button" class="preset" [class.is-on]="activePreset()?.id === p.id"
+                [attr.aria-pressed]="activePreset()?.id === p.id" [matTooltip]="p.question" (click)="apply(p)">
+          {{ p.label }}
+        </button>
+      }
+    </div>
+    <button mat-button type="button" (click)="swap()" matTooltip="Exchange the two configurations">
+      <mat-icon>swap_horiz</mat-icon> Swap A and B
+    </button>
+  </section>
+
+  @if (identical()) {
+    <p class="notice">A and B use the same configuration: change one side to compare.</p>
+  }
+
+  <section class="summary" aria-label="Scores">
+    @if (metrics().length) {
+      <table class="scores">
+        <caption>
+          Against the ground truth
+          @if (catalog() === 'live') {
+            <span class="caveat">Live offers: offers published after the annotation were never judged and count as not relevant.</span>
+          }
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Metric</th>
+            <th scope="col"><span class="key key--a">A</span></th>
+            <th scope="col"><span class="key key--b">B</span></th>
+            <th scope="col">B &minus; A</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of metrics(); track m.key) {
+            <tr>
+              <th scope="row" [matTooltip]="m.help">{{ m.label }}</th>
+              <td>{{ formatMetric(m.key, m.a) }}</td>
+              <td>{{ formatMetric(m.key, m.b) }}</td>
+              <td class="delta" [class.up]="(m.delta ?? 0) > 0.0049" [class.down]="(m.delta ?? 0) < -0.0049">
+                {{ formatDelta(m.key, m.delta) }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (noRelevant()) {
+      <p class="notice">The annotators found no relevant offer for this CV: it is left out of the ranking metrics.</p>
+    }
+    @if (overlap() !== null) {
+      <p class="overlap">
+        <strong>{{ overlap() }}</strong> of {{ idsA().length }} offers in both top {{ idsA().length }}
+      </p>
+    }
+  </section>
+
+  <div class="columns">
+    <km-ranking-column side="A" [config]="configA()" [models]="models()" [column]="columnA()"
+                       [otherIds]="idsB()" [showLabels]="judged()" [(linked)]="linked"
+                       (configChange)="setA($event)" />
+    <km-ranking-column side="B" [config]="configB()" [models]="models()" [column]="columnB()"
+                       [otherIds]="idsA()" [showLabels]="judged()" [(linked)]="linked"
+                       (configChange)="setB($event)" />
+  </div>
+}
