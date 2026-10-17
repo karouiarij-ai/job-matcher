@@ -5,7 +5,6 @@ CVs (404, as if they did not exist: they are real people's CVs, used only
 for the evaluation) and never take ranking parameters: recommendations use
 the configuration in settings. The admin lab has its own routes (admin.py).
 """
-import json
 import logging
 import time
 
@@ -16,8 +15,9 @@ from psycopg.rows import dict_row
 from app.db import get_conn, pool
 from app.models import get_models
 from app.ranking import candidate_config, rank
-from app.schemas import (SWIPE_ACTIONS, CandidateDetail, CandidateSummary, FeedbackIn,
-                         FeedbackOut, ProfileUpdate, RecommendationsOut, SavedOfferOut)
+from app import feedback
+from app.schemas import (CandidateDetail, CandidateSummary, FeedbackIn, FeedbackOut,
+                         LikedOfferOut, ProfileUpdate, RecommendationsOut, SavedOfferOut)
 from app.uploads import (INSERT_UPLOAD, MAX_BYTES, RETRY_UPLOAD, embedding_lock,
                          file_type, process_upload, store_file, upload_key)
 from ml.candidate_store import embed_candidates, embed_new_skills, save_candidate
@@ -143,7 +143,7 @@ def get_recommendations(
     configuration. Offers the candidate already swiped are left out by default,
     so the deck shows new cards."""
     row = load_candidate(conn, candidate_id)
-    exclude = [] if include_reacted else swiped_offers(conn, candidate_id)
+    exclude = [] if include_reacted else feedback.swiped_offers(conn, candidate_id)
     return rank(conn, row, candidate_config(), k, cities=city, contracts=contract,
                 min_score=min_score, exclude=exclude)
 
@@ -159,12 +159,26 @@ def post_feedback(candidate_id: int, event: FeedbackIn, conn=Depends(get_conn)):
     load_candidate(conn, candidate_id)
     if conn.execute("SELECT 1 FROM offers WHERE id = %s", (event.offer_id,)).fetchone() is None:
         raise HTTPException(404, f"Unknown offer {event.offer_id}")
-    row = conn.cursor(row_factory=dict_row).execute(
-        "INSERT INTO feedback (candidate_id, offer_id, action, position, score, config) "
-        "VALUES (%s, %s, %s, %s, %s, %s::jsonb) "
-        "RETURNING id, candidate_id, offer_id, action, created_at",
-        (candidate_id, event.offer_id, event.action, event.position, event.score,
-         json.dumps(candidate_config().as_dict()))).fetchone()
+    row = feedback.record(conn, candidate_id, event.offer_id, event.action,
+                          candidate_config().as_dict(), event.position, event.score)
+    conn.commit()
+    return row
+
+
+@router.post("/{candidate_id}/feedback/{event_id}/undo", status_code=201,
+             response_model=FeedbackOut,
+             responses={404: {"description": "Unknown candidate or reaction"},
+                        409: {"description": "This reaction cannot be undone"}})
+def undo_feedback(candidate_id: int, event_id: int, conn=Depends(get_conn)):
+    """Undo a like, dismiss or save: the most recent one still in effect.
+
+    The reaction stays in the log and an undo event points at it, so the
+    offer comes back to the deck (and leaves the saved list for a save)
+    while the log keeps both events. Calling it again undoes the reaction
+    before, one at a time.
+    """
+    load_candidate(conn, candidate_id)
+    row = feedback.undo_reaction(conn, candidate_id, event_id)
     conn.commit()
     return row
 
@@ -173,27 +187,12 @@ def post_feedback(candidate_id: int, event: FeedbackIn, conn=Depends(get_conn)):
 def get_saved(candidate_id: int, conn=Depends(get_conn)):
     """Offers saved and not unsaved since, most recently saved first."""
     load_candidate(conn, candidate_id)
-    return conn.cursor(row_factory=dict_row).execute(SAVED_QUERY, (candidate_id,)).fetchall()
+    return feedback.saved_offers(conn, candidate_id)
 
 
-# The latest save or unsave of each offer decides whether it is saved.
-SAVED_QUERY = """
-SELECT o.id AS offer_id, o.title, o.company, o.city, o.contract_type, o.url, o.is_active,
-       last.created_at AS saved_at
-FROM (SELECT DISTINCT ON (offer_id) offer_id, action, created_at
-      FROM feedback
-      WHERE candidate_id = %s AND action IN ('save', 'unsave')
-      ORDER BY offer_id, created_at DESC, id DESC) AS last
-JOIN offers o ON o.id = last.offer_id
-WHERE last.action = 'save'
-ORDER BY last.created_at DESC
-"""
-
-
-def swiped_offers(conn, candidate_id: int) -> list[int]:
-    """Offers the candidate liked, dismissed or saved at least once."""
-    rows = conn.execute("SELECT DISTINCT offer_id FROM feedback "
-                        "WHERE candidate_id = %s AND action = ANY(%s)",
-                        (candidate_id, list(SWIPE_ACTIONS))).fetchall()
-    return [r[0] for r in rows]
-
+@router.get("/{candidate_id}/liked", response_model=list[LikedOfferOut], responses=NOT_FOUND)
+def get_liked(candidate_id: int, conn=Depends(get_conn)):
+    """Offers liked and not undone, most recently liked first: a liked card
+    leaves the deck, and this is where the candidate finds it again."""
+    load_candidate(conn, candidate_id)
+    return feedback.liked_offers(conn, candidate_id)

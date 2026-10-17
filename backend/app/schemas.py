@@ -176,8 +176,11 @@ class ProfileUpdate(BaseModel):
 # ---------- Reactions ----------
 
 Action = Literal["like", "dismiss", "save", "unsave", "open"]
-# Actions that take a card off the deck: it is not recommended again.
+# Actions that take a card off the deck: it is not recommended again. They
+# are also the ones a candidate can undo (POST .../feedback/{id}/undo).
 SWIPE_ACTIONS = ("like", "dismiss", "save")
+# Every event of the log: the interface's actions, plus the undo the server writes.
+EventAction = Literal["like", "dismiss", "save", "unsave", "open", "undo"]
 
 
 class FeedbackIn(BaseModel):
@@ -193,7 +196,8 @@ class FeedbackOut(BaseModel):
     id: int
     candidate_id: int
     offer_id: int
-    action: Action
+    action: EventAction
+    undoes: int | None = Field(None, description="For an undo: the event it cancels")
     created_at: datetime
 
 
@@ -207,6 +211,18 @@ class SavedOfferOut(BaseModel):
     url: str | None
     is_active: bool                      # False once the offer has expired
     saved_at: datetime
+
+
+class LikedOfferOut(BaseModel):
+    """An offer the candidate liked, so it can be found again after leaving the deck."""
+    offer_id: int
+    title: str
+    company: str | None
+    city: str | None
+    contract_type: str | None
+    url: str | None
+    is_active: bool
+    liked_at: datetime
 
 
 # ---------- Filters and admin ----------

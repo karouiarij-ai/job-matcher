@@ -114,3 +114,10 @@ def test_feedback_rejects_unknown_actions_extra_fields_and_bad_values():
         FeedbackIn(offer_id=1, action="like", position=0)
     with pytest.raises(ValidationError):
         FeedbackIn(offer_id=1, action="like", score=1.5)
+
+
+def test_an_undo_is_only_written_by_the_server():
+    # The interface undoes through POST .../feedback/{id}/undo, which checks the
+    # undo rules; posting the action itself would skip them.
+    with pytest.raises(ValidationError):
+        FeedbackIn(offer_id=1, action="undo")
