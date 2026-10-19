@@ -47,6 +47,12 @@ def test_candidate_configuration_comes_from_settings(monkeypatch):
                              "skills": settings.rec_skills, "rules": settings.rec_rules}
 
 
+def test_candidates_get_the_configuration_chosen_in_the_evaluation():
+    fresh = type(settings)(_env_file=None, database_url="postgresql://x")   # code defaults, not .env
+    assert (fresh.rec_model, fresh.rec_fusion, fresh.rec_skills, fresh.rec_rules) == \
+        ("main", "late", "cosine", True)
+
+
 def test_default_configuration_is_late_fusion_with_coverage_and_rules():
     assert RankConfig() == RankConfig(model="main", fusion="late", skills="coverage", rules=True)
 

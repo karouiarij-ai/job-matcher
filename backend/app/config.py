@@ -18,10 +18,15 @@ class Settings(BaseSettings):
     # Ranking configuration of the candidate interface. Candidates cannot
     # change it: the /candidates routes always rank with these values, and
     # only the admin lab can try other models and fusion methods. They are
-    # set to the configuration chosen in the evaluation chapter.
+    # the configuration chosen in the evaluation: late fusion with the skill
+    # lists compared by cosine, the experience and education penalties, and
+    # the hand-set weights, on the multilingual MiniLM (NDCG@10 0.482, the
+    # best method on the main model; skill coverage scored 0.387). Matched
+    # and missing skills are still shown on every card, computed after the
+    # ranking (app/ranking.py, attach_explanations).
     rec_model: str = "main"
     rec_fusion: Literal["early", "late"] = "late"
-    rec_skills: Literal["cosine", "coverage"] = "coverage"
+    rec_skills: Literal["cosine", "coverage"] = "cosine"
     rec_rules: bool = True
 
     # Frozen ground truth of the test collection. The admin lab reads it to
