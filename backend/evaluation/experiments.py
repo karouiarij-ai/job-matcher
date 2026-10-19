@@ -67,6 +67,27 @@ MODEL_LABELS = {
 }
 
 
+TUNED = "+tuned"
+
+
+def method_label(method: str, short: bool = False) -> str:
+    """Label of a method; a learned-weights variant ('coverage+rules+tuned') says so."""
+    labels = METHOD_SHORT if short else METHOD_LABELS
+    if method.endswith(TUNED):
+        base = method[: -len(TUNED)]
+        return f"{labels.get(base, base)}, learned weights"
+    return labels.get(method, method)
+
+
+def system_order(system: str, models: Sequence[str] = MODELS) -> tuple:
+    """Table order: tfidf, then each model's methods, a learned variant right after its base."""
+    order = {s: i for i, s in enumerate(all_systems(models))}
+    method, model = split_system(system)
+    tuned = method.endswith(TUNED)
+    base = f"{method[: -len(TUNED)]}:{model}" if tuned else system
+    return (order.get(base, len(order)), tuned, system)
+
+
 def all_systems(models: Sequence[str] = MODELS) -> list[str]:
     """tfidf, then the five methods of each model, in table order."""
     return ["tfidf"] + [f"{m}:{a}" for a in models for m in METHODS]
@@ -80,7 +101,7 @@ def split_system(system: str) -> tuple[str, str | None]:
 def system_label(system: str) -> str:
     """'Late fusion (coverage) + rules, Multilingual MiniLM-L12'."""
     method, model = split_system(system)
-    label = METHOD_LABELS.get(method, method)
+    label = method_label(method)
     return label if model is None else f"{label}, {MODEL_LABELS.get(model, model)}"
 
 
@@ -113,6 +134,9 @@ def planned_comparisons(available: Sequence[str], best: str) -> list[tuple[str, 
         (f"{best}:mpnet", f"{best}:main", "Larger model: mpnet-base vs MiniLM-L12"),
         (f"{best}:e5", f"{best}:main", "Larger model: E5-base vs MiniLM-L12"),
     ]
+    # Learned weights against the hand-set weights of the same method, when tuned.
+    family += [(s, s.replace(TUNED, ""), "Learned vs hand-set late-fusion weights")
+               for s in sorted(available) if split_system(s)[0].endswith(TUNED)]
     have = set(available)
     out, seen = [], set()
     for a, b, q in family:
@@ -174,7 +198,7 @@ def results_table(summary: Mapping[str, Mapping], systems: Sequence[str],
                 ncol = len(metrics) + 1
                 lines.append(rf"    \multicolumn{{{ncol}}}{{@{{}}l}}{{\textit{{{MODEL_LABELS.get(model, model)}}}}} \\")
             current_model = model
-        cells = [(r"\quad " if model is not None else "") + METHOD_SHORT.get(method, method)]
+        cells = [(r"\quad " if model is not None else "") + method_label(method, short=True)]
         for m in metrics:
             v = summary[s]["mean"][m]
             cell = fmt(v)

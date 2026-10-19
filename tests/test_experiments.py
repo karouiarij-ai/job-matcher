@@ -107,3 +107,22 @@ def test_tables_have_one_row_per_system_and_bold_the_best(experiment):
     comp = comparisons_table(experiment["comparisons"])
     assert comp.count(r"\\") >= len(experiment["comparisons"]) + 1
     json.dumps(experiment)                                # results.json must be serialisable
+
+
+# ---------------------------------------------------------------- learned weights
+
+def test_learned_system_is_labeled_ordered_and_compared():
+    from evaluation.experiments import planned_comparisons, system_label, system_order
+    tuned = "coverage+rules+tuned:main"
+    assert system_label(tuned) == "Late fusion (coverage) + rules, learned weights, Multilingual MiniLM-L12"
+    systems = ["coverage+rules:baseline", tuned, "tfidf", "coverage+rules:main", "early:main"]
+    assert sorted(systems, key=system_order) == [
+        "tfidf", "early:main", "coverage+rules:main", tuned, "coverage+rules:baseline"]
+    pairs = planned_comparisons(systems, "coverage+rules")
+    assert (tuned, "coverage+rules:main", "Learned vs hand-set late-fusion weights") in pairs
+
+
+def test_best_method_ignores_the_learned_system():
+    from evaluation.experiments import best_method
+    means = {"coverage:main": {"NDCG@10": 0.5}, "coverage+tuned:main": {"NDCG@10": 0.9}}
+    assert best_method(means) == "coverage"

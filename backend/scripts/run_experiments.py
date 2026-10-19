@@ -36,7 +36,8 @@ from datetime import datetime
 from pathlib import Path
 
 from evaluation.experiments import (MODELS, PRIMARY, all_systems, comparisons_table,
-                                    evaluate_all, results_table, split_system, system_label)
+                                    evaluate_all, results_table, split_system, system_label,
+                                    system_order)
 from evaluation.metrics import metric_names
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -126,8 +127,7 @@ def load_runs(kit_id: str) -> dict[str, dict]:
 
 
 def ordered(systems) -> list[str]:
-    order = {s: i for i, s in enumerate(all_systems(MODELS))}
-    return sorted(systems, key=lambda s: (order.get(s, len(order)), s))
+    return sorted(systems, key=system_order)
 
 
 def write_per_cv(path: Path, per_cv: dict, sectors: dict[str, str], latency: dict) -> None:

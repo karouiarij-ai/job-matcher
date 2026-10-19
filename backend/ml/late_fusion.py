@@ -248,6 +248,38 @@ def with_coverage(rows, matches: dict[int, SkillMatch]):
             yield oid, "skills", matches[oid].coverage
 
 
+def late_inputs(conn, candidate_id: int, model: str, filters: Filters,
+                fields: list[str] = FIELDS, skills: str = "cosine",
+                penalties: dict[str, float] | None = None):
+    """Everything late fusion needs for one candidate, before the weights are applied.
+
+    Returns (rows, matches, rules, factors): the (offer_id, field, similarity)
+    rows of every eligible offer, with the skills similarity replaced by the
+    coverage when skills="coverage"; the skill matches and rule matches; and
+    the penalty factor of each offer. The weights only enter in rank_late, so
+    the weight tuning (scripts/tune_weights.py) computes these inputs once
+    per CV and ranks them with every weight vector, exactly as the
+    application would.
+    """
+    if skills not in SKILL_MODES:
+        raise ValueError(f"skills must be one of {SKILL_MODES}, got {skills!r}")
+    penalties = check_penalties(dict(penalties or {}))
+    sql, params = build_late_query(filters, list(fields))
+    params.update(candidate_id=candidate_id, model=model)
+    rows = list(conn.execute(sql, params))
+    matches: dict[int, SkillMatch] = {}
+    if skills == "coverage":
+        matches = match_offer_skills(conn, candidate_id, model, sorted({r[0] for r in rows}),
+                                     filters.catalog_max_id)
+        rows = list(with_coverage(rows, matches)) if matches else \
+            [r for r in rows if r[1] != "skills"]
+    rules: dict[int, RuleMatch] = {}
+    if any(a > 0 for a in penalties.values()):
+        rules = match_offer_rules(conn, candidate_id, sorted({r[0] for r in rows}))
+    factors = {oid: m.factor(penalties) for oid, m in rules.items()}
+    return rows, matches, rules, factors
+
+
 def recommend_late(conn, candidate_id: int, model: str, k: int = 10,
                    filters: Filters | None = None,
                    weights: dict[str, float] | None = None,
@@ -261,25 +293,11 @@ def recommend_late(conn, candidate_id: int, model: str, k: int = 10,
     education rules and attaches their details; base_score keeps the score
     before the penalties.
     """
-    if skills not in SKILL_MODES:
-        raise ValueError(f"skills must be one of {SKILL_MODES}, got {skills!r}")
     filters = filters or Filters()
     weights = check_weights(dict(weights or DEFAULT_WEIGHTS))
-    penalties = check_penalties(dict(penalties or {}))
     fields = [f for f, w in weights.items() if w > 0]
-    sql, params = build_late_query(filters, fields)
-    params.update(candidate_id=candidate_id, model=model)
-    rows = list(conn.execute(sql, params))
-    matches: dict[int, SkillMatch] = {}
-    if skills == "coverage":
-        matches = match_offer_skills(conn, candidate_id, model, sorted({r[0] for r in rows}),
-                                     filters.catalog_max_id)
-        rows = list(with_coverage(rows, matches)) if matches else \
-            [r for r in rows if r[1] != "skills"]
-    rules: dict[int, RuleMatch] = {}
-    if any(a > 0 for a in penalties.values()):
-        rules = match_offer_rules(conn, candidate_id, sorted({r[0] for r in rows}))
-    factors = {oid: m.factor(penalties) for oid, m in rules.items()}
+    rows, matches, rules, factors = late_inputs(conn, candidate_id, model, filters, fields,
+                                                skills, penalties)
     ranked = rank_late(rows, weights, k, filters.min_score, factors)
     recs = to_recommendations(conn, [(oid, score) for oid, score, _ in ranked])
     breakdowns = {oid: breakdown for oid, _, breakdown in ranked}
