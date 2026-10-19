@@ -1,0 +1,16 @@
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Late-fusion weights: hand-set and learned (Late fusion (cosine) + rules, Multilingual MiniLM-L12, $n = 33$ CVs)}
+  \label{tab:weights}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
+    \toprule
+    \textbf{Weights} & \textbf{Skills} & \textbf{Description} & \textbf{Title} & \textbf{NDCG@10} \\
+    \midrule
+    Hand-set (rank 13 of 66 on the grid) & 0.5 & 0.3 & 0.2 & 0.482 \\
+    Best on all CVs (in-sample, optimistic) & 0.2 & 0.6 & 0.2 & 0.504 \\
+    Learned, leave-one-CV-out (mean $\pm$ sd over folds) & 0.25 {\scriptsize$\pm$0.09} & 0.54 {\scriptsize$\pm$0.09} & 0.20 {\scriptsize$\pm$0.02} & 0.471 \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\raggedright\footnotesize The held-out NDCG@10 ranks each CV with weights chosen on the 32 other CVs. The same weight vector (0.2 / 0.6 / 0.2) was chosen in 23 of 33 folds; 4 distinct vectors were chosen in all.
+\end{table}

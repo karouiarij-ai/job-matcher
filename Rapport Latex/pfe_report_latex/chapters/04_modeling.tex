@@ -332,15 +332,52 @@ keeps the evaluation honest:
   weights is the mean over these held-out rankings, so no CV is ever ranked with weights
   chosen on its own labels.
 \end{itemize}
-The weights selected on all CVs are reported separately, as the configuration to deploy,
+The weights selected on all CVs are reported separately, as the candidate for deployment,
 together with how much they vary across the folds: weights that change a lot from one
 fold to the next would show that the data do not determine them well.
 One bias must be stated: only the offers pooled during annotation are judged, and an
 unjudged offer counts as not relevant. A weight vector that brings unjudged offers into
 the top 10 is thus slightly disadvantaged, which is why the share of judged offers is
 reported with every result.
-\todo{Learned weights, their variation across folds, and the held-out NDCG@10, once the
-second annotation round is frozen.}
+\paragraph{Results.} Table~\ref{tab:weights} and Figure~\ref{fig:weights-grid} give the
+outcome on the frozen ground truth (33 CVs with at least one relevant offer).
+\begin{itemize}
+  \item \textbf{The learned weights are stable.} Every fold moves weight from the skills to
+  the description: on average $0.25$ for the skills and $0.54$ for the description, against
+  $0.5$ and $0.3$ by hand, while the title keeps $0.2$. The same vector ($0.2/0.6/0.2$) is
+  chosen in 23 of the 33 folds, and only 4 distinct vectors are chosen in all, so the data
+  do determine the direction of the change.
+  \item \textbf{They do not generalize better.} Ranked with weights chosen on the other
+  CVs, the held-out NDCG@10 is $0.471$, slightly below the $0.482$ of the hand-set
+  weights. The $0.504$ of the best vector on all CVs is an in-sample figure: it measures
+  how well 66 candidates can fit 33 CVs, not how well the winner will rank a new one. The
+  paired difference between learned and hand-set weights is not significant
+  (Table~\ref{tab:comparisons}).
+  \item \textbf{The optimum is a plateau.} Figure~\ref{fig:weights-grid} shows a broad band
+  of near-equal scores for skill weights between $0.2$ and $0.5$ and description weights
+  between $0.3$ and $0.6$; the hand-set vector lies inside it, at rank 13 of 66. The weak
+  configurations are the corners, where one field carries the whole score: the skills alone
+  ($0.30$) or the title alone ($0.33$).
+\end{itemize}
+The shift towards the description has a plausible cause: the skill lists are produced by a
+3B-parameter model and are noisier than the descriptions they were extracted from
+(Section~\ref{sec:offer-skills}), so a recruiter's full text carries more reliable signal
+than its summary. The hand-set weights are kept for the application: they score as well on
+held-out CVs, they come from a prior stated before seeing the labels, and they leave the
+skills, the field shown on every card, a visible role in the score. Learned weights remain
+the natural choice once more labeled CVs, or the reactions logged by the application, are
+available. One caveat applies to the learned rankings only: 3\,\% of their top-10 offers
+were never pooled, hence never judged, so their NDCG@10 is a lower bound.
+
+\input{tables/tab_weights}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{fig_weights_grid.pdf}
+  \caption{Mean NDCG@10 of the 66 weight vectors of the grid on all CVs (late fusion with
+  cosine skills and rules, multilingual MiniLM-L12). The title weight is the remainder.}
+  \label{fig:weights-grid}
+\end{figure}
 
 \subsection{Early fusion and late fusion compared}
 Table~\ref{tab:fusion} summarizes the differences between the two fusion strategies as
