@@ -1,0 +1,18 @@
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Weight of the requirement penalties and of skill coverage relative to the spread of the content scores}
+  \label{tab:penalty-scale}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{Penalty} & \textbf{Top 10} & \textbf{$\Delta$} & \textbf{Coverage} & \textbf{$\Delta$} \\
+     & \textbf{/ spread} & \textbf{kept} & \textbf{rules} & \textbf{eff.\ weight} & \textbf{coverage} \\
+    \midrule
+    Multilingual MiniLM-L12 & 0.77 & 8.5 & $+0.006$ & 0.55 & $-0.080$ \\
+    English MiniLM-L6 & 0.61 & 8.7 & $+0.021$ & 0.49 & $-0.061$ \\
+    Multilingual mpnet-base & 0.80 & 8.2 & $+0.008$ & 0.51 & $-0.056$ \\
+    Multilingual E5-base & 7.20 & 3.6 & $-0.158$ & 0.85 & $-0.274$ \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\raggedright\footnotesize Penalty / spread: mean score removed by the rules among the 50 best offers, divided by the standard deviation of their scores before the penalties. Top 10 kept: offers of the top 10 still in it after the penalties (of 10). $\Delta$: change in NDCG@10 when the rules are added to late fusion (cosine), and when the skills cosine is replaced by coverage.
+\end{table}

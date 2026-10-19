@@ -171,20 +171,20 @@ def scale_tables(res: dict, summary: dict) -> tuple[str, str]:
              r"  \caption{Informativeness and scale of each field, per model (means over the "
              r"evaluated CVs)}",
              r"  \label{tab:field-scale}",
-             r"  \begin{tabular}{@{}llccccc@{}}", r"    \toprule",
-             r"    \textbf{Model} & \textbf{Field} & \textbf{AUC} & \textbf{P10--P90} & \textbf{SD} & "
+             r"  \begin{tabular}{@{}lccccc@{}}", r"    \toprule",
+             r"    \textbf{Field} & \textbf{AUC} & \textbf{P10--P90} & \textbf{SD} & "
              r"\textbf{Eff.\ weight} & \textbf{NDCG@10 alone} \\", r"    \midrule"]
     for i, (alias, r) in enumerate(res.items()):
         if i:
             lines.append(r"    \midrule")
-        for j, f in enumerate(SCALE_FIELDS):
+        lines.append(rf"    \multicolumn{{6}}{{@{{}}l}}{{\textit{{{MODEL_LABELS.get(alias, alias)}}}}} \\")
+        for f in SCALE_FIELDS:
             d = r["fields"][f]
             if d["sd"] is None:
                 continue
             eff = r["eff_late"].get(f) if f in r["eff_late"] else (
                 r["eff_coverage"].get("coverage") if f == "coverage" else None)
-            model = MODEL_LABELS.get(alias, alias) if j == 0 else ""
-            lines.append(f"    {model} & {FIELD_NAMES[f]} & {f3(d['auc'])} & "
+            lines.append(f"    \\quad {FIELD_NAMES[f]} & {f3(d['auc'])} & "
                          f"{f2(d['p10'])}--{f2(d['p90'])} & {f3(d['sd'])} & "
                          f"{f2(eff)} & {f3(d['ndcg_alone'])} \\\\")
     lines += [r"    \bottomrule", r"  \end{tabular}",
@@ -201,8 +201,10 @@ def scale_tables(res: dict, summary: dict) -> tuple[str, str]:
              r"spread of the content scores}",
              r"  \label{tab:penalty-scale}",
              r"  \begin{tabular}{@{}lccccc@{}}", r"    \toprule",
-             r"    \textbf{Model} & \textbf{Penalty / spread} & \textbf{Top 10 kept} & "
-             r"\textbf{$\Delta$ rules} & \textbf{Coverage eff.\ weight} & \textbf{$\Delta$ coverage} \\",
+             r"    \textbf{Model} & \textbf{Penalty} & \textbf{Top 10} & \textbf{$\Delta$} & "
+             r"\textbf{Coverage} & \textbf{$\Delta$} \\",
+             r"     & \textbf{/ spread} & \textbf{kept} & \textbf{rules} & \textbf{eff.\ weight} & "
+             r"\textbf{coverage} \\",
              r"    \midrule"]
     for alias, r in res.items():
         nd = lambda s: summary.get(f"{s}:{alias}", {}).get("mean", {}).get("NDCG@10")

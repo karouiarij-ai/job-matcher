@@ -1,0 +1,24 @@
+\begin{table}[H]
+  \centering
+  \small
+  \caption{NDCG@10 per sector (mean over the CVs of the sector; best system of each row in bold)}
+  \label{tab:sectors}
+  \begin{tabular}{@{}lrccccc@{}}
+    \toprule
+    \textbf{Sector} & \textbf{CVs} & \textbf{TF-IDF} & \textbf{Early} & \textbf{Final} & \textbf{English} & \textbf{E5 late} \\
+    \midrule
+    IT & 9 & 0.342 & 0.446 & 0.566 & 0.490 & \textbf{0.585} \\
+    Finance, banking \& insurance & 5 & 0.484 & 0.533 & 0.500 & 0.388 & \textbf{0.578} \\
+    Sales \& commerce & 5 & \textbf{0.440} & 0.354 & 0.408 & 0.392 & 0.292 \\
+    Engineering \& industry & 4 & 0.586 & \textbf{0.621} & 0.617 & 0.538 & 0.545 \\
+    HR \& administration & 3 & 0.627 & \textbf{0.657} & 0.533 & 0.636 & 0.525 \\
+    Health & 3 & \textbf{0.569} & 0.392 & 0.416 & 0.443 & 0.398 \\
+    Customer service & 2 & 0.340 & 0.192 & 0.053 & 0.406 & \textbf{0.521} \\
+    Marketing \& communication & 1 & 0.698 & 0.716 & 0.677 & 0.674 & \textbf{0.741} \\
+    Other & 1 & 0.000 & 0.159 & \textbf{0.174} & 0.081 & 0.168 \\
+    \midrule
+    \textit{All CVs} & 33 & 0.455 & 0.465 & 0.482 & 0.463 & \textbf{0.501} \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\raggedright\footnotesize Final: late fusion (cosine) + rules, multilingual MiniLM-L12 (the configuration of the application). English: the same method with the English MiniLM-L6. E5 late: late fusion (cosine) without rules, multilingual E5-base. Sectors with one or two CVs are indicative only.
+\end{table}

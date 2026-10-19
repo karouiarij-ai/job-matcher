@@ -100,4 +100,9 @@ Output schema:
 
 \chapter{Additional Results}
 \label{app:results}
-\todo{Detailed per-CV results, weight grid search.}
+Table~\ref{tab:results-full} completes Table~\ref{tab:results} with the metrics at 5.
+The ranking of the configurations is the same at 5 and at 10, with one exception: the
+learned weights have the best NDCG@5 of the main model (0.476) but not the best NDCG@10,
+another sign that their advantage is not stable.
+
+\input{tables/tab_results_full}

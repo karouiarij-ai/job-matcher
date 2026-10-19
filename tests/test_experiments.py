@@ -119,7 +119,7 @@ def test_learned_system_is_labeled_ordered_and_compared():
     assert sorted(systems, key=system_order) == [
         "tfidf", "early:main", "coverage+rules:main", tuned, "coverage+rules:baseline"]
     pairs = planned_comparisons(systems, "coverage+rules")
-    assert (tuned, "coverage+rules:main", "Learned vs hand-set late-fusion weights") in pairs
+    assert (tuned, "coverage+rules:main", "E3: learned vs hand-set late-fusion weights") in pairs
 
 
 def test_best_method_ignores_the_learned_system():

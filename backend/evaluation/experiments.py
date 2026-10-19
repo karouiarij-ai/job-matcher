@@ -126,16 +126,16 @@ def planned_comparisons(available: Sequence[str], best: str) -> list[tuple[str, 
         ("early:main", "tfidf", "E1: embeddings vs TF-IDF (multilingual model)"),
         ("late:baseline", "early:baseline", "E2: late vs early fusion (English model)"),
         ("late:main", "early:main", "E2: late vs early fusion (multilingual model)"),
-        ("coverage:main", "late:main", "Skill coverage vs skill cosine"),
-        ("late+rules:main", "late:main", "Rule penalties on late fusion (cosine)"),
-        ("coverage+rules:main", "coverage:main", "Rule penalties on late fusion (coverage)"),
+        ("coverage:main", "late:main", "E2: skill coverage vs skill cosine"),
+        ("late+rules:main", "late:main", "E2: rule penalties on late fusion (cosine)"),
+        ("coverage+rules:main", "coverage:main", "E2: rule penalties on late fusion (coverage)"),
         ("early:main", "early:baseline", "E4: multilingual vs English model (early fusion)"),
         (f"{best}:main", f"{best}:baseline", "E4: multilingual vs English model (best method)"),
-        (f"{best}:mpnet", f"{best}:main", "Larger model: mpnet-base vs MiniLM-L12"),
-        (f"{best}:e5", f"{best}:main", "Larger model: E5-base vs MiniLM-L12"),
+        (f"{best}:mpnet", f"{best}:main", "E5: larger model, mpnet-base vs MiniLM-L12"),
+        (f"{best}:e5", f"{best}:main", "E5: larger model, E5-base vs MiniLM-L12"),
     ]
     # Learned weights against the hand-set weights of the same method, when tuned.
-    family += [(s, s.replace(TUNED, ""), "Learned vs hand-set late-fusion weights")
+    family += [(s, s.replace(TUNED, ""), "E3: learned vs hand-set late-fusion weights")
                for s in sorted(available) if split_system(s)[0].endswith(TUNED)]
     have = set(available)
     out, seen = [], set()
@@ -175,7 +175,7 @@ def results_table(summary: Mapping[str, Mapping], systems: Sequence[str],
 
     summary[system] = {"mean": {metric: value}, "ci": {metric: (lo, hi)},
     "judged": judged@10}. The primary metric also shows its 95% interval.
-    compact: smaller font and column spacing, for a table with many metrics.
+    compact: smaller font and column spacing, and no interval, for a table with many metrics.
     """
     rows = [s for s in systems if s in summary]
     best = {m: max(summary[s]["mean"][m] for s in rows) for m in metrics} if rows else {}
@@ -184,8 +184,9 @@ def results_table(summary: Mapping[str, Mapping], systems: Sequence[str],
     lines = [
         r"\begin{table}[H]", r"  \centering", *size,
         rf"  \caption{{{caption}}}", rf"  \label{{{label}}}",
-        r"  \begin{tabular}{@{}l" + "c" * len(metrics) + "@{}}", r"    \toprule",
-        f"    {header} \\\\", r"    \midrule",
+        (r"  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X" + "c" * len(metrics) + "@{}}"
+         if compact else r"  \begin{tabular}{@{}l" + "c" * len(metrics) + "@{}}"),
+        r"    \toprule", f"    {header} \\\\", r"    \midrule",
     ]
     unset = object()
     current_model = unset
@@ -202,14 +203,14 @@ def results_table(summary: Mapping[str, Mapping], systems: Sequence[str],
         for m in metrics:
             v = summary[s]["mean"][m]
             cell = fmt(v)
-            if m == PRIMARY:
+            if m == PRIMARY and not compact:
                 lo, hi = summary[s]["ci"][m]
                 cell += rf" {{\scriptsize[{fmt(lo, 2)}, {fmt(hi, 2)}]}}"
             if bold_best and abs(v - best[m]) < 1e-12:
                 cell = rf"\textbf{{{fmt(v)}}}" + cell[len(fmt(v)):]
             cells.append(cell)
         lines.append("    " + " & ".join(cells) + r" \\")
-    lines += [r"    \bottomrule", r"  \end{tabular}", r"\end{table}"]
+    lines += [r"    \bottomrule", r"  \end{tabularx}" if compact else r"  \end{tabular}", r"\end{table}"]
     return "\n".join(lines) + "\n"
 
 
