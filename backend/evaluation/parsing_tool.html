@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évaluation du parsing des CV</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1db;
+    --accent: #2f5d8a; --accent-ink: #ffffff; --warn: #9a5b00; --warn-bg: #fff4e0; --chip: #efede8;
+    --ok: #2e7d4f; --noise: #b07a1f; --absent: #b0413e; --dup: #6b5fa8; --mark: #ffe58a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --ink: #ecebe6; --muted: #a3a29c; --line: #34332f;
+      --accent: #7fb0e0; --accent-ink: #10202f; --warn: #f0b860; --warn-bg: #3a2c12; --chip: #2a2a27;
+      --ok: #6cc38f; --noise: #d9a443; --absent: #e07a76; --dup: #a99ce0; --mark: #6b5a12;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  .grow { flex: 1; }
+  .progress { min-width: 180px; flex: 1; max-width: 320px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  button, select, input[type=text], input[type=number] {
+    font: inherit; color: inherit; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled), select:hover { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .who { width: 110px; }
+  .banner { padding: 8px 16px; background: var(--warn-bg); color: var(--warn); font-size: 14px; display: none; }
+  .banner.show { display: block; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+         gap: 12px; padding: 12px 16px; min-height: 0; }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                  padding: 14px 18px; overflow-y: auto; min-height: 0; }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 4px; }
+  .kicker code { text-transform: none; letter-spacing: 0; font-family: ui-monospace, Consolas, monospace; }
+  h2 { font-size: 18px; margin: 0 0 4px; line-height: 1.3; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+       margin: 16px 0 4px; font-weight: 600; }
+  .text { white-space: pre-line; font-size: 14px; }
+  mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .card.done { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+  .card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .card-head strong { font-size: 15px; }
+  .tag { font-size: 11.5px; border-radius: 4px; padding: 1px 7px; background: var(--chip); color: var(--muted); }
+  .tag.req { background: var(--warn-bg); color: var(--warn); }
+  .tag.ok { background: color-mix(in srgb, var(--ok) 18%, var(--panel)); color: var(--ok); }
+  .items { display: flex; flex-direction: column; gap: 2px; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px;
+          border: 1px solid transparent; cursor: pointer; }
+  .item:hover { background: var(--bg); }
+  .item.focus { border-color: var(--accent); background: var(--bg); }
+  .item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+  .item .name.unseen { color: var(--muted); font-style: italic; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+  .seg button { border: 0; border-radius: 0; padding: 2px 8px; font-size: 12.5px; background: transparent; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on[data-v=ok] { background: var(--ok); color: var(--panel); }
+  .seg button.on[data-v=noise] { background: var(--noise); color: var(--panel); }
+  .seg button.on[data-v=absent] { background: var(--absent); color: var(--panel); }
+  .seg button.on[data-v=dup] { background: var(--dup); color: var(--panel); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .row input[type=text] { flex: 1; min-width: 160px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13px;
+          display: inline-flex; align-items: center; gap: 2px; }
+  .chip button { border: 0; background: transparent; padding: 0 6px; font-size: 14px; line-height: 1; color: var(--muted); }
+  .periods { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .years-input { width: 110px; }
+  textarea { font: inherit; font-size: 14px; width: 100%; resize: vertical; min-height: 54px;
+             background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+  .legend kbd { font-family: ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  footer { background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px;
+           display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+  dialog { max-width: 820px; width: calc(100% - 32px); max-height: calc(100% - 48px); border: 1px solid var(--line);
+           border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dialog-body { padding: 8px 24px 20px; overflow-y: auto; max-height: calc(100vh - 140px); }
+  .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px;
+                 border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  .dialog-body table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  .dialog-body th, .dialog-body td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .dialog-body h1 { font-size: 22px; }
+  .dialog-body h2 { font-size: 17px; margin-top: 20px; }
+  @media (max-width: 900px) {
+    body { display: block; height: auto; }
+    main { grid-template-columns: 1fr; }
+    section.panel { overflow: visible; }
+    footer { position: sticky; bottom: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Évaluation du parsing</h1>
+  <input type="text" id="who" class="who" aria-label="Annotateur" placeholder="annotateur">
+  <select id="cv-select" aria-label="Aller au CV"></select>
+  <div class="progress">
+    <div class="small" id="progress-text"></div>
+    <div class="bar"><div id="progress-bar"></div></div>
+  </div>
+  <span class="grow"></span>
+  <button id="btn-guide">Guide</button>
+  <button id="btn-import">Importer</button>
+  <button id="btn-export" class="primary">Exporter</button>
+  <input type="file" id="file-import" accept=".json,application/json" hidden>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <section class="panel" id="cv-panel" aria-label="Texte du CV"></section>
+  <section class="panel" id="parse-panel" aria-label="Sortie du parseur"></section>
+</main>
+<footer>
+  <span class="small" id="pos"></span>
+  <button id="btn-prev" title="CV précédent">← CV précédent</button>
+  <button id="btn-next" title="CV suivant">CV suivant →</button>
+</footer>
+
+<dialog id="guide">
+  <div class="dialog-head"><strong>Guide d'annotation</strong><button id="btn-close-guide">Fermer</button></div>
+  <div class="dialog-body">__GUIDE_HTML__</div>
+</dialog>
+
+<script id="kit-data" type="application/json">__KIT_JSON__</script>
+<script>
+(() => {
+  "use strict";
+  const KIT = JSON.parse(document.getElementById("kit-data").textContent);
+  const FORMAT = "jobmatcher-parsing-labels/1";
+  const KEY = `jobmatcher-parsing:${KIT.kit_id}`;
+  const FIELDS = [
+    { id: "skills", label: "Compétences", required: true },
+    { id: "years", label: "Années d'expérience", required: true },
+    { id: "experiences", label: "Expériences (poste — entreprise)", required: false },
+    { id: "education", label: "Diplômes", required: false },
+    { id: "languages", label: "Langues parlées", required: false },
+  ];
+  const VERDICTS = [
+    { v: "ok", label: "Correct", key: "1" },
+    { v: "noise", label: "Bruit", key: "2" },
+    { v: "absent", label: "Absent", key: "3" },
+    { v: "dup", label: "Doublon", key: "4" },
+  ];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ------------------------------------------------------------ state
+  function emptyCv(cv) {
+    const fields = {};
+    for (const f of FIELDS) {
+      if (f.id === "years") continue;
+      fields[f.id] = { verdicts: cv.predicted[f.id].map(() => null), missed: [], done: false };
+    }
+    return { fields, years: { gold: null, unknown: false, done: false }, note: "" };
+  }
+  let storageOk = true;
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "{}"); }
+    catch (e) { storageOk = false; return {}; }
+  }
+  const saved = load();
+  const state = { annotator: saved.annotator || "", pos: saved.pos || 0, cvs: {}, dirty: !!saved.dirty };
+  for (const cv of KIT.cvs) {
+    const s = (saved.cvs || {})[cv.cv_key];
+    const ok = s && Object.keys(s.fields || {}).every((f) =>
+      (s.fields[f].verdicts || []).length === cv.predicted[f].length);
+    state.cvs[cv.cv_key] = ok ? s : emptyCv(cv);
+  }
+  state.pos = Math.min(Math.max(0, state.pos), KIT.cvs.length - 1);
+  let focus = { field: "skills", index: 0 };
+
+  function save(dirty = true) {
+    if (dirty) state.dirty = true;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; }
+    catch (e) { storageOk = false; }
+    updateHeader();
+  }
+
+  // ------------------------------------------------------------ helpers
+  const cur = () => KIT.cvs[state.pos];
+  const cs = () => state.cvs[cur().cv_key];
+  const allJudged = (f) => f.verdicts.every((v) => v);
+  const cvDone = (key) => {
+    const s = state.cvs[key];
+    return s.fields.skills.done && s.years.done;
+  };
+  const fmtYears = (y) => y == null ? "inconnue" : `${Number(y).toFixed(1).replace(".", ",")} an(s)`;
+  const fmtMonth = (m) => { const [y, mo] = m.split("-"); return `${mo}/${y}`; };
+  const monthsOf = (p) => {
+    const [a, b] = p.map((m) => { const [y, mo] = m.split("-").map(Number); return y * 12 + mo - 1; });
+    return b - a + 1;
+  };
+
+  // Accent- and case-insensitive search: fold char by char, keeping where each folded char comes from.
+  function fold(text) {
+    let out = "", map = [];
+    for (let i = 0; i < text.length; i++) {
+      const f = text[i].normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      for (const ch of f) { out += ch; map.push(i); }
+    }
+    return { out, map };
+  }
+  function highlight(text, needle) {
+    const n = fold(needle.trim()).out.replace(/\s+/g, " ");
+    if (n.length < 2) return { html: esc(text), hits: 0 };
+    const { out, map } = fold(text);
+    const ranges = [];
+    let from = 0, at;
+    while ((at = out.indexOf(n, from)) !== -1) {
+      const before = out[at - 1], after = out[at + n.length];
+      const word = (c) => c && /[\p{L}\p{N}]/u.test(c);
+      if (!word(before) && !word(after)) ranges.push([map[at], map[at + n.length - 1] + 1]);
+      from = at + 1;
+    }
+    let html = "", last = 0;
+    for (const [a, b] of ranges) {
+      html += esc(text.slice(last, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>";
+      last = b;
+    }
+    return { html: html + esc(text.slice(last)), hits: ranges.length };
+  }
+
+  // ------------------------------------------------------------ rendering
+  function renderCv() {
+    const cv = cur();
+    const f = focus.field !== "years" ? cs().fields[focus.field] : null;
+    let needle = "";
+    if (f && cv.predicted[focus.field][focus.index] != null) {
+      needle = cv.predicted[focus.field][focus.index];
+      if (focus.field === "experiences") needle = needle.split(" — ")[0];
+    }
+    let hits = 0, html = "";
+    for (const s of cv.sections) {
+      const h = needle ? highlight(s.text, needle) : { html: esc(s.text), hits: 0 };
+      hits += h.hits;
+      html += `<h3>${esc(s.name)}</h3><div class="text">${h.html}</div>`;
+    }
+    if (!cv.sections.length) html = `<p class="small">Texte du CV indisponible : ouvrez le fichier original.</p>`;
+    const hint = needle
+      ? (hits ? `« ${esc(needle)} » : ${hits} occurrence(s) surlignée(s)`
+              : `« ${esc(needle)} » : aucune occurrence mot pour mot (peut être reformulé ou déduit)`)
+      : "Cliquez sur un élément extrait pour le surligner dans le CV.";
+    $("cv-panel").innerHTML =
+      `<p class="kicker">CV <code>${esc(cv.cv_key)}</code> · ${esc(cv.sector || "secteur ?")} · ${esc((cv.language || "?").toUpperCase())}</p>
+       <h2>${esc(cv.title || "Sans titre")}</h2><p class="small">${hint}</p>${html}`;
+    const m = $("cv-panel").querySelector("mark");
+    if (m) m.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  function listCard(field) {
+    const cv = cur(), s = cs().fields[field.id], items = cv.predicted[field.id];
+    const judged = s.verdicts.filter((v) => v).length;
+    const rows = items.map((item, i) => {
+      const v = s.verdicts[i];
+      const seg = VERDICTS.map((d) =>
+        `<button data-v="${d.v}" class="${v === d.v ? "on" : ""}" data-act="verdict" data-field="${field.id}" data-i="${i}"
+                 title="${d.label} (${d.key})">${d.label}</button>`).join("");
+      const isFocus = focus.field === field.id && focus.index === i;
+      return `<div class="item${isFocus ? " focus" : ""}" data-act="focus" data-field="${field.id}" data-i="${i}">
+                <span class="name${v ? "" : " unseen"}">${esc(item)}</span><span class="seg">${seg}</span></div>`;
+    }).join("") || `<p class="small">Rien d'extrait.</p>`;
+    const chips = s.missed.map((m, i) =>
+      `<span class="chip">${esc(m)}<button data-act="unmiss" data-field="${field.id}" data-i="${i}" aria-label="Retirer">×</button></span>`).join("");
+    return `<div class="card${s.done ? " done" : ""}">
+      <div class="card-head"><strong>${field.label}</strong>
+        <span class="tag${field.required ? " req" : ""}">${field.required ? "obligatoire" : "facultatif"}</span>
+        <span class="small">${judged}/${items.length} jugés · ${s.missed.length} oublié(s)</span>
+        <span class="grow"></span>
+        ${s.done ? `<span class="tag ok">Terminé</span>` : ""}</div>
+      <div class="items">${rows}</div>
+      <div class="row">
+        <input type="text" placeholder="Élément oublié, puis Entrée" data-act="miss" data-field="${field.id}">
+        <button data-act="rest-ok" data-field="${field.id}" ${judged === items.length ? "disabled" : ""}>Tout le reste correct</button>
+        <button data-act="done" data-field="${field.id}" class="${s.done ? "" : "primary"}"
+                ${allJudged(s) || s.done ? "" : "disabled"}>${s.done ? "Rouvrir" : "Terminé"}</button>
+      </div>
+      ${chips ? `<div class="chips">${chips}</div>` : ""}</div>`;
+  }
+
+  function yearsCard() {
+    const cv = cur(), y = cs().years;
+    const periods = cv.periods.length
+      ? cv.periods.map((p) => `${fmtMonth(p[0])} → ${fmtMonth(p[1])} (${monthsOf(p)} mois)`).join("<br>")
+      : "aucune période trouvée";
+    const canDone = y.unknown || (y.gold !== null && y.gold !== "" && !isNaN(y.gold));
+    return `<div class="card${y.done ? " done" : ""}">
+      <div class="card-head"><strong>Années d'expérience</strong><span class="tag req">obligatoire</span>
+        <span class="grow"></span>${y.done ? `<span class="tag ok">Terminé</span>` : ""}</div>
+      <div class="small">Valeur du parseur : <b>${fmtYears(cv.years)}</b> · périodes fusionnées trouvées par les règles :</div>
+      <div class="periods">${periods}</div>
+      <div class="row">
+        <label class="small">Votre total (années)
+          <input type="text" inputmode="decimal" class="years-input" id="years-gold"
+                 value="${y.gold === null ? "" : String(y.gold).replace(".", ",")}" ${y.unknown || y.done ? "disabled" : ""}></label>
+        <label class="small"><input type="checkbox" id="years-unknown" ${y.unknown ? "checked" : ""} ${y.done ? "disabled" : ""}> Inconnue (aucune date)</label>
+        <span class="grow"></span>
+        <button data-act="years-done" class="${y.done ? "" : "primary"}" ${canDone || y.done ? "" : "disabled"}>${y.done ? "Rouvrir" : "Terminé"}</button>
+      </div></div>`;
+  }
+
+  function renderParse() {
+    const legend = `<div class="legend"><span>Raccourcis sur l'élément sélectionné :</span>
+      ${VERDICTS.map((d) => `<span><kbd>${d.key}</kbd> ${d.label}</span>`).join("")}
+      <span><kbd>↑</kbd><kbd>↓</kbd> élément</span></div>`;
+    let html = legend;
+    for (const f of FIELDS) html += f.id === "years" ? yearsCard() : listCard(f);
+    html += `<div class="card"><div class="card-head"><strong>Note sur ce CV</strong><span class="tag">facultatif</span></div>
+             <textarea id="note" placeholder="Hésitations, cas particuliers…">${esc(cs().note)}</textarea></div>`;
+    const scroll = $("parse-panel").scrollTop;
+    $("parse-panel").innerHTML = html;
+    $("parse-panel").scrollTop = scroll;
+    $("years-gold").addEventListener("input", (e) => {
+      const raw = e.target.value.trim().replace(",", ".");
+      cs().years.gold = raw === "" ? null : Number(raw);
+      save();
+      const btn = $("parse-panel").querySelector('[data-act="years-done"]');
+      btn.disabled = !(raw !== "" && !isNaN(Number(raw)) && Number(raw) >= 0);
+    });
+    $("years-unknown").addEventListener("change", (e) => {
+      cs().years.unknown = e.target.checked;
+      if (e.target.checked) cs().years.gold = null;
+      save(); renderParse();
+    });
+    $("note").addEventListener("input", (e) => { cs().note = e.target.value; save(); });
+  }
+
+  function render() {
+    renderCv(); renderParse(); updateHeader();
+    $("cv-select").value = String(state.pos);
+    $("pos").textContent = `CV ${state.pos + 1} / ${KIT.cvs.length}`;
+    $("btn-prev").disabled = state.pos === 0;
+    $("btn-next").disabled = state.pos === KIT.cvs.length - 1;
+  }
+
+  function updateHeader() {
+    const done = KIT.cvs.filter((cv) => cvDone(cv.cv_key)).length;
+    $("progress-text").textContent = `${done} / ${KIT.cvs.length} CV terminés (compétences + années)`;
+    $("progress-bar").style.width = `${(100 * done) / KIT.cvs.length}%`;
+    for (const opt of $("cv-select").options) {
+      const cv = KIT.cvs[Number(opt.value)];
+      opt.textContent = `${cvDone(cv.cv_key) ? "✓" : "·"} ${cv.cv_key} · ${cv.sector || "?"}`;
+    }
+    let msg = "";
+    if (!storageOk) msg = "Le navigateur n'enregistre pas les réponses (navigation privée ?). Exportez souvent.";
+    else if (done === KIT.cvs.length && state.dirty) msg = "Tous les CV sont terminés. Cliquez sur Exporter et gardez le fichier.";
+    else if (!state.annotator) msg = "Indiquez votre nom d'annotateur en haut à gauche.";
+    $("banner").textContent = msg;
+    $("banner").classList.toggle("show", !!msg);
+  }
+
+  // ------------------------------------------------------------ actions
+  function nextUnjudged(field, from) {
+    const v = cs().fields[field].verdicts;
+    for (let k = 1; k <= v.length; k++) {
+      const i = (from + k) % v.length;
+      if (!v[i]) return i;
+    }
+    return Math.min(from + 1, v.length - 1);
+  }
+  function setVerdict(field, i, verdict) {
+    const f = cs().fields[field];
+    f.verdicts[i] = f.verdicts[i] === verdict ? null : verdict;
+    if (!f.verdicts[i] || !allJudged(f)) f.done = false;
+    focus = { field, index: f.verdicts[i] ? nextUnjudged(field, i) : i };
+    save(); renderParse(); renderCv();
+  }
+
+  $("parse-panel").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-act]");
+    if (!el) return;
+    const field = el.dataset.field, i = Number(el.dataset.i), f = field ? cs().fields[field] : null;
+    switch (el.dataset.act) {
+      case "verdict": e.stopPropagation(); setVerdict(field, i, el.dataset.v); break;
+      case "focus": focus = { field, index: i }; renderParse(); renderCv(); break;
+      case "rest-ok":
+        f.verdicts = f.verdicts.map((v) => v || "ok"); save(); renderParse(); break;
+      case "done": f.done = !f.done && allJudged(f); save(); renderParse(); break;
+      case "unmiss": f.missed.splice(i, 1); f.done = false; save(); renderParse(); break;
+      case "years-done": {
+        const y = cs().years;
+        y.done = !y.done && (y.unknown || (y.gold !== null && !isNaN(y.gold)));
+        save(); renderParse(); break;
+      }
+    }
+  });
+  $("parse-panel").addEventListener("keydown", (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.act === "miss" && e.key === "Enter") {
+      e.preventDefault();
+      const f = cs().fields[el.dataset.field];
+      const values = el.value.split(/[;\n]/).map((x) => x.trim()).filter(Boolean);
+      const keys = new Set(f.missed.map((m) => fold(m).out));
+      for (const v of values) if (!keys.has(fold(v).out)) { f.missed.push(v); keys.add(fold(v).out); }
+      f.done = false;
+      save(); renderParse();
+      const again = $("parse-panel").querySelector(`[data-act="miss"][data-field="${el.dataset.field}"]`);
+      if (again) again.focus();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (focus.field === "years") return;
+    const items = cur().predicted[focus.field];
+    if (!items.length) return;
+    const d = VERDICTS.find((x) => x.key === e.key);
+    if (d) { e.preventDefault(); setVerdict(focus.field, focus.index, d.v); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      focus.index = Math.max(0, Math.min(items.length - 1, focus.index + (e.key === "ArrowDown" ? 1 : -1)));
+      renderParse(); renderCv();
+      const it = $("parse-panel").querySelector(".item.focus");
+      if (it) it.scrollIntoView({ block: "nearest" });
+    }
+  });
+
+  function go(pos) {
+    state.pos = Math.max(0, Math.min(KIT.cvs.length - 1, pos));
+    focus = { field: "skills", index: 0 };
+    save(false); render();
+    $("parse-panel").scrollTop = 0; $("cv-panel").scrollTop = 0;
+  }
+  $("btn-prev").onclick = () => go(state.pos - 1);
+  $("btn-next").onclick = () => go(state.pos + 1);
+  $("cv-select").onchange = (e) => go(Number(e.target.value));
+  $("who").value = state.annotator;
+  $("who").oninput = (e) => { state.annotator = e.target.value.trim(); save(false); };
+  $("btn-guide").onclick = () => $("guide").showModal();
+  $("btn-close-guide").onclick = () => $("guide").close();
+
+  // ------------------------------------------------------------ import / export
+  function exportData() {
+    const cvs = {};
+    for (const cv of KIT.cvs) {
+      const s = state.cvs[cv.cv_key], fields = {};
+      for (const [id, f] of Object.entries(s.fields)) {
+        fields[id] = { verdicts: cv.predicted[id].map((item, i) => ({ item, verdict: f.verdicts[i] })),
+                       missed: f.missed, done: f.done };
+      }
+      const touched = Object.values(s.fields).some((f) => f.done || f.missed.length || f.verdicts.some((v) => v))
+        || s.years.done || s.note;
+      if (touched) cvs[cv.cv_key] = { fields, years: s.years, note: s.note };
+    }
+    return { format: FORMAT, kit_id: KIT.kit_id, annotator: state.annotator || "unknown",
+             exported_at: new Date().toISOString(), cvs };
+  }
+  $("btn-export").onclick = () => {
+    const data = exportData();
+    const stamp = data.exported_at.replace(/[-:T]/g, "").slice(0, 12);
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `parsing_labels_${data.annotator}_${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    state.dirty = false; save(false);
+  };
+  $("btn-import").onclick = () => $("file-import").click();
+  $("file-import").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.format !== FORMAT || data.kit_id !== KIT.kit_id) throw new Error("fichier d'un autre kit");
+      let n = 0;
+      for (const cv of KIT.cvs) {
+        const s = data.cvs[cv.cv_key];
+        if (!s) continue;
+        const fields = {};
+        for (const [id, f] of Object.entries(s.fields)) {
+          if (f.verdicts.map((x) => x.item).join("\u0001") !== cv.predicted[id].join("\u0001"))
+            throw new Error(`${cv.cv_key}/${id} ne correspond pas au kit`);
+          fields[id] = { verdicts: f.verdicts.map((x) => x.verdict), missed: f.missed || [], done: !!f.done };
+        }
+        state.cvs[cv.cv_key] = { fields, years: s.years, note: s.note || "" };
+        n++;
+      }
+      if (data.annotator && !state.annotator) { state.annotator = data.annotator; $("who").value = data.annotator; }
+      save(false); render();
+      alert(`${n} CV importé(s).`);
+    } catch (err) {
+      alert(`Import impossible : ${err.message}`);
+    }
+    e.target.value = "";
+  };
+
+  KIT.cvs.forEach((cv, i) => {
+    const o = document.createElement("option");
+    o.value = String(i);
+    $("cv-select").appendChild(o);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
