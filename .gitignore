@@ -11,3 +11,15 @@ __pycache__/
 .ipynb_checkpoints/
 reports/
 data/uploads/
+# LaTeX build files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.bbl
+*.blg
+*.synctex.gz
