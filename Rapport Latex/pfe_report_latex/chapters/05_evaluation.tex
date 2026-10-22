@@ -151,15 +151,102 @@ family at 5\,\%.
 % =====================================================================
 \section{CV parsing evaluation}
 \label{sec:parsing-eval}
-\todo{E6 in progress. Protocol: 10 CVs of the test set drawn by sector (seed 42, French
-and English balanced), each extracted skill judged Correct, Noise, Absent (hallucinated)
-or Duplicate, missed skills added by hand, years of experience recomputed by hand
-(tolerance $\pm 6$ months), following the parsing annotation guide. Report skill
-precision, recall and F1 against the target F1 $\geq 0.80$ of Table~\ref{tab:success},
-the share of correct years of experience, and the main error types. Insert
-\texttt{tables/tab\_parsing\_eval} and \texttt{tables/tab\_parsing\_per\_cv} once
-\texttt{scripts.parsing\_eval score} has been run.}
-% \input{tables/tab_parsing_eval}
+Every ranking starts from the profile the parser extracts, so a skill that is invented or
+missed changes the recommendations before any model is involved. This section measures
+the parser of Section~\ref{sec:cv-parsing} against hand-corrected profiles, for the
+criterion of Table~\ref{tab:success} (F1 of the extracted skills $\geq 0.80$).
+
+\subsection{Protocol}
+\begin{itemize}
+  \item \textbf{Sample.} 10 of the 34 test CVs, drawn one sector at a time with a fixed
+  seed (42), so that every sector is represented (IT twice), with 5 CVs written in French
+  and 5 in English. The draw is blind to the parser's output.
+  \item \textbf{Annotation.} An offline annotation page shows the redacted CV text, exactly
+  as the parser received it, next to the extracted profile. Each extracted item receives a
+  verdict: \emph{correct}, \emph{noise} (present in the CV but not an item of this field,
+  such as a personality trait listed as a skill), \emph{absent} (not supported by the CV,
+  i.e.\ invented or misread) or \emph{duplicate}. Missed items are added by hand, and the
+  years of experience are recomputed by hand with the date conventions of the rules
+  (Section~\ref{sec:cv-parsing}). A written guide fixes the definitions beforehand: what
+  counts as a skill, when a soft skill is correct, when an inferred skill is acceptable.
+  \item \textbf{Fields.} Skills and years of experience were annotated on all 10 CVs; the
+  positions, degrees and spoken languages were reviewed on 10, 8 and 8 CVs. Only the
+  fields marked as reviewed are scored.
+  \item \textbf{Metrics.} Precision is the share of extracted items judged correct, recall
+  the share of the reference items (correct and missed) that were extracted, and F1 their
+  harmonic mean. Counts are pooled over the CVs (micro average), with a 95\,\% bootstrap
+  interval over the CVs; the macro average is reported as a check. A duplicate counts as
+  an error; no duplicate occurred, so the lenient variant that ignores them gives the
+  same values. A number of years is correct within $\pm 6$ months of the reference.
+\end{itemize}
+In a first pass, four reference values of the years of experience had been computed by
+subtracting calendar years (``2022 -- present'' read as 4 years) instead of counting months
+with the written convention (January 2022 to the current month, 4.8 years). They were
+recomputed with the convention before scoring; the parser's values were not changed.
+
+\subsection{Results}
+Table~\ref{tab:parsing-eval} gives the scores per field, and
+Table~\ref{tab:parsing-per-cv} the skills and years of each CV.
+
+\input{tables/tab_parsing_eval}
+
+\begin{itemize}
+  \item \textbf{Skills meet the criterion.} The F1 is 0.926, and the lower bound of its
+  interval (0.85) is above the 0.80 target; the macro F1 is the same (0.927). Recall is
+  1.000: the annotator searched each CV for missed skills, in the skills section and in
+  the tools named in the experiences, and found none. The parser errs by excess, not by
+  omission, which is consistent with the second skills pass of
+  Section~\ref{sec:cv-parsing}. Precision is 0.862: of the 174 extracted skills, 22 are
+  noise and only 2 are invented (1.1\,\%).
+  \item \textbf{Positions and languages are exact}: 31 of 31 positions and 24 of 24
+  languages are correct, with nothing missed.
+  \item \textbf{Degrees are the weakest field} (F1 0.720, recall 0.600): 6 of the 15
+  degrees were missed, 4 of them on two IT CVs for which the parser returned no degree at
+  all, and one school name was returned alone as a degree. The consequence for the ranking
+  is limited by design: when no degree is recognized, the education rule is skipped
+  (Section~\ref{sec:rules}), so a missed degree removes a penalty rather than adding one.
+  \item \textbf{Years of experience are correct for 8 of the 10 CVs}, with a median error
+  of zero. The two errors go in opposite directions: 8.0 years instead of 2.6 on the
+  finance CV, and 5.2 instead of 6.8 on the customer service CV. The first one makes up
+  most of the mean absolute error (0.74 year); such an overestimate can only make the
+  experience penalty more lenient for that candidate.
+\end{itemize}
+
+\input{tables/tab_parsing_per_cv}
+
+\subsection{Error analysis}
+The 22 noise items fall into three groups:
+\begin{itemize}
+  \item \textbf{Generic activity nouns} taken from the description of tasks (12): ``Saisie'',
+  ``Suivi'', ``Calcul'', ``Règlement'', ``Analyse'' \ldots, 10 of them on a single finance CV,
+  whose F1 drops to 0.65, and ``Accueil'', ``Inventaire'' on the sales CV.
+  \item \textbf{Soft-skill phrases and job attributes} (5), all on the English customer
+  service CV: ``Exceptional communication'', ``Professionalism'', ``Call centre
+  experience'', ``Key holder''.
+  \item \textbf{Topics rather than skills} (5): four areas of care on the health CV
+  (``Allaitement'', ``Dépistage'', ``Santé reproductive'', ``Soulagement de la douleur'') and
+  a research subject on the physics CV (``Gas detection'').
+\end{itemize}
+The two invented skills are ``Détecteur'' on the finance CV and ``Digital Marketing'' on an IT
+CV. The errors concentrate on non-technical profiles: the two IT CVs reach an F1 of 0.989
+on 47 skills, and French CVs, where tasks are often written as bare nouns, are noisier
+than English ones (precision 0.825 against 0.909). This is the pattern already seen on the
+offers (Section~\ref{sec:offer-skills}): a small model extracts named tools well and
+blurs the boundary between a skill and an activity elsewhere.
+
+These results refine the error analysis of the rankings
+(Section~\ref{sec:error-analysis}). On the CV side, the skills are mostly correct, so the
+low informativeness of the skills field is not explained by parsing errors of the CV
+alone. Case~C illustrates it: this customer service CV is in the sample, 20 of its 25
+skills are correct, and its ranking still fails, because correct but generic service
+skills are also asked for by sales offers. The noise of the offers' skill lists and the
+generic skills shared across sectors are the more likely causes.
+
+\paragraph{Limits.} One annotator, the author, corrected all the profiles, and the extracted
+profile was visible while searching for missed items, which can make missed items harder
+to notice and recall optimistic. Ten CVs give wide intervals for the fields with few items
+(degrees: 0.44 to 0.89). The figures describe one model (qwen2.5:3b) with its prompts and
+rules as frozen for the experiments.
 
 % =====================================================================
 \section{Recommendation experiments}
@@ -494,7 +581,7 @@ and~\ref{ch:deployment}.
     \midrule
     Ranking quality & NDCG@10 0.482 and P@10 0.442, against 0.455 and 0.412 for TF-IDF (difference not significant) & Above TF-IDF & Met on average \\
     Fusion strategy & Early and late fusion compared with 4 models on the same test set (E2) & Comparison reported & Met \\
-    CV parsing & \todo{F1 of extracted skills} & F1 $\geq 0.80$ & \todo{status} \\
+    CV parsing & Skill F1 0.926 [0.85, 0.98] on 10 hand-corrected CVs (precision 0.862, recall 1.000) & F1 $\geq 0.80$ & Met \\
     Latency & About 27\,ms to rank the catalog for one CV (CPU), against 520\,ms for coverage with rules & $< 2$\,s & Met \\
     \bottomrule
   \end{tabularx}

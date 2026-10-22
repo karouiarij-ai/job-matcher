@@ -331,7 +331,7 @@ def score(labels: dict, kit_cvs: dict[str, dict], tolerance: float = YEARS_TOLER
 
 
 # ---------------------------------------------------------------- LaTeX
-FIELD_NAMES = {"skills": "Skills", "experiences": "Experiences (title, company)",
+FIELD_NAMES = {"skills": "Skills", "experiences": "Positions",
                "education": "Degrees", "languages": "Spoken languages"}
 
 
@@ -356,7 +356,7 @@ def latex_summary(result: dict) -> str:
                     f"{_f(r['micro']['f1'])}{_ci(r['ci']['f1'])} \\\\")
     y = result.get("years")
     if y:
-        rows.append(f"    Years of experience ($\\pm${y['tolerance']:g} yr) & {y['n']} & {y['given']} & "
+        rows.append(f"    Years ($\\pm${y['tolerance']:g} yr) & {y['n']} & {y['given']} & "
                     f"{y['exists']} & {_f(y['precision'])} & {_f(y['recall'])} & {_f(y['f1'])} \\\\")
     n = max([r["n_cvs"] for r in result["fields"].values()] + [y["n"] if y else 0])
     return "\n".join([
@@ -366,6 +366,7 @@ def latex_summary(result: dict) -> str:
         f"  \\caption{{CV parsing quality on hand-corrected profiles ($n = {n}$ CVs; pooled counts, "
         "F1 with its 95\\% bootstrap interval)}",
         "  \\label{tab:parsing-eval}",
+        "  \\setlength{\\tabcolsep}{4pt}",
         "  \\begin{tabular}{@{}lrrrccc@{}}",
         "    \\toprule",
         "    \\textbf{Field} & \\textbf{CVs} & \\textbf{Extracted} & \\textbf{Gold} & "
@@ -402,7 +403,8 @@ def latex_per_cv(result: dict, kit_cvs: dict[str, dict]) -> str:
         "  \\small",
         "  \\caption{Skill extraction and years of experience per annotated CV}",
         "  \\label{tab:parsing-per-cv}",
-        "  \\begin{tabular}{@{}llrrrcccrr@{}}",
+        "  \\setlength{\\tabcolsep}{4pt}",
+        "  \\begin{tabular}{@{}>{\\raggedright\\arraybackslash}p{3.2cm}lrrrcccrr@{}}",
         "    \\toprule",
         "    & & \\multicolumn{6}{c}{\\textbf{Skills}} & \\multicolumn{2}{c}{\\textbf{Years}} \\\\",
         "    \\cmidrule(lr){3-8} \\cmidrule(l){9-10}",

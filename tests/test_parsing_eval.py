@@ -168,7 +168,7 @@ def test_latex_tables_render():
     result = score(make_labels(cvs), cvs)
     summary = latex_summary(result)
     assert "\\label{tab:parsing-eval}" in summary and "Skills & 2 & 7 & 7" in summary
-    assert "Years of experience" in summary
+    assert "Years ($\\pm$" in summary
     per_cv = latex_per_cv(result, cvs)
     assert "\\label{tab:parsing-per-cv}" in per_cv and "Finance & FR" in per_cv
     assert per_cv.count("\\\\") >= 4
