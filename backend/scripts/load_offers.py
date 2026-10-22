@@ -15,22 +15,30 @@ from psycopg.types.json import Jsonb
 
 from app.config import ROOT, settings
 
-# "skills" is deliberately absent from the DO UPDATE list: it is filled by the
-# parsing step, and reloading offers must not erase it.
+# Columns deliberately absent from the DO UPDATE list, because another step
+# owns them and reloading offers must not overwrite them:
+# - skills: filled by the parsing step;
+# - is_active, last_seen_at, expired_at: owned by scripts/expire_offers.py;
+# - is_duplicate, duplicate_of: fixed when the offer is first inserted, so
+#   feedback, saved offers and the frozen evaluation catalogue keep referring
+#   to the same canonical offers.
+# A new offer flagged as a duplicate of an offer that has already expired is
+# inserted as canonical instead: a repost of a closed offer is a new opening.
 UPSERT = """
 INSERT INTO offers (offer_key, source, url, title, company, location, city,
                     contract_type, description, skills, published_at, language,
                     is_duplicate, duplicate_of, raw)
-VALUES (%(offer_key)s, %(source)s, %(url)s, %(title)s, %(company)s, %(location)s,
-        %(city)s, %(contract_type)s, %(description)s, %(skills)s, %(published_at)s,
-        %(language)s, %(is_duplicate)s, %(duplicate_of)s, %(raw)s)
+SELECT %(offer_key)s, %(source)s, %(url)s, %(title)s, %(company)s, %(location)s,
+       %(city)s, %(contract_type)s, %(description)s, %(skills)s, %(published_at)s,
+       %(language)s, dup.flag, CASE WHEN dup.flag THEN %(duplicate_of)s END, %(raw)s
+FROM (SELECT %(is_duplicate)s AND NOT EXISTS (
+          SELECT 1 FROM offers c WHERE c.offer_key = %(duplicate_of)s AND NOT c.is_active
+      ) AS flag) dup
 ON CONFLICT (offer_key) DO UPDATE SET
     title = EXCLUDED.title, company = EXCLUDED.company, location = EXCLUDED.location,
     city = EXCLUDED.city, contract_type = EXCLUDED.contract_type,
     description = EXCLUDED.description, published_at = EXCLUDED.published_at,
-    language = EXCLUDED.language, is_duplicate = EXCLUDED.is_duplicate,
-    duplicate_of = EXCLUDED.duplicate_of, raw = EXCLUDED.raw,
-    is_active = TRUE, last_seen_at = now()
+    language = EXCLUDED.language, raw = EXCLUDED.raw
 RETURNING (xmax = 0) AS inserted
 """
 
@@ -63,9 +71,10 @@ def to_row(rec: dict) -> dict:
     }
 
 
-def main(path: Path) -> None:
+def load(conn, path: Path) -> dict:
+    """Upsert every offer of a cleaned JSONL file; return the counts (no commit)."""
     inserted = updated = skipped = parse_failed = duplicates = 0
-    with psycopg.connect(settings.database_url) as conn, path.open(encoding="utf-8") as f:
+    with path.open(encoding="utf-8") as f:
         for line in f:
             if not line.strip():
                 continue
@@ -80,8 +89,14 @@ def main(path: Path) -> None:
                 inserted += 1
             else:
                 updated += 1
-    print(f"inserted={inserted} updated={updated} skipped={skipped} "
-          f"parse_failed={parse_failed} duplicates_flagged={duplicates}")
+    return {"inserted": inserted, "updated": updated, "skipped": skipped,
+            "parse_failed": parse_failed, "duplicates_flagged": duplicates}
+
+
+def main(path: Path) -> None:
+    with psycopg.connect(settings.database_url) as conn:
+        counts = load(conn, path)
+    print(" ".join(f"{k}={v}" for k, v in counts.items()))
 
 
 if __name__ == "__main__":

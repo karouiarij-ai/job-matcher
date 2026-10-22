@@ -160,8 +160,20 @@ def _sort_date(value) -> str:
     return ""
 
 
-def flag_duplicates(offers: list[dict]) -> int:
+def _recency(offer: dict) -> tuple[str, int]:
+    return _sort_date(offer.get(F_DATE)), len(offer.get(F_DESCRIPTION) or "")
+
+
+def flag_duplicates(offers: list[dict], locked: dict[str, tuple[bool, str | None]] | None = None) -> int:
     """Flag reposted offers; return how many were flagged.
+
+    locked: {offer_key: (is_duplicate, duplicate_of)} of the offers already
+    published by a previous run. Their flags never change, so the ids that
+    feedback, saved offers and the frozen evaluation catalogue reference stay
+    valid. A new offer in a cluster that holds a locked canonical offer is
+    flagged as a duplicate of it ("first seen stays canonical"); clusters of
+    new offers only follow the rule below. Without `locked`, every flag is
+    recomputed (the behaviour of the first, batch cleaning).
 
     Blocking: only offers of the same company are compared (by title when the
     company is missing), which keeps comparisons cheap and works across sites.
@@ -202,16 +214,42 @@ def flag_duplicates(offers: list[dict]) -> int:
     for i in range(len(offers)):
         clusters[find(i)].append(i)
 
+    locked = locked or {}
+    keys = [offer_key(o) for o in offers]
     flagged = 0
     for members in clusters.values():
-        canonical = max(members, key=lambda i: (_sort_date(offers[i].get(F_DATE)),
-                                                len(offers[i].get(F_DESCRIPTION) or "")))
-        for i in members:
+        old = [i for i in members if keys[i] in locked]
+        new = [i for i in members if keys[i] not in locked]
+        for i in old:
+            offers[i]["is_duplicate"], offers[i]["duplicate_of"] = locked[keys[i]]
+            flagged += bool(offers[i]["is_duplicate"])
+        if not new:
+            continue
+        old_canonical = [i for i in old if not locked[keys[i]][0]]
+        if old_canonical:
+            canonical = max(old_canonical, key=lambda i: _recency(offers[i]))
+        else:
+            canonical = max(new, key=lambda i: _recency(offers[i]))
+        for i in new:
             is_dup = i != canonical
             offers[i]["is_duplicate"] = is_dup
-            offers[i]["duplicate_of"] = offer_key(offers[canonical]) if is_dup else None
+            offers[i]["duplicate_of"] = keys[canonical] if is_dup else None
             flagged += is_dup
     return flagged
+
+
+def load_locked_flags(path: Path) -> dict[str, tuple[bool, str | None]]:
+    """Duplicate flags of a previous cleaning output, keyed by offer key ({} if none)."""
+    locked: dict[str, tuple[bool, str | None]] = {}
+    if not path.exists():
+        return locked
+    with path.open(encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                rec = json.loads(line)
+                if "is_duplicate" in rec:
+                    locked[offer_key(rec)] = (bool(rec["is_duplicate"]), rec.get("duplicate_of"))
+    return locked
 
 
 # --------------------------------------------------------------- pipeline
@@ -272,9 +310,16 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--inputs", nargs="+", type=Path, default=DEFAULT_INPUTS)
+    parser.add_argument("--recompute-duplicates", action="store_true",
+                        help="ignore the flags of the previous output and recompute them all")
     args = parser.parse_args()
+    run(args.inputs, recompute_duplicates=args.recompute_duplicates)
 
-    offers, raw = load(args.inputs)
+
+def run(inputs: list[Path], recompute_duplicates: bool = False) -> dict:
+    """Clean the input files into OUTPUT and REPORT; return the report."""
+    locked = {} if recompute_duplicates else load_locked_flags(OUTPUT)
+    offers, raw = load(inputs)
     if not offers:
         raise SystemExit("No offers found in the input files.")
     for field in (F_TITLE, F_DESCRIPTION):
@@ -282,12 +327,16 @@ def main() -> None:
             log.warning("Field '%s' absent from every record: check the F_* names.", field)
 
     offers = [clean_offer(o) for o in offers]
-    flagged = flag_duplicates(offers)
+    flagged = flag_duplicates(offers, locked)
 
-    with OUTPUT.open("w", encoding="utf-8") as f:
+    tmp = OUTPUT.with_suffix(".tmp")   # written aside, then swapped: a crash never truncates OUTPUT
+    with tmp.open("w", encoding="utf-8") as f:
         for o in offers:
             f.write(json.dumps(o, ensure_ascii=False) + "\n")
+    tmp.replace(OUTPUT)
     report = build_report(offers, raw, flagged)
+    report["new_offers"] = sum(offer_key(o) not in locked for o in offers)
+    report["duplicate_flags_locked"] = len(locked)
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     if raw > 10 and len(offers) < 0.5 * raw:
@@ -297,6 +346,7 @@ def main() -> None:
              raw, len(offers), flagged, report["offers_kept"])
     log.info("Languages (kept offers): %s", report["languages_kept"])
     log.info("Written %s and %s", OUTPUT.relative_to(ROOT), REPORT.relative_to(ROOT))
+    return report
 
 
 if __name__ == "__main__":

@@ -55,3 +55,52 @@ def test_same_job_in_two_cities_is_not_a_duplicate():
         {"offer_key": "2", "title": "Chargé de crédit", "company": "CFE", "city": "Tunis", "description": desc},
     ]
     assert flag_duplicates(offers) == 0
+
+# ---- incremental runs: flags of already published offers never change
+REPOST = FR + "\nContrat CDI, poste basé à Tunis, démarrage immédiat."
+
+
+def _offer(oid, date, title="Développeur Java"):
+    return {"id": oid, "title": title, "company": "ACME", "description": REPOST, "published_at": date}
+
+
+def test_repost_of_a_published_offer_is_flagged_as_its_duplicate():
+    offers = [_offer("1", "2026-09-20"), _offer("2", "2026-10-21")]
+    flagged = flag_duplicates(offers, locked={"1": (False, None)})
+    assert flagged == 1
+    assert not offers[0]["is_duplicate"]           # first seen stays canonical...
+    assert offers[1]["duplicate_of"] == "1"        # ...even though the repost is more recent
+
+
+def test_locked_flags_are_kept_as_they_are():
+    # "2" was canonical in the previous run; recomputing would pick "3" (more recent).
+    offers = [_offer("1", "2026-09-20"), _offer("2", "2026-09-28"), _offer("3", "2026-10-21")]
+    locked = {"1": (True, "2"), "2": (False, None)}
+    assert flag_duplicates(offers, locked) == 2
+    assert (offers[0]["is_duplicate"], offers[0]["duplicate_of"]) == (True, "2")
+    assert not offers[1]["is_duplicate"]
+    assert offers[2]["duplicate_of"] == "2"
+
+
+def test_cluster_of_new_offers_keeps_the_most_recent_rule():
+    offers = [_offer("1", "2026-10-20"), _offer("2", "2026-10-21"), _offer("9", "2026-10-21", "Comptable")]
+    assert flag_duplicates(offers, locked={"9": (False, None)}) == 1
+    assert offers[0]["duplicate_of"] == "2"
+    assert not offers[2]["is_duplicate"]
+
+
+def test_without_lock_everything_is_recomputed():
+    offers = [_offer("1", "2026-09-20"), _offer("2", "2026-10-21")]
+    flag_duplicates(offers, locked=None)
+    assert offers[0]["duplicate_of"] == "2"
+
+
+def test_load_locked_flags(tmp_path):
+    import json
+    from processing.clean_offers import load_locked_flags
+    path = tmp_path / "offers_clean.jsonl"
+    path.write_text(json.dumps({"offer_key": "a", "is_duplicate": True, "duplicate_of": "b"}) + "\n"
+                    + json.dumps({"offer_key": "b", "is_duplicate": False, "duplicate_of": None}) + "\n"
+                    + json.dumps({"offer_key": "c"}) + "\n", encoding="utf-8")
+    assert load_locked_flags(path) == {"a": (True, "b"), "b": (False, None)}
+    assert load_locked_flags(tmp_path / "missing.jsonl") == {}
