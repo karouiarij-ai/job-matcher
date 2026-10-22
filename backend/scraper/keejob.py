@@ -268,25 +268,24 @@ def load_saved_ids() -> set[str]:
         return {json.loads(line)["source_id"] for line in f if line.strip()}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Scrape Keejob job offers.")
-    parser.add_argument("--limit", type=int, default=3, help="max number of NEW offers to fetch")
-    parser.add_argument("--reparse", action="store_true", help="rebuild the JSONL from saved HTML only")
-    args = parser.parse_args()
-    if args.reparse:
-        reparse_all()
-        return
+def scrape(limit: int | None = None, log=print) -> dict:
+    """Fetch the offers listed in the sitemap that are not saved yet (at most `limit`).
 
+    Returns the counts of the run and the ids listed in the sitemap, which the
+    refresh uses to expire the offers that are no longer listed.
+    """
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 
     client = PoliteClient()
     entries = read_sitemap(client)
     saved = load_saved_ids()
-    todo = [e for e in entries if e["id"] not in saved][: args.limit]
-    print(f"Sitemap: {len(entries)} offers | already saved: {len(saved)} | to fetch now: {len(todo)}")
+    new = [e for e in entries if e["id"] not in saved]
+    todo = new[:limit] if limit is not None else new
+    log(f"Sitemap: {len(entries)} offers | already saved: {len(saved)} | "
+        f"new: {len(new)} | to fetch now: {len(todo)}")
 
-    ok = errors = 0
+    ok = errors = parse_failed = 0
     with OUT_FILE.open("a", encoding="utf-8") as out:
         for i, entry in enumerate(todo, 1):
             try:
@@ -296,13 +295,29 @@ def main() -> None:
                 out.write(json.dumps(offer, ensure_ascii=False) + "\n")
                 out.flush()
                 ok += 1
-                print(f"[{i}/{len(todo)}] {entry['id']} parse_ok={offer['parse_ok']} | "
-                      f"{offer['title']} | {offer['company']} | {offer['location']} | {offer['published_at']}")
+                parse_failed += not offer["parse_ok"]
+                log(f"[{i}/{len(todo)}] {entry['id']} parse_ok={offer['parse_ok']} | "
+                    f"{offer['title']} | {offer['company']} | {offer['location']} | {offer['published_at']}")
             except Exception as exc:  # one bad page must not stop the whole run
                 errors += 1
-                print(f"[{i}/{len(todo)}] {entry['id']} ERROR {type(exc).__name__}: {exc}")
+                log(f"[{i}/{len(todo)}] {entry['id']} ERROR {type(exc).__name__}: {exc}")
 
-    print(f"Done: {ok} saved, {errors} errors -> {OUT_FILE}")
+    log(f"Done: {ok} saved, {errors} errors -> {OUT_FILE}")
+    return {"sitemap_ids": {e["id"] for e in entries}, "sitemap_size": len(entries),
+            "already_saved": len(saved), "new_listed": len(new), "fetched": ok,
+            "fetch_errors": errors, "parse_failed": parse_failed,
+            "left_for_next_run": len(new) - len(todo)}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Scrape Keejob job offers.")
+    parser.add_argument("--limit", type=int, default=3, help="max number of NEW offers to fetch")
+    parser.add_argument("--reparse", action="store_true", help="rebuild the JSONL from saved HTML only")
+    args = parser.parse_args()
+    if args.reparse:
+        reparse_all()
+        return
+    scrape(args.limit)
 
 
 if __name__ == "__main__":

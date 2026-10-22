@@ -28,6 +28,18 @@ SELECT s FROM (
 """
 
 
+def embed_skills(conn, model, model_name: str, batch: int = 256, log=print) -> dict:
+    """Embed the offer and CV skills that have no vector yet for this model."""
+    skills = distinct_skills(row[0] for row in conn.execute(SELECT_SKILLS))
+    log(f"{model_name}: {len(skills)} distinct skills")
+    t0 = time.perf_counter()
+    n = embed_new_skills(conn, model, model_name, skills.values(), batch=batch,
+                         progress=lambda done, todo: log(f"  {done}/{todo}"))
+    conn.commit()
+    log(f"{n} embedded, the others were already embedded ({time.perf_counter() - t0:.0f} s)")
+    return {"distinct_skills": len(skills), "embedded": n}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", default="main")
@@ -41,14 +53,8 @@ def main() -> None:
     from app.config import settings
 
     with psycopg.connect(settings.database_url) as conn:
-        skills = distinct_skills(row[0] for row in conn.execute(SELECT_SKILLS))
-        print(f"{model_name}: {len(skills)} distinct skills")
         model = SentenceTransformer(model_name, device="cpu")
-        t0 = time.perf_counter()
-        n = embed_new_skills(conn, model, model_name, skills.values(), batch=args.batch,
-                             progress=lambda done, todo: print(f"  {done}/{todo}"))
-        print(f"{n} embedded, the others were already embedded")
-        print(f"done in {time.perf_counter() - t0:.0f} s")
+        embed_skills(conn, model, model_name, args.batch)
 
 
 if __name__ == "__main__":

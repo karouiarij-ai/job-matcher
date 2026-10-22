@@ -48,6 +48,56 @@ def text_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def embed_offers(conn, model, model_name: str, limit: int | None = None,
+                 batch: int = 256, log=print) -> dict:
+    """Embed the offer fields that are new or changed for this model; return the counts.
+
+    Commits after each batch, so an interrupted run resumes where it stopped.
+    """
+    existing = {(oid, field): h for oid, field, h in conn.execute(SELECT_HASHES, (model_name,))}
+
+    todo = []  # (offer_id, field, text, hash)
+    offers_todo = set()
+    n_offers = 0
+    for oid, title, description, required, nice in conn.execute(SELECT_OFFERS):
+        n_offers += 1
+        if limit and oid not in offers_todo and len(offers_todo) >= limit:
+            continue
+        for field, text in offer_field_texts(title, description, required, nice).items():
+            h = text_hash(text)
+            if existing.get((oid, field)) != h:
+                todo.append((oid, field, text, h))
+                offers_todo.add(oid)
+
+    log(f"offers={n_offers} offers_to_embed={len(offers_todo)} fields_to_embed={len(todo)}")
+
+    chunks_per_field = defaultdict(list)
+    t0 = time.perf_counter()
+    for start in range(0, len(todo), batch):
+        part = todo[start:start + batch]
+        vectors, n_chunks = embed_texts(model, [t[2] for t in part],
+                                        prefix=prefix_for(model_name, "passage"))
+        rows = []
+        for (oid, field, _, h), vec, n in zip(part, vectors, n_chunks):
+            rows.append((oid, model_name, field, n, h, to_pgvector(vec)))
+            chunks_per_field[field].append(n)
+        with conn.cursor() as cur:
+            cur.executemany(UPSERT, rows)
+        conn.commit()
+        log(f"  {start + len(part)}/{len(todo)} fields  {time.perf_counter() - t0:.0f}s")
+
+    seconds = time.perf_counter() - t0
+    total_chunks = sum(sum(v) for v in chunks_per_field.values())
+    log(f"done: fields={len(todo)} chunks={total_chunks} seconds={seconds:.1f}")
+    for field in ("full", "title", "skills", "description"):
+        values = chunks_per_field.get(field)
+        if values:
+            log(f"  {field:<12} n={len(values):<4} mean_chunks={sum(values) / len(values):.2f} "
+                f"max_chunks={max(values)}")
+    return {"offers_embedded": len(offers_todo), "fields": len(todo),
+            "chunks": total_chunks, "seconds": round(seconds, 1)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", default="main",
@@ -69,49 +119,8 @@ def main() -> None:
     print(f"model={model_name} max_seq_length={model.max_seq_length} "
           f"dim={model.get_sentence_embedding_dimension()} "
           f"loaded_in={time.perf_counter() - t_load:.1f}s")
-
     with psycopg.connect(settings.database_url) as conn:
-        existing = {(oid, field): h for oid, field, h in conn.execute(SELECT_HASHES, (model_name,))}
-
-        todo = []  # (offer_id, field, text, hash)
-        offers_todo = set()
-        n_offers = 0
-        for oid, title, description, required, nice in conn.execute(SELECT_OFFERS):
-            n_offers += 1
-            if args.limit and oid not in offers_todo and len(offers_todo) >= args.limit:
-                continue
-            for field, text in offer_field_texts(title, description, required, nice).items():
-                h = text_hash(text)
-                if existing.get((oid, field)) != h:
-                    todo.append((oid, field, text, h))
-                    offers_todo.add(oid)
-
-        print(f"offers={n_offers} offers_to_embed={len(offers_todo)} fields_to_embed={len(todo)}")
-
-        chunks_per_field = defaultdict(list)
-        t0 = time.perf_counter()
-        for start in range(0, len(todo), args.batch):
-            part = todo[start:start + args.batch]
-            vectors, n_chunks = embed_texts(model, [t[2] for t in part],
-                                            prefix=prefix_for(model_name, "passage"))
-            rows = []
-            for (oid, field, _, h), vec, n in zip(part, vectors, n_chunks):
-                rows.append((oid, model_name, field, n, h, to_pgvector(vec)))
-                chunks_per_field[field].append(n)
-            with conn.cursor() as cur:
-                cur.executemany(UPSERT, rows)
-            conn.commit()
-            done = start + len(part)
-            print(f"  {done}/{len(todo)} fields  {time.perf_counter() - t0:.0f}s", flush=True)
-
-    seconds = time.perf_counter() - t0
-    total_chunks = sum(sum(v) for v in chunks_per_field.values())
-    print(f"done: fields={len(todo)} chunks={total_chunks} seconds={seconds:.1f}")
-    for field in ("full", "title", "skills", "description"):
-        values = chunks_per_field.get(field)
-        if values:
-            print(f"  {field:<12} n={len(values):<4} mean_chunks={sum(values) / len(values):.2f} "
-                  f"max_chunks={max(values)}")
+        embed_offers(conn, model, model_name, args.limit, args.batch)
 
 
 if __name__ == "__main__":

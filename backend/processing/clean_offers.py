@@ -321,7 +321,7 @@ def run(inputs: list[Path], recompute_duplicates: bool = False) -> dict:
     locked = {} if recompute_duplicates else load_locked_flags(OUTPUT)
     offers, raw = load(inputs)
     if not offers:
-        raise SystemExit("No offers found in the input files.")
+        raise ValueError("No offers found in the input files.")
     for field in (F_TITLE, F_DESCRIPTION):
         if not any(field in o for o in offers):
             log.warning("Field '%s' absent from every record: check the F_* names.", field)

@@ -81,32 +81,37 @@ def to_params(rec: dict) -> dict:
     }
 
 
+def load(conn, path: Path) -> dict:
+    """Fill the skill columns from an extraction file; return the counts (no commit)."""
+    from psycopg.types.json import Jsonb
+
+    with path.open(encoding="utf-8") as f:
+        records, n_lines, invalid = latest_records(f)
+    updated = not_found = empty = 0
+    for rec in records.values():
+        params = to_params(rec)
+        if not params["required"] and not params["nice"]:
+            empty += 1
+        params["required"] = Jsonb(params["required"])
+        params["nice"] = Jsonb(params["nice"])
+        if conn.execute(UPDATE, params).rowcount:
+            updated += 1
+        else:
+            not_found += 1
+    return {"lines": n_lines, "invalid": invalid, "unique_offers": len(records),
+            "updated": updated, "not_found": not_found, "no_skills": empty}
+
+
 def main(path: Path) -> None:
     # Database imports stay here so the functions above can be tested
     # without a database or a .env file.
     import psycopg
-    from psycopg.types.json import Jsonb
 
     from app.config import settings
 
-    with path.open(encoding="utf-8") as f:
-        records, n_lines, invalid = latest_records(f)
-
-    updated = not_found = empty = 0
     with psycopg.connect(settings.database_url) as conn:
-        for rec in records.values():
-            params = to_params(rec)
-            if not params["required"] and not params["nice"]:
-                empty += 1
-            params["required"] = Jsonb(params["required"])
-            params["nice"] = Jsonb(params["nice"])
-            if conn.execute(UPDATE, params).rowcount:
-                updated += 1
-            else:
-                not_found += 1
-
-    print(f"lines={n_lines} invalid={invalid} unique_offers={len(records)} "
-          f"updated={updated} not_found={not_found} no_skills={empty}")
+        counts = load(conn, path)
+    print(" ".join(f"{k}={v}" for k, v in counts.items()))
 
 
 if __name__ == "__main__":

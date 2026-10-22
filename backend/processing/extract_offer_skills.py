@@ -226,39 +226,43 @@ def load_done(path: Path, model: str) -> set[str]:
     return done
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--limit", type=int, default=None, help="process at most N offers")
-    parser.add_argument("--input", type=Path, default=INPUT)
-    parser.add_argument("--output", type=Path, default=OUTPUT)
-    args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+def extract_pending(input_path: Path = INPUT, output_path: Path = OUTPUT,
+                    model: str = DEFAULT_MODEL, limit: int | None = None,
+                    only_keys: set[str] | None = None) -> dict:
+    """Extract the skills of the offers not processed yet by `model`; return the counts.
 
-    with args.input.open(encoding="utf-8") as f:
+    only_keys: restrict the work to these offer keys (the refresh passes the
+    open, non-duplicate offers, so no time is spent on offers already closed).
+    Raises requests.ConnectionError when Ollama is not reachable.
+    """
+    with input_path.open(encoding="utf-8") as f:
         offers = [json.loads(line) for line in f if line.strip()]
     offers = [o for o in offers
               if not o.get("is_duplicate") and (o.get("description") or "").strip()]
-    done = load_done(args.output, args.model)
+    if only_keys is not None:
+        offers = [o for o in offers if o["offer_key"] in only_keys]
+    done = load_done(output_path, model)
     pending = [o for o in offers if o["offer_key"] not in done]
     random.Random(42).shuffle(pending)   # fixed seed: a representative, repeatable sample
     remaining_total = len(pending)
-    if args.limit:
-        pending = pending[: args.limit]
+    if limit:
+        pending = pending[:limit]
     logging.info("%d offers to process now (%d pending in total, %d already done with %s)",
-                 len(pending), remaining_total, len(done), args.model)
+                 len(pending), remaining_total, len(done), model)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     times: list[float] = []
-    with args.output.open("a", encoding="utf-8") as out:
+    failed = 0
+    with output_path.open("a", encoding="utf-8") as out:
         for i, offer in enumerate(pending, 1):
             try:
-                rec = extract(offer, args.model)
+                rec = extract(offer, model)
             except requests.ConnectionError:
-                raise SystemExit("Cannot reach Ollama on localhost:11434. Is it running?")
+                raise
             except Exception as exc:   # timeout, invalid JSON...
                 logging.warning("offer %s failed: %s", offer["offer_key"][:8], exc)
-                rec = {"offer_key": offer["offer_key"], "model": args.model, "error": str(exc)}
+                rec = {"offer_key": offer["offer_key"], "model": model, "error": str(exc)}
+                failed += 1
             else:
                 times.append(rec["seconds"])
                 logging.info("%d/%d  %.1fs  %d required, %d optional | %s", i, len(pending),
@@ -267,11 +271,28 @@ def main() -> None:
             out.write(json.dumps(rec, ensure_ascii=False) + "\n")
             out.flush()
 
+    mean = None
     if times:
         warm = times[1:] or times   # the first call includes loading the model
         mean = sum(warm) / len(warm)
         logging.info("mean %.1fs per offer; full run of %d offers: about %.1f hours",
                      mean, remaining_total, mean * remaining_total / 3600)
+    return {"pending": remaining_total, "processed": len(times), "failed": failed,
+            "mean_seconds": round(mean, 1) if mean is not None else None}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--limit", type=int, default=None, help="process at most N offers")
+    parser.add_argument("--input", type=Path, default=INPUT)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    try:
+        extract_pending(args.input, args.output, args.model, args.limit)
+    except requests.ConnectionError:
+        raise SystemExit("Cannot reach Ollama on localhost:11434. Is it running?")
 
 
 if __name__ == "__main__":
