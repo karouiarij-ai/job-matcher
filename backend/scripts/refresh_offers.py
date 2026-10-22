@@ -199,6 +199,12 @@ def refresh(*, trigger: str = "manual", max_new: int | None = None, skip_scrape:
     with psycopg.connect(settings.database_url, autocommit=True) as lock_conn:
         if not lock_conn.execute("SELECT pg_try_advisory_lock(%s)", (LOCK_KEY,)).fetchone()[0]:
             raise AlreadyRunning("another refresh is running")
+        # Holding the lock proves no other run is alive: a row still marked
+        # running belongs to a run that was killed (laptop restart...).
+        lock_conn.execute(
+            "UPDATE scrape_runs SET status = 'failed', finished_at = coalesce(finished_at, now()), "
+            "error = coalesce(error, 'interrupted: the process stopped before the end of the run') "
+            "WHERE status = 'running'")
         run_id = lock_conn.execute(
             "INSERT INTO scrape_runs (trigger) VALUES (%s) RETURNING id", (trigger,)).fetchone()[0]
         log.info("refresh run %d started (trigger=%s, models=%s)", run_id, trigger, models)

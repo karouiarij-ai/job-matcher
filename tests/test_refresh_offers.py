@@ -124,3 +124,34 @@ def test_two_runs_never_overlap(db, monkeypatch):
             refresh_offers.refresh()
     run_id, result = refresh_offers.refresh()          # lock released: runs normally
     assert result.status == "ok"
+
+
+def test_interrupted_run_is_closed_by_the_next_one(db, monkeypatch):
+    import psycopg
+
+    from scripts import refresh_offers
+    monkeypatch.setattr(refresh_offers, "build_steps", lambda conn, **kw: [Step("expire", ok())])
+    with psycopg.connect(db, autocommit=True) as c:
+        dead = c.execute("INSERT INTO scrape_runs DEFAULT VALUES RETURNING id").fetchone()[0]
+    refresh_offers.refresh()
+    with psycopg.connect(db) as c:
+        status, error = c.execute("SELECT status, error FROM scrape_runs WHERE id = %s",
+                                  (dead,)).fetchone()
+    assert status == "failed" and error.startswith("interrupted")
+
+
+def test_repost_of_a_closed_offer_gets_its_skills(tmp_path, monkeypatch):
+    import json
+
+    from processing import extract_offer_skills as x
+    path = tmp_path / "offers_clean.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in [
+        {"offer_key": "old", "is_duplicate": False, "description": "d"},
+        {"offer_key": "repost", "is_duplicate": True, "duplicate_of": "old", "description": "d"},
+    ]), encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(x, "extract", lambda offer, model: seen.append(offer["offer_key"]) or {
+        "offer_key": offer["offer_key"], "model": model, "seconds": 1.0,
+        "required_skills": [], "nice_to_have_skills": []})
+    x.extract_pending(path, tmp_path / "skills.jsonl", only_keys={"repost"})
+    assert seen == ["repost"]

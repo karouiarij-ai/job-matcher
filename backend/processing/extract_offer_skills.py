@@ -237,10 +237,14 @@ def extract_pending(input_path: Path = INPUT, output_path: Path = OUTPUT,
     """
     with input_path.open(encoding="utf-8") as f:
         offers = [json.loads(line) for line in f if line.strip()]
-    offers = [o for o in offers
-              if not o.get("is_duplicate") and (o.get("description") or "").strip()]
     if only_keys is not None:
+        # The database decides which offers are open and canonical: a repost
+        # of a closed offer is canonical there even if the cleaning output
+        # flagged it as a duplicate.
         offers = [o for o in offers if o["offer_key"] in only_keys]
+    else:
+        offers = [o for o in offers if not o.get("is_duplicate")]
+    offers = [o for o in offers if (o.get("description") or "").strip()]
     done = load_done(output_path, model)
     pending = [o for o in offers if o["offer_key"] not in done]
     random.Random(42).shuffle(pending)   # fixed seed: a representative, repeatable sample
