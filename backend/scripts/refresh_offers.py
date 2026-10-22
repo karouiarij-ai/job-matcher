@@ -259,6 +259,12 @@ def main() -> None:
                                  models=args.models, skills_model=args.skills_model)
     except AlreadyRunning as exc:
         raise SystemExit(str(exc))
+    except Exception as exc:
+        if type(exc).__module__.startswith("psycopg") and "connect" in str(exc).lower() \
+                or type(exc).__name__ == "ConnectionTimeout":
+            raise SystemExit(f"Cannot reach PostgreSQL ({type(exc).__name__}: {exc}). "
+                             "Is the database container running? Check DATABASE_URL in .env.")
+        raise
     print(f"\nrun {run_id}: {result.status}")
     for name, out in result.steps.items():
         print(f"  {name:<16} {out}")
