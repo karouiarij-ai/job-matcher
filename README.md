@@ -28,3 +28,26 @@ docker exec -it jobmatch-db psql -U jobmatch -d jobmatch -c \
 
 Schema changes: init scripts only run on an empty volume.
 To reset: `docker compose down -v && docker compose up -d db`.
+
+## Catalogue refresh
+
+The job catalogue is collected again every day. One run scrapes the offers
+newly listed in the Keejob sitemap, closes the offers that left the sitemap or
+passed their closing date, cleans and deduplicates, loads into PostgreSQL,
+extracts skills with the local LLM (Ollama must be running) and embeds the new
+offers with every model. Each step is incremental: a run that stops half-way
+is completed by the next one. Every run is logged in `scrape_runs` and shown
+in the admin lab (`/admin/catalogue`).
+
+```bash
+cd backend
+python -m scripts.refresh_offers --max-new 5 --models main   # small test run
+python -m scripts.refresh_offers                              # one full run
+python -m scripts.expire_offers                               # expiry only, dry run
+python -m scripts.scheduler                                   # daily runs (keep it open)
+```
+
+The schedule is set in `.env` (`REFRESH_HOUR`, `REFRESH_MINUTE`,
+`REFRESH_TIMEZONE`, `REFRESH_MODELS`); the default is 12:30, Africa/Tunis,
+all four models. When the scheduler starts and the last successful run is
+more than 20 hours old, it refreshes at once.

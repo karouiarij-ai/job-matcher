@@ -34,5 +34,15 @@ class Settings(BaseSettings):
     # is missing the lab works without them.
     qrels_file: Path = ROOT / "data" / "annotation" / "qrels.json"
 
+    # Daily refresh of the catalogue (scripts/scheduler.py). The time is in
+    # the source's time zone; offers are published during the working day, so
+    # any fixed daily time collects them. refresh_models are the embedding
+    # models kept up to date: all of them, so the admin lab can compare
+    # models on the new offers too.
+    refresh_hour: int = 12
+    refresh_minute: int = 30
+    refresh_timezone: str = "Africa/Tunis"
+    refresh_models: list[str] = ["main", "baseline", "mpnet", "e5"]
+
 
 settings = Settings()

@@ -309,3 +309,57 @@ class ReactionStatsOut(BaseModel):
 class ReactionsOut(BaseModel):
     total: ReactionStatsOut
     configs: list[ReactionStatsOut]      # most swiped first
+
+
+# ---------- Admin lab: catalogue refreshes ----------
+
+class RefreshStepOut(BaseModel):
+    name: str                            # scrape, expire, clean, load, skills, load_skills, embed:<model>
+    status: Literal["ok", "failed", "skipped"]
+    seconds: float | None = None
+
+
+class RefreshRunOut(BaseModel):
+    """One run of the refresh pipeline (scripts/refresh_offers.py)."""
+    id: int
+    trigger: Literal["manual", "schedule"]
+    status: Literal["running", "ok", "partial", "failed"]
+    started_at: datetime
+    finished_at: datetime | None
+    seconds: int | None                  # None while running
+    fetched: int | None                  # offer pages saved; None when the scrape step did not run
+    fetch_errors: int | None
+    left_for_next_run: int | None        # newly listed offers beyond --max-new
+    new_offers: int | None               # offers inserted into the database
+    expired: int | None
+    reactivated: int | None
+    open_offers: int | None              # open, non-duplicate offers after the run
+    open_embedded: int | None            # of which embedded with the main model (shown to candidates)
+    steps: list[RefreshStepOut]
+    error: str | None                    # the run's error, else the first failed step's
+
+
+class RefreshScheduleOut(BaseModel):
+    hour: int
+    minute: int
+    timezone: str
+    models: list[str]
+
+
+class RefreshTotalsOut(BaseModel):
+    runs: int
+    ok: int
+    partial: int
+    failed: int
+    running: int
+    fetched: int
+    fetch_errors: int
+    page_success_rate: RateOut | None    # fetched / (fetched + fetch_errors), Wilson interval
+    last_success_at: datetime | None
+    median_seconds: float | None         # median duration of the finished runs
+
+
+class RefreshRunsOut(BaseModel):
+    schedule: RefreshScheduleOut
+    totals: RefreshTotalsOut             # over the listed runs
+    runs: list[RefreshRunOut]            # most recent first

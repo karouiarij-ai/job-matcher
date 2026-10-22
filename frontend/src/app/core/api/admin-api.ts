@@ -10,6 +10,7 @@ import {
   LabQuery,
   LabRecommendationsOut,
   ReactionsOut,
+  RefreshRunsOut,
 } from './models';
 import { toParams } from './params';
 
@@ -49,5 +50,10 @@ export class AdminApi {
   /** Like, dismiss and save rates per ranking configuration. */
   reactions(): Observable<ReactionsOut> {
     return this.http.get<ReactionsOut>(`${API}/admin/reactions`);
+  }
+
+  /** The latest catalogue refreshes, the daily schedule and the page success rate. */
+  refreshRuns(limit = 30): Observable<RefreshRunsOut> {
+    return this.http.get<RefreshRunsOut>(`${API}/admin/refresh-runs`, { params: toParams({ limit }) });
   }
 }

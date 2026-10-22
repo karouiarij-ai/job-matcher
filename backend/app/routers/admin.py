@@ -10,7 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg.rows import dict_row
 
-from app import feedback
+from app import feedback, refresh_runs
 from app.config import settings
 from app.db import get_conn
 from app.judgments import load_judgments, score_ranking
@@ -18,7 +18,7 @@ from app.ranking import RankConfig, candidate_config, rank
 from app.routers.candidates import SUMMARY_COLUMNS, candidate_detail, load_candidate
 from app.schemas import (AdminConfigOut, CandidateDetail, CandidateSummary, GroundTruthOut,
                          LabEvaluationOut,
-                         LabRecommendationsOut, RankConfigOut, ReactionsOut)
+                         LabRecommendationsOut, RankConfigOut, ReactionsOut, RefreshRunsOut)
 from app.security import require_admin
 from ml.embeddings import MODELS
 
@@ -121,3 +121,15 @@ def get_reactions(conn=Depends(get_conn)):
     """The online signals: like, dismiss and save rates of the candidates' reactions,
     per ranking configuration (the one each card was shown with) and overall."""
     return feedback.reaction_stats(conn)
+
+
+@router.get("/refresh-runs", response_model=RefreshRunsOut)
+def get_refresh_runs(limit: int = Query(30, ge=1, le=200), conn=Depends(get_conn)):
+    """The latest catalogue refreshes, the daily schedule, and the page success rate."""
+    runs = refresh_runs.refresh_history(conn, limit)
+    return {
+        "schedule": {"hour": settings.refresh_hour, "minute": settings.refresh_minute,
+                     "timezone": settings.refresh_timezone, "models": settings.refresh_models},
+        "totals": refresh_runs.totals(runs),
+        "runs": runs,
+    }

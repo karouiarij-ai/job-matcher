@@ -56,6 +56,12 @@ export const routes: Routes = [
         canMatch: [adminGuard],
         loadComponent: () => import('./lab/reactions/reactions').then((m) => m.LabReactions),
       },
+      {
+        path: 'catalogue',
+        title: 'Catalogue refresh · Khedma',
+        canMatch: [adminGuard],
+        loadComponent: () => import('./lab/catalogue/catalogue').then((m) => m.LabCatalogue),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

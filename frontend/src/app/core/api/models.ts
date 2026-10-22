@@ -287,3 +287,55 @@ export interface ReactionsOut {
   total: ReactionStatsOut;
   configs: ReactionStatsOut[];
 }
+
+// ---------- Admin lab: catalogue refreshes ----------
+
+export type RefreshStatus = 'running' | 'ok' | 'partial' | 'failed';
+
+export interface RefreshStepOut {
+  /** scrape, expire, clean, load, skills, load_skills, embed:<model> */
+  name: string;
+  status: 'ok' | 'failed' | 'skipped';
+  seconds: number | null;
+}
+
+export interface RefreshRunOut {
+  id: number;
+  trigger: 'manual' | 'schedule';
+  status: RefreshStatus;
+  started_at: string;
+  finished_at: string | null;
+  /** null while running. */
+  seconds: number | null;
+  /** Offer pages saved; null when the scrape step did not run. */
+  fetched: number | null;
+  fetch_errors: number | null;
+  left_for_next_run: number | null;
+  new_offers: number | null;
+  expired: number | null;
+  reactivated: number | null;
+  /** Open, non-duplicate offers after the run. */
+  open_offers: number | null;
+  /** Of which embedded with the main model, i.e. shown to candidates. */
+  open_embedded: number | null;
+  steps: RefreshStepOut[];
+  error: string | null;
+}
+
+export interface RefreshRunsOut {
+  schedule: { hour: number; minute: number; timezone: string; models: string[] };
+  totals: {
+    runs: number;
+    ok: number;
+    partial: number;
+    failed: number;
+    running: number;
+    fetched: number;
+    fetch_errors: number;
+    page_success_rate: RateOut | null;
+    last_success_at: string | null;
+    median_seconds: number | null;
+  };
+  /** Most recent first. */
+  runs: RefreshRunOut[];
+}

@@ -1,0 +1,123 @@
+<header class="head">
+  <div class="head__text">
+    <h1>Catalogue refresh</h1>
+    <p>The job offers are collected again every day: new offers are scraped, closed ones leave the deck, and the new
+      ones are cleaned, given their skills and embedded before candidates see them.</p>
+  </div>
+  <button mat-stroked-button type="button" (click)="refresh()" [disabled]="view().state === 'loading'">
+    <mat-icon aria-hidden="true">refresh</mat-icon> Reload
+  </button>
+</header>
+
+@let v = view();
+@if (v.state === 'loading') {
+  <p class="muted">Loading the runs…</p>
+} @else if (v.state === 'error') {
+  <p class="error" role="alert">{{ v.message }}</p>
+} @else {
+  @let d = v.data;
+  @let s = d.schedule;
+  @let t = d.totals;
+  @let latest = d.runs[0];
+
+  <section class="totals" aria-label="Summary">
+    @if (latest && latest.open_offers !== null) {
+      <p>
+        <strong>{{ num(latest.open_embedded) }}</strong> open offers shown to candidates
+        @if (hidden(latest) > 0) {
+          <span class="note" matTooltip="Open offers whose skills or embeddings are missing; the next run completes them">
+            {{ hidden(latest) }} waiting
+          </span>
+        }
+      </p>
+    }
+    <p>
+      @if (t.last_success_at; as last) {
+        <strong>{{ ago(last) }}</strong> last refresh
+      } @else {
+        <strong>never</strong> refreshed yet
+      }
+    </p>
+    @if (t.page_success_rate; as r) {
+      <p [matTooltip]="'95 % interval: ' + pct(r.low) + '–' + pct(r.high)">
+        <strong>{{ pct(r.value) }}</strong> offer pages fetched ({{ num(t.fetched) }} of {{ num(t.fetched + t.fetch_errors) }})
+      </p>
+    }
+    @if (t.median_seconds !== null) {
+      <p><strong>{{ duration(t.median_seconds) }}</strong> median run</p>
+    }
+  </section>
+
+  <p class="schedule">
+    <mat-icon aria-hidden="true">schedule</mat-icon>
+    <span>Every day at <strong>{{ time(s.hour, s.minute) }}</strong> ({{ s.timezone }}), embedding with
+      {{ modelNames(s.models) }}. Runs while <code>python -m scripts.scheduler</code> is running.</span>
+  </p>
+
+  @if (d.runs.length === 0) {
+    <section class="empty">
+      <h2>No refresh yet</h2>
+      <p>Start one from the <code>backend</code> folder with <code>python -m scripts.refresh_offers</code>, or start the
+        scheduler with <code>python -m scripts.scheduler</code>. Each run appears here with what every step did.</p>
+    </section>
+  } @else {
+    <section class="block">
+      <h2>Runs</h2>
+      <ol class="runs">
+        @for (run of d.runs; track run.id) {
+          <li class="run" [attr.data-status]="run.status">
+            <div class="run__head">
+              <span class="status" [attr.data-status]="run.status">{{ statusLabel(run.status) }}</span>
+              <span class="run__when">{{ when(run.started_at) }}</span>
+              <span class="muted">· {{ run.trigger === 'schedule' ? 'scheduled' : 'manual' }}</span>
+              <span class="muted">· {{ run.status === 'running' ? 'in progress' : duration(run.seconds) }}</span>
+              <span class="run__id muted">#{{ run.id }}</span>
+            </div>
+
+            @if (run.steps.length) {
+              <ol class="steps" aria-label="Steps">
+                @for (step of run.steps; track step.name) {
+                  <li class="step" [attr.data-status]="step.status" [matTooltip]="stepTooltip(step)" tabindex="0">
+                    <span class="step__dot" aria-hidden="true"></span>
+                    <span class="step__name">{{ stepLabel(step) }}</span>
+                  </li>
+                }
+              </ol>
+            }
+
+            <dl class="figures">
+              <div><dt>New offers</dt><dd>{{ num(run.new_offers) }}</dd></div>
+              <div><dt>Closed</dt><dd>{{ num(run.expired) }}</dd></div>
+              <div>
+                <dt>Pages fetched</dt>
+                <dd>
+                  {{ num(run.fetched) }}
+                  @if (run.fetch_errors) { <span class="bad">· {{ run.fetch_errors }} errors</span> }
+                </dd>
+              </div>
+              <div>
+                <dt>Open offers</dt>
+                <dd>
+                  {{ num(run.open_offers) }}
+                  @if (hidden(run) > 0) { <span class="muted">· {{ hidden(run) }} waiting</span> }
+                </dd>
+              </div>
+              @if (run.left_for_next_run) {
+                <div><dt>Left for next run</dt><dd>{{ num(run.left_for_next_run) }}</dd></div>
+              }
+            </dl>
+
+            @if (run.error) {
+              <p class="run__error"><mat-icon aria-hidden="true">error_outline</mat-icon><span>{{ run.error }}</span></p>
+            }
+          </li>
+        }
+      </ol>
+      <p class="muted small">
+        A run is <strong>partial</strong> when a step failed and the steps depending on it were skipped (for instance,
+        skill extraction while Ollama was not running). Offers it could not finish stay hidden from candidates and are
+        completed by the next run. Closed offers are kept in the database for the saved offers and the evaluation.
+      </p>
+    </section>
+  }
+}
