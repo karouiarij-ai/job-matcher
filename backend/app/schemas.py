@@ -5,7 +5,7 @@ parser's CandidateProfile is an internal format (it carries parse_meta,
 debugging information), while these schemas are what the front end relies on.
 Each side can then change without breaking the other.
 """
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -110,6 +110,25 @@ class RequirementsOut(BaseModel):
     education: EducationRuleOut | None
 
 
+class LanguageNeedOut(BaseModel):
+    """One language the offer asks for, against the languages the candidate reads."""
+    code: str                            # ISO 639-1: ar, fr, en, de, it, es
+    candidate_reads: bool
+    blocking: bool = Field(description="German, Italian, Spanish: offers asking for them are hidden "
+                                       "from candidates who do not read them")
+
+
+class OfferDetailsOut(BaseModel):
+    """Practical facts about the job shown on a match card; None when the offer does not say."""
+    sector: str | None
+    work_mode: str | None                # as published, e.g. "Sur site", "Hybride", "À distance"
+    salary: str | None                   # as published; None when not disclosed
+    published_at: date | None
+    closes_at: date | None               # the offer's validity date
+    languages: list[LanguageNeedOut]     # empty when the offer does not list any
+    description: str | None              # full text, paragraphs separated by newlines
+
+
 class RecommendationOut(BaseModel):
     offer_id: int
     title: str
@@ -124,6 +143,7 @@ class RecommendationOut(BaseModel):
     breakdown: list[FieldScoreOut] | None = None     # late fusion only
     skills: SkillsOut | None = None                  # when explanations are requested
     requirements: RequirementsOut | None = None      # when explanations are requested
+    details: OfferDetailsOut | None = None           # when explanations are requested
 
 
 class AppliedFilters(BaseModel):

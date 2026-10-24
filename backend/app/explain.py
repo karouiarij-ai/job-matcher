@@ -10,14 +10,16 @@ recommended:
   and how each matched skill was found (skill list, CV text, close skill);
 - requirements: the candidate's years and degree level against the offer's,
   each rule's fit, and the share of the score it removed (0 when the rules
-  only explain and do not change the score, as with early fusion).
+  only explain and do not change the score, as with early fusion);
+- details: facts about the job itself (sector, work mode, salary, dates,
+  required languages, description), read by app.offer_details.
 """
 from __future__ import annotations
 
 import math
 
-from app.schemas import (EducationRuleOut, ExperienceRuleOut, FieldScoreOut, RecommendationOut,
-                         RequirementsOut, SkillOut, SkillsOut)
+from app.schemas import (EducationRuleOut, ExperienceRuleOut, FieldScoreOut, OfferDetailsOut,
+                         RecommendationOut, RequirementsOut, SkillOut, SkillsOut)
 from ml.late_fusion import FIELDS
 from ml.recommend import Recommendation
 from ml.rules import EDUCATION_LEVELS, RuleMatch
@@ -52,8 +54,10 @@ def requirements_out(rules: RuleMatch, penalties: dict[str, float]) -> Requireme
     return RequirementsOut(experience=experience, education=education)
 
 
-def recommendation_out(rec: Recommendation, penalties: dict[str, float] | None = None) -> RecommendationOut:
-    """API form of one recommendation; `penalties` are those applied to its score."""
+def recommendation_out(rec: Recommendation, penalties: dict[str, float] | None = None,
+                       details: OfferDetailsOut | None = None) -> RecommendationOut:
+    """API form of one recommendation; `penalties` are those applied to its score,
+    `details` the facts about the job read by app.offer_details (None to leave them out)."""
     breakdown = None
     if rec.breakdown is not None:
         # Fixed order (skills, description, title), whatever order the rows came in.
@@ -66,4 +70,5 @@ def recommendation_out(rec: Recommendation, penalties: dict[str, float] | None =
         score=rec.score, base_score=rec.base_score, breakdown=breakdown,
         skills=skills_out(rec.skills) if rec.skills is not None else None,
         requirements=requirements_out(rec.rules, penalties or {}) if rec.rules is not None else None,
+        details=details,
     )

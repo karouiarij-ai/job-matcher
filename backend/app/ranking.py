@@ -13,6 +13,7 @@ from fastapi import HTTPException
 
 from app.config import settings
 from app.explain import recommendation_out
+from app.offer_details import fetch_offer_details
 from app.schemas import AppliedFilters, RecommendationsOut
 from ml.embeddings import MODELS, resolve_model
 from ml.late_fusion import (DEFAULT_WEIGHTS, RULE_PENALTIES, match_offer_rules, match_offer_skills,
@@ -83,8 +84,10 @@ def rank(conn, candidate: dict, cfg: RankConfig, k: int, *, cities: list[str] = 
         recs = recommend_early(conn, candidate_id, model_name, n, filters)
     recs = drop_excluded(recs, exclude, k)
 
+    details = {}
     if explain:
         attach_explanations(conn, candidate_id, model_name, recs)
+        details = fetch_offer_details(conn, [r.offer_id for r in recs], spoken)
     return RecommendationsOut(
         candidate_id=candidate_id, model=model_name, fusion=cfg.fusion,
         skills_mode=cfg.skills if late else None,
@@ -92,7 +95,7 @@ def rank(conn, candidate: dict, cfg: RankConfig, k: int, *, cities: list[str] = 
         penalties=dict(penalties) if penalties else None, k=k,
         filters=AppliedFilters(languages=filters.languages, cities=list(cities),
                                contract_types=list(contracts), min_score=min_score),
-        items=[recommendation_out(r, penalties) for r in recs],
+        items=[recommendation_out(r, penalties, details.get(r.offer_id)) for r in recs],
     )
 
 
