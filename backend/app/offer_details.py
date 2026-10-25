@@ -25,7 +25,7 @@ PLACEHOLDERS = frozenset({"", "-", "—", "n/a", "na", "non communiqué", "non c
                           "non renseigné", "non renseigne", "aucun", "aucune"})
 
 # Order of the required languages on the card: the usual ones first, then blocking ones.
-LANGUAGE_ORDER = ["ar", "fr", "en", "de", "it", "es"]
+LANGUAGE_ORDER = ["ar", "fr", "en", "de", "it", "es", "pt", "ru", "tr", "nl", "zh"]
 
 QUERY = """
 SELECT id, description, published_at, required_languages,
@@ -59,9 +59,10 @@ def language_needs(required: list[str] | None, readable: list[str]) -> list[Lang
     """Required languages of an offer against the languages the candidate reads.
 
     required None means the offer does not say (an empty list on the card),
-    not that it requires nothing. Only German, Italian and Spanish are
-    blocking: the ranking already hides those offers from candidates who do
+    not that it requires nothing. Every language other than Arabic, French
+    and English is blocking: the ranking already hides those offers from candidates who do
     not read them, so a blocking language left on a card is one they read.
+    See ml/recommend.py BLOCKING_LANGUAGES for the list.
     """
     known = set(readable)
     codes = sorted(set(required or []),

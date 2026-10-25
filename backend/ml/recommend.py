@@ -15,8 +15,9 @@ The search is exact (no vector index): with about a thousand offers a full
 scan takes milliseconds, and exact results keep the evaluation free of
 approximation error.
 
-Required languages: an offer requiring German, Italian or Spanish is hidden
-from a candidate who does not speak it. Arabic, French and English are never
+Required languages: an offer requiring a foreign language other than English
+(German, Italian, Spanish, Portuguese, Russian, Turkish, Dutch, Chinese) is
+hidden from a candidate who does not speak it. Arabic, French and English are never
 blocking: they are near-universal in the Tunisian market, CVs often omit
 Arabic, and the candidate can judge an English requirement from the offer.
 Offers whose required languages are unknown (NULL) are kept.
@@ -30,7 +31,8 @@ from dataclasses import dataclass, field
 MIXED_LANGUAGES = {"fr", "en"}
 
 # Required languages that make an offer ineligible for a candidate who does not speak them.
-BLOCKING_LANGUAGES = frozenset({"de", "it", "es"})
+# Every code that db/init/13_offer_languages_more.sql can produce, except ar/fr/en.
+BLOCKING_LANGUAGES = frozenset({"de", "it", "es", "pt", "ru", "tr", "nl", "zh"})
 
 
 @dataclass

@@ -112,10 +112,10 @@ class RequirementsOut(BaseModel):
 
 class LanguageNeedOut(BaseModel):
     """One language the offer asks for, against the languages the candidate reads."""
-    code: str                            # ISO 639-1: ar, fr, en, de, it, es
+    code: str                            # ISO 639-1: ar, fr, en, de, it, es, pt, ru, tr, nl, zh
     candidate_reads: bool
-    blocking: bool = Field(description="German, Italian, Spanish: offers asking for them are hidden "
-                                       "from candidates who do not read them")
+    blocking: bool = Field(description="Any language other than Arabic, French and English: offers "
+                                       "asking for it are hidden from candidates who do not read it")
 
 
 class OfferDetailsOut(BaseModel):

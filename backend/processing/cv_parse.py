@@ -146,6 +146,7 @@ _LANGUAGE_CODES = {
     "turc": "tr", "turkish": "tr",
     "chinois": "zh", "chinese": "zh",
     "russe": "ru", "russian": "ru",
+    "neerlandais": "nl", "dutch": "nl", "nederlands": "nl",
 }
 
 

@@ -21,7 +21,10 @@ import { ScoreRing } from './score-ring';
 export const CHIP_LIMIT = 8;
 
 /** The offer's language code (offers.language), as the card names it. */
-const LANGUAGE_NAMES: Record<string, string> = { fr: 'French', en: 'English', ar: 'Arabic', de: 'German', it: 'Italian', es: 'Spanish' };
+const LANGUAGE_NAMES: Record<string, string> = {
+  fr: 'French', en: 'English', ar: 'Arabic', de: 'German', it: 'Italian', es: 'Spanish',
+  pt: 'Portuguese', ru: 'Russian', tr: 'Turkish', nl: 'Dutch', zh: 'Chinese',
+};
 
 /**
  * One explained recommendation: the score ring, the offer, then why it was
