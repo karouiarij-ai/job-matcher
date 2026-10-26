@@ -1,8 +1,8 @@
 """Access to the admin lab: a shared token in the X-Admin-Token header.
 
-The application has no user accounts (out of scope, like the recruiter
-side). The candidate routes are open, but they never accept ranking
-parameters and never show test-set CVs. The admin routes (other models and
+Accounts exist (app/accounts.py, app/routers/auth.py) but do not protect
+the candidate routes or the lab yet. The candidate routes never accept
+ranking parameters and never show test-set CVs. The admin routes (other models and
 fusion methods, the test set, reaction statistics) require the token
 defined as ADMIN_TOKEN in .env. Without one, they are disabled.
 """

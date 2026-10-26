@@ -5,6 +5,7 @@ psycopg[binary]>=3.2
 psycopg-pool>=3.2
 pgvector>=0.3
 pydantic-settings>=2.4
+argon2-cffi>=23.1
 requests>=2.31
 beautifulsoup4>=4.12
 lxml>=5.0

@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     # X-Admin-Token header. Left empty, the admin routes are disabled (503).
     admin_token: str | None = None
 
+    # Session cookie (app/accounts.py). Secure makes the browser send it over
+    # HTTPS only: keep it off for http://localhost during development, and
+    # turn it on (COOKIE_SECURE=true) wherever the app is served over HTTPS.
+    cookie_secure: bool = False
+
     # Ranking configuration of the candidate interface. Candidates cannot
     # change it: the /candidates routes always rank with these values, and
     # only the admin lab can try other models and fusion methods. They are

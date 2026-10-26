@@ -383,3 +383,28 @@ class RefreshRunsOut(BaseModel):
     schedule: RefreshScheduleOut
     totals: RefreshTotalsOut             # over the listed runs
     runs: list[RefreshRunOut]            # most recent first
+
+
+# ---------------------------------------------------------------- accounts
+
+class RegisterIn(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+    language: Literal["fr", "en"] | None = None
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    email: str
+    role: Literal["candidate", "admin"]
+    language: Literal["fr", "en"] | None = Field(description="Interface language; null: follow the browser")
+    created_at: datetime
+
+
+class UserUpdate(BaseModel):
+    language: Literal["fr", "en"] | None
