@@ -201,7 +201,7 @@ describe('Matches deck', () => {
       sector: 'Finance', work_mode: 'Sur site', salary: '1800', published_at: null, closes_at: null,
       languages: [], description: 'Tenir la comptabilité',
     } })));
-    expect(ctx.el.querySelector('.slot')!.textContent).toContain('1800 DT');
+    expect(ctx.el.querySelector('.slot')!.textContent).toContain('1,800 TND');
     (ctx.el.querySelector('.slot .details-btn') as HTMLButtonElement).click();
     ctx.fixture.detectChanges();
     const panel = document.querySelector('km-offer-panel') as HTMLElement;

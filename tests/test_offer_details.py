@@ -16,7 +16,8 @@ import pytest
 os.environ.setdefault("DATABASE_URL", os.environ.get("TEST_DATABASE_URL") or "postgresql://unused")
 
 from app.explain import recommendation_out  # noqa: E402
-from app.offer_details import (clean_description, clean_value, details_from_row,  # noqa: E402
+from app.offer_details import (
+    clean_description, clean_salary, clean_value, details_from_row,  # noqa: E402
                                fetch_offer_details, language_needs)
 from ml.recommend import Recommendation  # noqa: E402
 
@@ -134,3 +135,15 @@ def test_fetch_offer_details(conn):
         ("ar", False, False), ("fr", True, False), ("de", True, True)]
     assert second.salary is None and second.languages == [] and second.closes_at is None
     assert fetch_offer_details(conn, [], readable=["fr"]) == {}
+
+
+def test_salary_placeholders_become_not_disclosed():
+    assert clean_salary("800 - 1000 TND / Mois") == "800 - 1000 TND / Mois"
+    assert clean_salary("1500 DT") == "1500 DT"
+    assert clean_salary("2 000 - 3 000 TND / Mois") == "2 000 - 3 000 TND / Mois"
+    assert clean_salary("Non communiqué") is None
+    assert clean_salary("1 TND / Mois") is None
+    assert clean_salary("1 - 2 TND / Mois") is None
+    assert clean_salary("1111 - 2222 TND / Mois") is None
+    assert clean_salary("1000 - 1111 TND / Mois") == "1000 - 1111 TND / Mois"   # one real amount is enough
+    assert clean_salary("A négocier") == "A négocier"

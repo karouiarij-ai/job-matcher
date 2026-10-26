@@ -40,11 +40,30 @@ export function workModeLabel(raw: string | null | undefined): string | null {
   return WORK_MODES[fold(raw)] ?? raw.trim();
 }
 
-/** The salary as published; a bare amount gets its currency. */
+const PERIODS: Record<string, string> = {
+  mois: 'month', an: 'year', annee: 'year', jour: 'day', heure: 'hour', semaine: 'week',
+};
+
+/** Keejob's salary field: "800 - 1000 TND / Mois", "1500 DT", "1500". */
+const SALARY = /^(\d[\d\s]*?)\s*(?:-\s*(\d[\d\s]*?))?\s*(?:TND|DT)?\s*(?:\/\s*(\p{L}+))?$/iu;
+
+const amount = (text: string) => new Intl.NumberFormat('en-US').format(Number(text.replace(/\s/g, '')));
+
+/**
+ * The salary in the interface's language: "800 - 1000 TND / Mois" becomes
+ * "800–1,000 TND / month". A value in another shape is shown as published.
+ * Placeholders ("Non communiqué", dummy amounts) are removed by the API.
+ */
 export function salaryLabel(raw: string | null | undefined): string | null {
   const value = raw?.trim();
   if (!value) return null;
-  return /^\d[\d\s.,]*$/.test(value) ? `${value} DT` : value;
+  const m = SALARY.exec(value);
+  if (!m) return value;
+  const [, low, high, period] = m;
+  const unit = period ? PERIODS[fold(period)] : undefined;
+  if (period && !unit) return value;
+  const range = high ? `${amount(low)}–${amount(high)}` : amount(low);
+  return `${range} TND${unit ? ` / ${unit}` : ''}`;
 }
 
 /** Whole days from `today` to the ISO date `iso` (negative when it is past). */

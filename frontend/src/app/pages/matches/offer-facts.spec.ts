@@ -31,10 +31,14 @@ describe('Offer facts', () => {
     expect(workModeLabel(null)).toBeNull();
   });
 
-  it('adds the currency to a bare amount only', () => {
-    expect(salaryLabel('1500')).toBe('1500 DT');
-    expect(salaryLabel('1 500,000')).toBe('1 500,000 DT');
-    expect(salaryLabel('1500 DT')).toBe('1500 DT');
+  it('words Keejob salaries in English and keeps other shapes as published', () => {
+    expect(salaryLabel('800 - 1000 TND / Mois')).toBe('800–1,000 TND / month');
+    expect(salaryLabel('1800 - 1900 TND / Mois')).toBe('1,800–1,900 TND / month');
+    expect(salaryLabel('2 000 - 3 000 TND / mois')).toBe('2,000–3,000 TND / month');
+    expect(salaryLabel('24000 TND / An')).toBe('24,000 TND / year');
+    expect(salaryLabel('1500 DT')).toBe('1,500 TND');
+    expect(salaryLabel('1500')).toBe('1,500 TND');
+    expect(salaryLabel('1000 TND / Lune')).toBe('1000 TND / Lune');
     expect(salaryLabel('Entre 1000 et 1200 DT')).toBe('Entre 1000 et 1200 DT');
     expect(salaryLabel('  ')).toBeNull();
   });
@@ -79,7 +83,7 @@ describe('Offer facts', () => {
       ],
     }), TODAY);
     expect(chips.map((c) => [c.tone, c.text])).toEqual([
-      ['plain', '1800 DT'],
+      ['plain', '1,800 TND'],
       ['soon', 'Closes in 3 days'],
       ['new', 'Posted yesterday'],
       ['warn', 'Asks for English'],

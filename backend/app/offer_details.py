@@ -46,6 +46,29 @@ def clean_value(value) -> str | None:
     return text
 
 
+def clean_salary(value) -> str | None:
+    """The published salary, or None when it is a placeholder.
+
+    Besides "Non communiqué", some recruiters fill Keejob's salary range with
+    dummy amounts to get past the form: "1 TND / Mois", "1 - 2 TND / Mois",
+    "1111 - 2222 TND / Mois". A monthly amount under 100 TND is not a salary,
+    and a range made only of repeated digits is not one either; both are
+    treated as not disclosed rather than shown as a fact.
+    """
+    text = clean_value(value)
+    if text is None:
+        return None
+    amounts = [a.replace(" ", "") for a in re.findall(r"\d[\d ]*\d|\d", text)]
+    if not amounts:
+        return text
+    monthly = re.search(r"/\s*mois\b", text, re.IGNORECASE) is not None
+    if monthly and max(int(a) for a in amounts) < 100:
+        return None
+    if all(len(a) >= 3 and len(set(a)) == 1 for a in amounts):
+        return None
+    return text
+
+
 def parse_date(value) -> date | None:
     if isinstance(value, date):
         return value
@@ -76,7 +99,7 @@ def details_from_row(row: dict, readable: list[str]) -> OfferDetailsOut:
     return OfferDetailsOut(
         sector=clean_value(row.get("sector")),
         work_mode=clean_value(row.get("work_mode")),
-        salary=clean_value(row.get("salary")),
+        salary=clean_salary(row.get("salary")),
         published_at=parse_date(row.get("published_at")),
         closes_at=parse_date(row.get("valid_through")),
         languages=language_needs(row.get("required_languages"), readable),
