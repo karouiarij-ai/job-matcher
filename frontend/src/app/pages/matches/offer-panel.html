@@ -1,0 +1,76 @@
+@let r = rec;
+
+<header class="head">
+  <div class="who">
+    <p class="kicker">#{{ data.rank }} for you · match {{ score }} / 100</p>
+    <h2 mat-dialog-title id="offer-title">{{ r.title }}</h2>
+    @if (r.company) {
+      <p class="company">{{ r.company }}</p>
+    }
+  </div>
+  <button mat-icon-button mat-dialog-close type="button" aria-label="Close the offer details">
+    <mat-icon>close</mat-icon>
+  </button>
+</header>
+
+<mat-dialog-content class="content">
+  <section class="group" aria-labelledby="o-facts">
+    <h3 id="o-facts">At a glance</h3>
+    <dl class="facts">
+      @for (f of facts(); track f.label) {
+        <div class="fact" [class.fact--missing]="f.missing" [class.fact--flag]="f.flag">
+          <dt><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon>{{ f.label }}</dt>
+          <dd>{{ f.value }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  @if (languages().length) {
+    <section class="group" aria-labelledby="o-lang">
+      <h3 id="o-lang">Languages asked for</h3>
+      <ul class="langs">
+        @for (l of languages(); track l.name) {
+          <li class="lang" [class.lang--reads]="l.reads">
+            <mat-icon aria-hidden="true">{{ l.reads ? 'check_circle' : 'help' }}</mat-icon>
+            <span class="lang__name">{{ l.name }}</span>
+            <span class="lang__note">{{ l.note }}</span>
+          </li>
+        }
+      </ul>
+      @if (hasUnread()) {
+        <p class="note">Languages missing from your CV do not hide the offer. If you speak them, add them to your profile.</p>
+      }
+    </section>
+  }
+
+  <section class="group" aria-labelledby="o-desc">
+    <h3 id="o-desc">Description</h3>
+    @if (paragraphs().length) {
+      <div class="desc">
+        @for (p of paragraphs(); track $index) {
+          <p>{{ p }}</p>
+        }
+      </div>
+    } @else {
+      <p class="note">The offer has no description.</p>
+    }
+    @if (r.url) {
+      <a class="view" [href]="r.url" target="_blank" rel="noopener noreferrer" (click)="open()">
+        View the original offer<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> (opens in a new tab)</span>
+      </a>
+    }
+  </section>
+</mat-dialog-content>
+
+<mat-dialog-actions class="actions">
+  <button mat-stroked-button type="button" class="act act--pass" (click)="react('dismiss')">
+    <mat-icon aria-hidden="true">close</mat-icon>Pass
+  </button>
+  <button mat-stroked-button type="button" class="act" (click)="react('save')">
+    <mat-icon aria-hidden="true">bookmark</mat-icon>Save
+  </button>
+  <button mat-flat-button type="button" class="act act--like" (click)="react('like')">
+    <mat-icon aria-hidden="true">favorite</mat-icon>Like
+  </button>
+</mat-dialog-actions>

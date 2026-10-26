@@ -112,6 +112,25 @@ export interface RequirementsOut {
   education: EducationRuleOut | null;
 }
 
+/** One language the offer asks for, against the languages the candidate reads. */
+export interface LanguageNeedOut {
+  code: string;                   // ISO 639-1
+  candidate_reads: boolean;
+  /** Not Arabic, French or English: the ranking hides such offers from candidates who do not read it. */
+  blocking: boolean;
+}
+
+/** Practical facts about the job; null when the offer does not say. */
+export interface OfferDetailsOut {
+  sector: string | null;
+  work_mode: string | null;       // as published: "Sur site", "Hybride", "À distance"…
+  salary: string | null;          // as published
+  published_at: string | null;    // ISO date
+  closes_at: string | null;       // ISO date
+  languages: LanguageNeedOut[];   // empty when the offer lists none
+  description: string | null;     // paragraphs separated by newlines
+}
+
 export interface RecommendationOut {
   offer_id: number;
   title: string;
@@ -125,6 +144,7 @@ export interface RecommendationOut {
   breakdown: FieldScoreOut[] | null;
   skills: SkillsOut | null;
   requirements: RequirementsOut | null;
+  details?: OfferDetailsOut | null;
 }
 
 export interface AppliedFilters {

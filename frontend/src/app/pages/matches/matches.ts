@@ -38,6 +38,7 @@ import {
 import { FilterPanel, FilterPanelData } from './filter-panel';
 import { MatchCard } from './match-card';
 import { offerName } from './match-explain';
+import { OfferPanel, OfferPanelData, PanelReaction } from './offer-panel';
 import { Swipe, axisOf, decide, lean } from './swipe';
 
 /** Offers asked for at a time. */
@@ -312,6 +313,31 @@ export class Matches implements OnInit {
       .subscribe((next) => next && this.setFilters(next));
   }
 
+  /**
+   * The whole offer of the front card, from its "More details" button. A
+   * reaction chosen in the panel goes through react(), like a swipe, so the
+   * card flies out, the counters move and Undo brings it back.
+   */
+  protected openDetails(item: DeckItem): void {
+    const phone = this.breakpoints.isMatched(PHONE);
+    const config: MatDialogConfig<OfferPanelData> = {
+      data: { rec: item.rec, rank: item.rank, onOpen: () => this.opened(item) },
+      ariaLabelledBy: 'offer-title',
+      autoFocus: 'dialog',
+      restoreFocus: true,
+      ...(phone
+        ? { width: '100vw', maxWidth: '100vw', maxHeight: '92dvh', position: { bottom: '0' }, panelClass: ['km-filters', 'km-filters--sheet'] }
+        : { width: '680px', maxWidth: 'calc(100vw - 32px)', maxHeight: '88dvh', panelClass: 'km-filters' }),
+    };
+    this.dialog
+      .open<OfferPanel, OfferPanelData, PanelReaction>(OfferPanel, config)
+      .afterClosed()
+      .subscribe((reaction) => {
+        // The deck may have moved on (the panel stays open over a refill): react only to this card.
+        if (reaction && this.front()?.rec.offer_id === item.rec.offer_id) this.react(reaction);
+      });
+  }
+
   protected removeFilter(chip: FilterChip): void {
     this.setFilters(withoutChip(this.filters(), chip));
   }
@@ -484,6 +510,8 @@ export class Matches implements OnInit {
   @HostListener('document:keydown', ['$event'])
   protected onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    // An open dialog (filters, offer details) owns the keyboard: an arrow there must not swipe the card behind.
+    if (this.dialog.openDialogs.length) return;
     const target = event.target;
     if (target instanceof Element &&
         target.closest('input, textarea, select, [contenteditable], a, .mat-mdc-snack-bar-container')) return;

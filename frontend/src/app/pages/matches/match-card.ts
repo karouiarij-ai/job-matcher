@@ -15,22 +15,20 @@ import {
   penaltyPoints,
   points,
 } from './match-explain';
+import { glanceChips, languageName, workModeLabel } from './offer-facts';
 import { ScoreRing } from './score-ring';
 
 /** Chips shown before "+N more": enough for a real gap list, short enough to fit a phone. */
 export const CHIP_LIMIT = 8;
 
-/** The offer's language code (offers.language), as the card names it. */
-const LANGUAGE_NAMES: Record<string, string> = {
-  fr: 'French', en: 'English', ar: 'Arabic', de: 'German', it: 'Italian', es: 'Spanish',
-  pt: 'Portuguese', ru: 'Russian', tr: 'Turkish', nl: 'Dutch', zh: 'Chinese',
-};
-
 /**
- * One explained recommendation: the score ring, the offer, then why it was
- * recommended (skills the candidate has and lacks, the requirements, and
- * how the score is made). Presentational only: the deck owns the gestures
- * and the reactions.
+ * One explained recommendation: the score ring, the offer and the few facts
+ * that change a decision at a glance (salary, a near closing date, a recent
+ * posting, a language the CV does not show), then why it was recommended
+ * (skills the candidate has and lacks, the requirements, and how the score
+ * is made). The rest of the offer waits behind "More details", so the card
+ * stays light to swipe. Presentational only: the deck owns the gestures,
+ * the reactions and the details panel.
  */
 @Component({
   selector: 'km-match-card',
@@ -46,14 +44,21 @@ export class MatchCard {
   readonly skillsMode = input<SkillsMode | null>(null);
   /** The candidate followed the link to the original offer. */
   readonly opened = output<void>();
+  /** The candidate asked for the whole offer. */
+  readonly moreDetails = output<void>();
+
+  /** Read once: a card is on screen for minutes, not days. */
+  private readonly today = new Date();
 
   protected readonly allMatched = signal(false);
   protected readonly allMissing = signal(false);
 
   protected readonly languageName = computed(() => {
     const code = this.rec().language;
-    return code ? (LANGUAGE_NAMES[code] ?? code.toUpperCase()) : null;
+    return code ? languageName(code) : null;
   });
+  protected readonly workMode = computed(() => workModeLabel(this.rec().details?.work_mode));
+  protected readonly glance = computed(() => glanceChips(this.rec().details, this.today));
 
   protected readonly matched = computed(() => {
     const s = this.rec().skills;

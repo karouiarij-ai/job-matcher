@@ -196,6 +196,32 @@ describe('Matches deck', () => {
     expect(ctx.deck.counts().save).toBe(1);
   });
 
+  it('opens the whole offer from the card and applies the reaction chosen there', () => {
+    const ctx = open(ids(1, BATCH).map((o) => ({ ...o, details: {
+      sector: 'Finance', work_mode: 'Sur site', salary: '1800', published_at: null, closes_at: null,
+      languages: [], description: 'Tenir la comptabilité',
+    } })));
+    expect(ctx.el.querySelector('.slot')!.textContent).toContain('1800 DT');
+    (ctx.el.querySelector('.slot .details-btn') as HTMLButtonElement).click();
+    ctx.fixture.detectChanges();
+    const panel = document.querySelector('km-offer-panel') as HTMLElement;
+    expect(panel.textContent).toContain('Tenir la comptabilité');
+
+    // The keyboard belongs to the panel: an arrow must not swipe the card behind it.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    vi.advanceTimersByTime(400);
+    http.expectNone('/api/candidates/80/feedback');
+
+    (panel.querySelector('.act--like') as HTMLButtonElement).click();
+    vi.advanceTimersByTime(400);
+    ctx.fixture.detectChanges();
+    const req = http.expectOne('/api/candidates/80/feedback');
+    expect(req.request.body).toMatchObject({ offer_id: 1, action: 'like' });
+    req.flush(ok(41, 1));
+    ctx.fixture.detectChanges();
+    expect(ctx.el.querySelector('.slot')!.textContent).toContain('Offer 2');
+  });
+
   it('undoes the last reaction with its event id and brings the card back on top', () => {
     const ctx = open(ids(1, BATCH));
     swipe(ctx, 'like');

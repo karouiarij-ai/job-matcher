@@ -1,0 +1,259 @@
+// The offer details panel: a header that stays put, the facts as a two-column
+// list, the description at reading width, and the three reactions pinned at
+// the bottom so they stay reachable however long the description is.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 20px 12px 14px 24px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  // mat-dialog-title brings its own padding and line box; the header sets them.
+  h2 {
+    padding: 0;
+    margin: 2px 0 0;
+    font-family: var(--km-display);
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+.who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kicker {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
+.company {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.content {
+  display: grid;
+  padding-top: 0;
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+// ---------------------------------------------------------------- facts
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+
+  dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant);
+
+    mat-icon {
+      width: 16px;
+      height: 16px;
+      font-size: 16px;
+    }
+  }
+
+  dd {
+    margin: 0 0 0 22px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  &--missing dd {
+    font-weight: 500;
+    font-style: italic;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &--flag dd {
+    color: var(--km-missing);
+  }
+}
+
+// ---------------------------------------------------------------- languages
+
+.langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 8px;
+  border-radius: var(--km-radius-chip);
+  background: var(--km-missing-soft);
+  color: var(--km-missing);
+  font-size: 14px;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &--reads {
+    background: var(--km-match-soft);
+    color: var(--km-match);
+  }
+}
+
+.lang__name {
+  font-weight: 700;
+}
+
+.lang__note {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// ---------------------------------------------------------------- description
+
+.desc {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--mat-sys-on-surface);
+
+  p {
+    white-space: pre-line;   // the offer's single line breaks (bullet lists) stay
+    overflow-wrap: anywhere;
+  }
+}
+
+.view {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+// ---------------------------------------------------------------- actions
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 8px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.act {
+  margin: 0 !important;   // Material spaces adjacent dialog buttons; the grid does it here
+  min-height: 44px;
+
+  mat-icon {
+    margin-right: 6px;
+  }
+
+  &--pass {
+    color: var(--km-down);
+  }
+}
+
+@media (max-width: 600px) {
+  .head {
+    padding: 16px 8px 12px 18px;
+
+    h2 {
+      font-size: 20px;
+    }
+  }
+
+  .facts {
+    gap: 12px 14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

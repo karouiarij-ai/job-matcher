@@ -30,10 +30,16 @@
 
 // ---------------------------------------------------------------- header
 
+// Wide cards: the ring on the left, title and meta stacked on the right.
+// Phones: ring and title side by side, the meta under both at full width,
+// so the chips wrap on a line instead of piling up in a narrow column.
 .head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 18px;
+  grid-template-areas:
+    'ring who'
+    'ring meta';
+  column-gap: 18px;
   align-items: center;
   padding: 20px 22px 18px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
@@ -41,9 +47,18 @@
 
 km-score-ring {
   --ring-size: 104px;
+  grid-area: ring;
+}
+
+.meta {
+  grid-area: meta;
+  align-self: start;
+  min-width: 0;
 }
 
 .who {
+  grid-area: who;
+  align-self: end;
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -92,12 +107,94 @@ km-score-ring {
   }
 }
 
+// The glance row: at most a few chips, each a fact that changes a decision.
+// Tones reuse the explanation colors: ochre for what the candidate should
+// weigh (a near deadline, a language the CV does not show), primary for new.
+.glance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glance__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--km-radius-chip);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  &--soon,
+  &--warn {
+    background: var(--km-missing-soft);
+    color: var(--km-missing);
+  }
+
+  &--new {
+    background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+    color: var(--mat-sys-primary);
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 8px;
+}
+
+.details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border: 1.5px solid var(--mat-sys-outline-variant);
+  border-radius: var(--km-radius-chip);
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+    border-color: var(--mat-sys-outline);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--mat-sys-primary);
+  }
+}
+
 .view {
-  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 6px;
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
@@ -377,12 +474,23 @@ km-score-ring {
 
 @media (max-width: 480px) {
   .head {
-    gap: 14px;
+    grid-template-areas:
+      'ring who'
+      'meta meta';
+    column-gap: 14px;
     padding: 16px;
   }
 
+  .who {
+    align-self: center;
+  }
+
+  .meta {
+    margin-top: 4px;
+  }
+
   km-score-ring {
-    --ring-size: 84px;
+    --ring-size: 76px;
   }
 
   .title {

@@ -8,6 +8,8 @@
     @if (r.company) {
       <p class="company">{{ r.company }}</p>
     }
+  </div>
+  <div class="meta">
     <ul class="facts">
       @if (r.city) {
         <li><mat-icon aria-hidden="true">location_on</mat-icon><span class="sr">City: </span>{{ r.city }}</li>
@@ -15,15 +17,34 @@
       @if (r.contract_type) {
         <li><mat-icon aria-hidden="true">work</mat-icon><span class="sr">Contract: </span>{{ r.contract_type }}</li>
       }
+      @if (workMode()) {
+        <li><mat-icon aria-hidden="true">apartment</mat-icon><span class="sr">Work mode: </span>{{ workMode() }}</li>
+      }
       @if (languageName()) {
         <li><mat-icon aria-hidden="true">translate</mat-icon><span class="sr">Offer written in </span>{{ languageName() }}</li>
       }
     </ul>
-    @if (r.url) {
-      <a class="view" [href]="r.url" target="_blank" rel="noopener noreferrer" (click)="opened.emit()">
-        View the original offer<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> (opens in a new tab)</span>
-      </a>
+    @if (glance().length) {
+      <ul class="glance" aria-label="At a glance">
+        @for (c of glance(); track c.text) {
+          <li class="glance__chip glance__chip--{{ c.tone }}">
+            <mat-icon aria-hidden="true">{{ c.icon }}</mat-icon><span class="sr">{{ c.label }}</span>{{ c.text }}
+          </li>
+        }
+      </ul>
     }
+    <div class="links">
+      @if (r.details) {
+        <button type="button" class="details-btn" (click)="moreDetails.emit()">
+          <mat-icon aria-hidden="true">article</mat-icon>More details
+        </button>
+      }
+      @if (r.url) {
+        <a class="view" [href]="r.url" target="_blank" rel="noopener noreferrer" (click)="opened.emit()">
+          View the original offer<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> (opens in a new tab)</span>
+        </a>
+      }
+    </div>
   </div>
 </header>
 
