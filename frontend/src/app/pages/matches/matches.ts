@@ -18,11 +18,14 @@ import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { Subscription } from 'rxjs';
 
 import { CandidateApi } from '../../core/api/api';
 import { FacetsOut, RecommendationOut, SkillsMode } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import { problemText } from '../../core/ui/problems';
+import { StateMessage } from '../../core/ui/state';
 import {
   DeckFilters,
   FilterChip,
@@ -120,7 +123,7 @@ interface Drag {
  */
 @Component({
   selector: 'km-matches',
-  imports: [MatButtonModule, MatIconModule, MatSnackBarModule, MatchCard, RouterLink],
+  imports: [MatButtonModule, MatIconModule, MatSnackBarModule, MatchCard, NgTemplateOutlet, RouterLink, StateMessage],
   templateUrl: './matches.html',
   styleUrl: './matches.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -203,6 +206,16 @@ export class Matches implements OnInit {
       this.filters.set(next);
       if (this.ready) this.restart();
     });
+    this.start();
+  }
+
+  /** After a failed first load: ask again, from the loading state. */
+  protected retry(): void {
+    this.load.set({ kind: 'loading' });
+    this.start();
+  }
+
+  private start(): void {
     const id = this.session.id();
     if (id === null) {
       this.load.set({ kind: 'no-cv' });
@@ -226,7 +239,7 @@ export class Matches implements OnInit {
             this.session.forget();
             this.load.set({ kind: 'no-cv' });
           } else {
-            this.load.set({ kind: 'failed', message: 'Your matches could not be loaded. Check that the API is running, then reload.' });
+            this.load.set({ kind: 'failed', message: problemText(err) });
           }
         },
       });
@@ -264,7 +277,7 @@ export class Matches implements OnInit {
           this.fetchError.set(
             err.status === 409
               ? 'Your profile is being updated. Try again in a moment.'
-              : 'New matches could not be loaded. Check that the API is running.',
+              : problemText(err),
           );
         },
       });
@@ -289,9 +302,9 @@ export class Matches implements OnInit {
           this.facets = facets;
           this.showPanel(facets);
         },
-        error: () => {
+        error: (err: unknown) => {
           this.openingFilters.set(false);
-          this.snack.open('The filters could not be loaded. Check that the API is running.', 'OK', { ...TOP, duration: 5000 });
+          this.snack.open(`The filters could not be loaded. ${problemText(err)}`, 'OK', { ...TOP, duration: 5000 });
         },
       });
   }
@@ -445,7 +458,7 @@ export class Matches implements OnInit {
           this.history.update((h) => h.filter((e) => e !== entry));
           this.count(entry.reaction, -1);
           this.queue.update((q) => [entry.item, ...q]);
-          this.snack.open('Your reaction was not saved: the API did not answer. The offer is back on top.', 'OK', { ...TOP, duration: 6000 });
+          this.snack.open('Your reaction was not saved: Khedma did not answer. The offer is back on top.', 'OK', { ...TOP, duration: 6000 });
           this.settled();
         },
       });
@@ -488,7 +501,7 @@ export class Matches implements OnInit {
           // The reaction still stands on the server: show the deck as it is there.
           this.queue.update((q) => q.filter((i) => i !== entry.item));
           this.count(entry.reaction, +1);
-          this.snack.open('The undo was not saved: the API did not answer. Your reaction still stands.', 'OK', { ...TOP, duration: 6000 });
+          this.snack.open('The undo was not saved: Khedma did not answer. Your reaction still stands.', 'OK', { ...TOP, duration: 6000 });
           this.settled();
         },
       });

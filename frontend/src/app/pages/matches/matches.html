@@ -1,32 +1,40 @@
 @switch (load().kind) {
   @case ('loading') {
-    <p class="state" aria-live="polite">Loading your matches…</p>
+    <div class="layout" aria-busy="true">
+      <div class="intro">
+        <span class="km-skel" style="--h: 40px; --w: 70%"></span>
+        <span class="km-skel" style="--w: 90%"></span>
+        <span class="km-skel" style="--w: 60%"></span>
+      </div>
+      <div class="deck">
+        <div class="stage"><ng-container *ngTemplateOutlet="cardSkeleton" /></div>
+      </div>
+    </div>
+    <p class="sr" aria-live="polite">Loading your matches…</p>
   }
   @case ('no-cv') {
-    <section class="state">
-      <h1>No matches yet</h1>
-      <p>Upload your CV first: your matches are ranked from the profile we build from it.</p>
-      <a mat-flat-button routerLink="/upload">Upload my CV</a>
-    </section>
+    <km-state icon="upload_file" heading="No matches yet" [level]="1">
+      Upload your CV first: your matches are ranked from the profile we build from it.
+      <a mat-flat-button kmStateAction routerLink="/upload">Upload my CV</a>
+    </km-state>
   }
   @case ('processing') {
-    <section class="state">
-      <h1>Your CV is still being read</h1>
-      <p>Your matches appear here once the reading is done.</p>
-      <a mat-flat-button routerLink="/upload">Follow the progress</a>
-    </section>
+    <km-state icon="hourglass_top" heading="Your CV is still being read" tone="wait" [level]="1">
+      Your matches appear here once the reading is done, usually within a minute.
+      <a mat-flat-button kmStateAction routerLink="/upload">Follow the progress</a>
+    </km-state>
   }
   @case ('failed') {
-    <section class="state">
-      <h1>Your matches could not be loaded</h1>
-      <p class="problem" role="alert">{{ $any(load()).message }}</p>
-    </section>
+    <km-state icon="cloud_off" heading="Your matches could not be loaded" tone="error" [level]="1">
+      {{ $any(load()).message }}
+      <button mat-flat-button kmStateAction type="button" (click)="retry()">Try again</button>
+    </km-state>
   }
   @case ('ready') {
     <div class="layout">
       <header class="intro">
-        <h1>Your matches</h1>
-        <p class="lede">
+        <h1 class="km-page-title">Your matches</h1>
+        <p class="lede km-page-lede">
           Ranked for your profile{{ profileTitle() ? ' as ' + profileTitle() : '' }}.
           <a routerLink="/profile">Edit profile</a>
         </p>
@@ -56,7 +64,7 @@
           }
         </div>
         <p class="how">Drag a card right to like it, left to pass. Save keeps it for later without deciding.</p>
-        <dl class="keys">
+        <dl class="keys km-keys">
           <div><dt><kbd>→</kbd></dt><dd>Like</dd></div>
           <div><dt><kbd>←</kbd></dt><dd>Pass</dd></div>
           <div><dt><kbd>↑</kbd></dt><dd>Save</dd></div>
@@ -96,47 +104,52 @@
           }
 
           @if (filteredOut()) {
-            <section class="end">
-              <mat-icon aria-hidden="true" class="end__icon--quiet">filter_alt_off</mat-icon>
-              <h2>No offer matches these filters</h2>
-              <p>
-                @if (filters().minScore > 0) {
-                  No offer for your profile reaches {{ filters().minScore }} / 100 here. Try a lower minimum score or
-                  more cities.
-                } @else {
-                  None of the offers for your profile fit these cities and contract types. Try adding more.
-                }
-              </p>
-              <div class="end__actions">
-                <button mat-flat-button type="button" (click)="openFilters()">Change filters</button>
-                <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
-              </div>
-            </section>
+            <km-state icon="filter_alt_off" heading="No offer matches these filters" [framed]="true">
+              @if (filters().minScore > 0) {
+                No offer for your profile reaches {{ filters().minScore }} / 100 here. Try a lower minimum score or
+                more cities.
+              } @else {
+                None of the offers for your profile fit these cities and contract types. Try adding more.
+              }
+              <button mat-flat-button kmStateAction type="button" (click)="openFilters()">Change filters</button>
+              <button mat-stroked-button kmStateAction type="button" (click)="clearFilters()">Clear filters</button>
+            </km-state>
+          } @else if (done() && dealt() === 0) {
+            <km-state icon="travel_explore" heading="No offer close to your profile yet" [framed]="true">
+              The catalogue has no open offer near your profile right now. New offers arrive every day, and
+              adding skills to your profile can bring more.
+              <a mat-stroked-button kmStateAction routerLink="/profile">Review my profile</a>
+            </km-state>
           } @else if (done()) {
-            <section class="end">
-              <mat-icon aria-hidden="true">task_alt</mat-icon>
+            <km-state icon="task_alt" tone="done" [framed]="true"
+                      [heading]="filterCount() ? 'You have seen every match for these filters' : 'You have seen all your matches'">
               @if (filterCount()) {
-                <h2>You've seen every match for these filters</h2>
-                <p>Widening the filters brings more offers. New offers also join the catalog as it refreshes.</p>
-                <div class="end__actions">
+                Widening the filters brings more offers. New offers also join the catalogue every day.
+              } @else {
+                New offers join the catalogue every day. Correcting your profile also changes the ranking.
+              }
+              @if (filterCount()) {
+                <ng-container ngProjectAs="[kmStateAction]">
                   <button mat-flat-button type="button" (click)="openFilters()">Change filters</button>
                   <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
-                </div>
+                </ng-container>
               } @else {
-                <h2>You've seen all your matches</h2>
-                <p>New offers join the catalog as it refreshes. Correcting your profile also changes the ranking.</p>
-                <a mat-stroked-button routerLink="/profile">Review my profile</a>
+                <ng-container ngProjectAs="[kmStateAction]">
+                  <a mat-stroked-button routerLink="/saved">See what you kept</a>
+                  <a mat-button routerLink="/profile">Review my profile</a>
+                </ng-container>
               }
-            </section>
+            </km-state>
           } @else if (!front()) {
-            <section class="end" aria-live="polite">
-              @if (fetchError()) {
-                <p class="problem" role="alert">{{ fetchError() }}</p>
-                <button mat-stroked-button type="button" (click)="refill()">Try again</button>
-              } @else {
-                <p>Ranking the offers for your profile…</p>
-              }
-            </section>
+            @if (fetchError()) {
+              <km-state icon="cloud_off" heading="New matches could not be loaded" tone="error" [framed]="true">
+                {{ fetchError() }}
+                <button mat-flat-button kmStateAction type="button" (click)="refill()">Try again</button>
+              </km-state>
+            } @else {
+              <ng-container *ngTemplateOutlet="cardSkeleton" />
+              <p class="sr" aria-live="polite">Ranking the offers for your profile…</p>
+            }
           }
         </div>
 
@@ -171,3 +184,30 @@
     <p class="sr" aria-live="polite">{{ announce() }}</p>
   }
 }
+
+<!-- The shape of a match card while the ranking runs. -->
+<ng-template #cardSkeleton>
+  <div class="card-skel" aria-hidden="true">
+    <div class="card-skel__head">
+      <span class="km-skel" style="--h: 76px; --w: 76px; --r: 50%"></span>
+      <div class="card-skel__lines">
+        <span class="km-skel" style="--h: 12px; --w: 30%"></span>
+        <span class="km-skel" style="--h: 22px; --w: 90%"></span>
+        <span class="km-skel" style="--h: 22px; --w: 60%"></span>
+        <span class="km-skel" style="--w: 40%"></span>
+      </div>
+    </div>
+    <div class="card-skel__chips">
+      <span class="km-skel" style="--h: 26px; --w: 70px; --r: 99px"></span>
+      <span class="km-skel" style="--h: 26px; --w: 52px; --r: 99px"></span>
+      <span class="km-skel" style="--h: 26px; --w: 84px; --r: 99px"></span>
+    </div>
+    <span class="km-skel" style="--w: 50%"></span>
+    <div class="card-skel__chips">
+      <span class="km-skel" style="--h: 28px; --w: 90px; --r: 99px"></span>
+      <span class="km-skel" style="--h: 28px; --w: 64px; --r: 99px"></span>
+      <span class="km-skel" style="--h: 28px; --w: 110px; --r: 99px"></span>
+      <span class="km-skel" style="--h: 28px; --w: 72px; --r: 99px"></span>
+    </div>
+  </div>
+</ng-template>

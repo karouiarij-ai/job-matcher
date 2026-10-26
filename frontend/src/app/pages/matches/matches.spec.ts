@@ -177,8 +177,27 @@ describe('Matches deck', () => {
     swipe(ctx, 'dismiss');
     http.expectOne('/api/candidates/80/feedback').flush({});
     ctx.fixture.detectChanges();
-    expect(ctx.el.textContent).toContain("You've seen all your matches");
+    expect(ctx.el.textContent).toContain('You have seen all your matches');
     expect(ctx.el.querySelector('.act--like')!.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('tells an empty deck apart from a deck that was seen to the end', () => {
+    const ctx = open([]);
+    expect(ctx.el.textContent).toContain('No offer close to your profile yet');
+    expect(ctx.el.textContent).not.toContain('You have seen all');
+  });
+
+  it('words a failed ranking for the candidate, with a way to try again', () => {
+    TestBed.inject(CandidateSession).remember(80);
+    const fixture = TestBed.createComponent(Matches);
+    fixture.detectChanges();
+    http.expectOne('/api/candidates/80').flush(candidate());
+    http.expectOne(`/api/candidates/80/recommendations?k=${BATCH}`).flush('down', { status: 500, statusText: 'Down' });
+    fixture.detectChanges();
+    const ctx = { el: fixture.nativeElement as HTMLElement };
+    expect(ctx.el.textContent).toContain('New matches could not be loaded');
+    expect(ctx.el.textContent).not.toContain('API');
+    expect(ctx.el.querySelector('km-state[role="alert"] button')).not.toBeNull();
   });
 
   const ok = (id: number, offer_id: number, action = 'like') =>

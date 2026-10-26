@@ -82,7 +82,7 @@
   border-radius: var(--km-radius-card);
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-lowest);
-  box-shadow: 0 22px 44px -30px color-mix(in srgb, var(--mat-sys-primary) 55%, transparent);
+  box-shadow: 0 22px 44px -30px var(--km-shadow-tint);
 
   h1 {
     font-size: 28px;
@@ -108,8 +108,8 @@
   margin-bottom: 14px;
   padding: 10px 14px;
   border-radius: 12px;
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+  background: var(--km-error-soft);
+  color: var(--km-on-error-soft);
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.4;

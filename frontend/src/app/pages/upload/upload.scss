@@ -17,17 +17,7 @@
   max-width: 620px;
 }
 
-h1 {
-  font-size: clamp(32px, 4.5vw, 44px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-}
-
 .lede {
-  font-size: 18px;
-  color: var(--mat-sys-on-surface-variant);
-  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -86,8 +76,12 @@ h1 {
   color: var(--mat-sys-on-surface-variant);
 }
 
+// The same tonal container as the sign-in errors, in both themes.
 .problem {
-  color: var(--mat-sys-error);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--km-error-soft);
+  color: var(--km-on-error-soft);
   font-weight: 600;
 }
 
@@ -290,7 +284,7 @@ h1 {
   border-radius: 14px;
   background: var(--mat-sys-surface-container-lowest);
   border: 1px solid var(--mat-sys-outline-variant);
-  box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+  box-shadow: 0 18px 40px -24px var(--km-shadow-tint);
   display: flex;
   flex-direction: column;
   gap: 11px;

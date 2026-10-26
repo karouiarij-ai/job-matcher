@@ -1,26 +1,34 @@
 @switch (load().kind) {
   @case ('loading') {
-    <p class="state" aria-live="polite">Loading your profile…</p>
+    <div class="skel" aria-busy="true">
+      <span class="km-skel" style="--h: 40px; --w: min(420px, 80%)"></span>
+      <span class="km-skel" style="--w: min(560px, 95%)"></span>
+      @for (block of [1, 2, 3]; track block) {
+        <div class="skel__block">
+          <span class="km-skel" style="--h: 18px; --w: 140px"></span>
+          <span class="km-skel" style="--h: 56px"></span>
+        </div>
+      }
+    </div>
+    <p class="sr-only" aria-live="polite">Loading your profile…</p>
   }
   @case ('no-cv') {
-    <section class="state">
-      <h1>No profile yet</h1>
-      <p class="lede">Upload your CV first: we read it and build the profile you review here.</p>
-      <a mat-flat-button routerLink="/upload">Upload my CV</a>
-    </section>
+    <km-state icon="upload_file" heading="No profile yet" [level]="1">
+      Upload your CV first: we read it and build the profile you review here.
+      <a mat-flat-button kmStateAction routerLink="/upload">Upload my CV</a>
+    </km-state>
   }
   @case ('processing') {
-    <section class="state">
-      <h1>Your CV is still being read</h1>
-      <p class="lede">The profile appears here once the reading is done.</p>
-      <a mat-flat-button routerLink="/upload">Follow the progress</a>
-    </section>
+    <km-state icon="hourglass_top" heading="Your CV is still being read" tone="wait" [level]="1">
+      The profile appears here once the reading is done, usually within a minute.
+      <a mat-flat-button kmStateAction routerLink="/upload">Follow the progress</a>
+    </km-state>
   }
   @case ('failed') {
-    <section class="state">
-      <h1>Your profile could not be loaded</h1>
-      <p class="problem" role="alert">{{ $any(load()).message }}</p>
-    </section>
+    <km-state icon="cloud_off" heading="Your profile could not be loaded" tone="error" [level]="1">
+      {{ $any(load()).message }}
+      <button mat-flat-button kmStateAction type="button" (click)="retry()">Try again</button>
+    </km-state>
   }
   @case ('ready') {
     @let f = form()!;
@@ -31,8 +39,8 @@
     <div class="layout">
       <form class="main" (submit)="$event.preventDefault(); save(true)" novalidate>
         <header class="intro">
-          <h1>Review your profile</h1>
-          <p class="lede">
+          <h1 class="km-page-title">Review your profile</h1>
+          <p class="km-page-lede">
             This is what we read in your CV. Correct anything wrong or missing: your matches
             are computed from it.
           </p>

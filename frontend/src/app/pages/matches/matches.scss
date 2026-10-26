@@ -2,20 +2,6 @@
 // on phones. Cards share one grid cell; the ones behind peek out at the
 // bottom (scaled from their bottom edge), so the deck reads as a pile.
 
-.state {
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-  max-width: 560px;
-  padding-top: 24px;
-  color: var(--mat-sys-on-surface-variant);
-
-  h1 {
-    color: var(--mat-sys-on-surface);
-    font-size: 32px;
-  }
-}
-
 .problem {
   color: var(--mat-sys-error);
   font-weight: 600;
@@ -53,7 +39,7 @@
   grid-template-columns: minmax(220px, 300px) minmax(0, 460px);
   justify-content: center;
   gap: 64px;
-  padding-top: 32px;
+  padding-top: 16px;
   align-items: start;
 }
 
@@ -62,18 +48,9 @@
   gap: 12px;
   position: sticky;
   top: 96px;
-
-  h1 {
-    font-size: 36px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
 }
 
 .lede {
-  font-size: 16px;
-  color: var(--mat-sys-on-surface-variant);
-
   a {
     font-weight: 700;
     white-space: nowrap;
@@ -313,43 +290,38 @@ kbd {
   }
 }
 
-.end {
+// States and the loading card take the place of a card in the stack.
+.stage > km-state,
+.card-skel {
   grid-area: 1 / 1;
+}
+
+.card-skel {
+  box-sizing: border-box;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 12px;
-  padding: 32px;
-  text-align: center;
-  border: 1.5px dashed var(--mat-sys-outline-variant);
+  align-content: start;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--km-radius-card);
-  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container-lowest);
 
-  h2 {
-    font-size: 24px;
-    color: var(--mat-sys-on-surface);
+  &__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
   }
 
-  p {
-    max-width: 34ch;
+  &__lines {
+    display: grid;
+    gap: 10px;
   }
 
-  mat-icon {
-    width: 40px;
-    height: 40px;
-    font-size: 40px;
-    color: var(--km-match);
-
-    &.end__icon--quiet {
-      color: var(--mat-sys-on-surface-variant);
-    }
-  }
-
-  &__actions {
+  &__chips {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
+    gap: 8px;
   }
 }
 
@@ -438,15 +410,7 @@ kbd {
   // the intro shrinks to two short lines and the card takes what is left.
   .intro {
     position: static;
-    gap: 2px;
-
-    h1 {
-      font-size: 24px;
-    }
-  }
-
-  .lede {
-    font-size: 14px;
+    gap: 4px;
   }
 
   // One row under the title: the button, then the active filters scrolling

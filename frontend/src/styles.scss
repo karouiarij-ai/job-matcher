@@ -49,9 +49,25 @@ html {
   --km-ok: light-dark(#23764a, #6fd39a);
   --km-down: light-dark(#b3261e, #ffb4ab);
 
+  // Errors in a tonal container: soft red on light, deep red-brown on dark,
+  // so an error reads with the same weight in both themes.
+  --km-error: light-dark(#b3261e, #ffb4ab);
+  --km-error-soft: light-dark(#fce8e6, #3d1a18);
+  --km-on-error-soft: light-dark(#8c1d18, #ffdad6);
+
+  // Shadows only exist on light: on dark a shadow reads as a glow, and cards
+  // are set apart by their border and surface instead.
+  --km-shadow-tint: light-dark(color-mix(in srgb, var(--mat-sys-primary) 55%, transparent), transparent);
+
+  // Dialogs and sheets sit one step above the page in dark mode.
+  --km-raised: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container-high));
+
   --km-radius-card: 20px;
   --km-radius-chip: 999px;
   --km-content: 1120px;
+
+  // One type scale for the page titles of every page (home keeps its hero).
+  --km-title-size: clamp(28px, 18px + 1.6vw, 40px);
 }
 
 body {
@@ -68,6 +84,9 @@ h1, h2, h3 {
   font-family: var(--km-display);
   text-wrap: balance;
   margin: 0;
+  // The body line height is a fixed 24 px (Material body-large): without
+  // this, a heading larger than 24 px overlaps itself when it wraps.
+  line-height: 1.15;
 }
 
 p {
@@ -92,6 +111,91 @@ a {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+// ---------------------------------------------------------------- page header
+// Every page opens the same way: a title on one type scale, a lede, then the
+// page. Components add the classes to their own header elements.
+
+.km-page-head {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.km-page-title {
+  font-family: var(--km-display);
+  font-size: var(--km-title-size);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-variation-settings: 'opsz' 96;
+}
+
+.km-page-lede {
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--mat-sys-on-surface-variant);
+
+  a {
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 600px) {
+  .km-page-head {
+    margin-bottom: 20px;
+  }
+
+  .km-page-lede {
+    font-size: 15.5px;
+  }
+}
+
+// ---------------------------------------------------------------- skeletons
+// Grey blocks in the shape of the content while it loads, so the page does
+// not jump when it arrives. The shimmer stops with reduced motion.
+
+.km-skel {
+  display: block;
+  height: var(--h, 14px);
+  width: var(--w, 100%);
+  border-radius: var(--r, 8px);
+  background: linear-gradient(90deg, var(--mat-sys-surface-container-high) 0 40%,
+    var(--mat-sys-surface-container-highest) 50%, var(--mat-sys-surface-container-high) 60% 100%) 0 0 / 300% 100%;
+  animation: km-shimmer 1.6s linear infinite;
+}
+
+@keyframes km-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+// ---------------------------------------------------------------- input type
+// Keyboard hints only where there is a keyboard and a pointer; touch screens
+// get the button's name instead.
+
+@media (hover: none) {
+  .km-keys {
+    display: none !important;
+  }
+}
+
+@media (hover: hover) {
+  .km-touch {
+    display: none !important;
+  }
+}
+
+// ---------------------------------------------------------------- dialogs
+
+.mat-mdc-dialog-container {
+  --mat-dialog-container-color: var(--km-raised);
+}
+
+.cdk-overlay-dark-backdrop {
+  background: light-dark(rgb(15 20 35 / 0.36), rgb(0 0 0 / 0.62));
 }
 
 // ---------------------------------------------------------------- filter panel

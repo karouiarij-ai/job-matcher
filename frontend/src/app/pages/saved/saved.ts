@@ -12,6 +12,8 @@ import { forkJoin } from 'rxjs';
 import { CandidateApi } from '../../core/api/api';
 import { FeedbackAction } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import { problemText } from '../../core/ui/problems';
+import { StateMessage } from '../../core/ui/state';
 
 /** One row of the page: a saved or a liked offer. */
 export interface KeptOffer {
@@ -47,7 +49,7 @@ export function shortDate(iso: string, today = new Date()): string {
  */
 @Component({
   selector: 'km-saved',
-  imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, MatSnackBarModule, MatTooltipModule, RouterLink],
+  imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, MatSnackBarModule, MatTooltipModule, RouterLink, StateMessage],
   templateUrl: './saved.html',
   styleUrl: './saved.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +68,16 @@ export class Saved implements OnInit {
   private candidateId = 0;
 
   ngOnInit(): void {
+    this.start();
+  }
+
+  /** After a failed load: ask again, from the loading state. */
+  protected retry(): void {
+    this.load.set({ kind: 'loading' });
+    this.start();
+  }
+
+  private start(): void {
     const id = this.session.id();
     if (id === null) {
       this.load.set({ kind: 'no-cv' });
@@ -87,7 +99,7 @@ export class Saved implements OnInit {
             this.session.forget();
             this.load.set({ kind: 'no-cv' });
           } else {
-            this.load.set({ kind: 'failed', message: 'Your saved offers could not be loaded. Check that the API is running, then reload.' });
+            this.load.set({ kind: 'failed', message: problemText(err) });
           }
         },
       });
@@ -114,7 +126,7 @@ export class Saved implements OnInit {
       },
       error: () => {
         this.putBack(offer, index);
-        this.snack.open('The offer could not be removed: the API did not answer.', 'OK', { duration: 6000 });
+        this.snack.open('The offer could not be removed: Khedma did not answer. Try again in a moment.', 'OK', { duration: 6000 });
       },
     });
   }
@@ -124,7 +136,7 @@ export class Saved implements OnInit {
     this.log(offer.offer_id, 'save').subscribe({
       error: () => {
         this.saved.update((list) => list.filter((o) => o !== offer));
-        this.snack.open('The offer could not be saved again: the API did not answer.', 'OK', { duration: 6000 });
+        this.snack.open('The offer could not be saved again: Khedma did not answer. Try again in a moment.', 'OK', { duration: 6000 });
       },
     });
   }

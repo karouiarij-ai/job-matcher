@@ -21,6 +21,8 @@ import { Router, RouterLink } from '@angular/router';
 import { CandidateApi } from '../../core/api/api';
 import { CandidateDetail } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import { problemText } from '../../core/ui/problems';
+import { StateMessage } from '../../core/ui/state';
 import { ChipList } from './chip-list';
 import { Positions } from './positions';
 import {
@@ -64,6 +66,7 @@ type Load =
     MatInputModule,
     MatSnackBarModule,
     RouterLink,
+    StateMessage,
   ],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
@@ -118,6 +121,16 @@ export class Profile implements OnInit {
   });
 
   ngOnInit(): void {
+    this.start();
+  }
+
+  /** After a failed load: ask again, from the loading state. */
+  protected retry(): void {
+    this.load.set({ kind: 'loading' });
+    this.start();
+  }
+
+  private start(): void {
     const id = this.session.id();
     if (id === null) {
       this.load.set({ kind: 'no-cv' });
@@ -137,7 +150,7 @@ export class Profile implements OnInit {
             this.session.forget();   // unknown id: the database was reset
             this.load.set({ kind: 'no-cv' });
           } else {
-            this.load.set({ kind: 'failed', message: 'Your profile could not be loaded. Check that the API is running, then reload.' });
+            this.load.set({ kind: 'failed', message: problemText(err) });
           }
         },
       });

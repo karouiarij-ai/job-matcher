@@ -32,8 +32,8 @@ describe('CV file checks', () => {
 
   it('explains upload and parsing failures', () => {
     expect(uploadErrorMessage(new HttpErrorResponse({ status: 415 }))).toContain('not a real PDF');
-    expect(uploadErrorMessage(new HttpErrorResponse({ status: 0 }))).toContain('does not answer');
-    expect(parsingErrorMessage('the local LLM (Ollama) did not answer')).toContain('Start Ollama');
+    expect(uploadErrorMessage(new HttpErrorResponse({ status: 0 }))).toContain('could not be reached');
+    expect(parsingErrorMessage('the local LLM (Ollama) did not answer')).toContain('not available right now');
     expect(parsingErrorMessage('interrupted: the server stopped')).toContain('restarted');
   });
 
@@ -110,7 +110,7 @@ describe('Upload page', () => {
     http.expectOne('/api/candidates/80').flush(
       candidate({ status: 'failed', stage: null, error: 'the local LLM (Ollama) did not answer' }));
     fixture.detectChanges();
-    expect(el.querySelector('.problem')?.textContent).toContain('Start Ollama');
+    expect(el.querySelector('.problem')?.textContent).toContain('not available right now');
     expect(TestBed.inject(CandidateSession).hasCv()).toBe(false);
   });
 

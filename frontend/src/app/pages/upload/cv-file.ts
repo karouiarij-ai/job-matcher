@@ -25,7 +25,7 @@ export function fileProblem(file: File): string | null {
 export function uploadErrorMessage(err: HttpErrorResponse): string {
   switch (err.status) {
     case 0:
-      return 'The server does not answer. Check that the API is running, then try again.';
+      return 'Khedma could not be reached. Check your internet connection, then try again.';
     case 413:
       return 'This file is larger than 5 MB.';
     case 415:
@@ -39,7 +39,8 @@ export function uploadErrorMessage(err: HttpErrorResponse): string {
 export function parsingErrorMessage(error: string | null): string {
   if (!error) return 'Your CV could not be read. Try another file.';
   if (error.includes('Ollama')) {
-    return 'The language model that reads CVs is not running. Start Ollama, then upload again.';
+    // A server-side fault the candidate cannot fix: the lab shows the details.
+    return 'The service that reads CVs is not available right now. Try again in a few minutes.';
   }
   if (error.startsWith('interrupted')) {
     return 'The server restarted while your CV was being read. Upload it again.';

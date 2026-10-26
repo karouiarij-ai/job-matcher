@@ -3,8 +3,8 @@
   <section class="main">
     @switch (p.kind) {
       @case ('idle') {
-        <h1>Upload your CV</h1>
-        <p class="lede">French or English, PDF or Word. Reading it takes about a minute.</p>
+        <h1 class="km-page-title">Upload your CV</h1>
+        <p class="lede km-page-lede">French or English, PDF or Word. Reading it takes about a minute.</p>
 
         <label class="drop" [class.is-over]="dragging()" for="cv-file"
                (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
@@ -28,8 +28,8 @@
       }
 
       @case ('sending') {
-        <h1>Sending your CV</h1>
-        <p class="lede">{{ p.fileName }}</p>
+        <h1 class="km-page-title">Sending your CV</h1>
+        <p class="lede km-page-lede">{{ p.fileName }}</p>
         <div class="bar" role="progressbar" aria-label="Upload" [attr.aria-valuenow]="p.percent"
              aria-valuemin="0" aria-valuemax="100">
           <span [style.width.%]="p.percent"></span>
@@ -37,8 +37,8 @@
       }
 
       @case ('processing') {
-        <h1>Reading your CV</h1>
-        <p class="lede">
+        <h1 class="km-page-title">Reading your CV</h1>
+        <p class="lede km-page-lede">
           @if (p.fileName) { {{ p.fileName }}, }
           {{ elapsed() }} s. It usually takes about a minute: most of it is the language model at work.
         </p>
@@ -62,8 +62,8 @@
       }
 
       @case ('ready') {
-        <h1>Your profile is ready</h1>
-        <p class="lede">
+        <h1 class="km-page-title">Your profile is ready</h1>
+        <p class="lede km-page-lede">
           @if (p.reused) { You uploaded this exact file before, so its profile was reused. }
           @else { Here is what we found. Check it before looking at your matches. }
         </p>
@@ -87,7 +87,7 @@
       }
 
       @case ('failed') {
-        <h1>We could not read this CV</h1>
+        <h1 class="km-page-title">We could not read this CV</h1>
         <p class="problem" role="alert">{{ p.message }}</p>
         <div class="actions">
           <button mat-flat-button type="button" (click)="reset()">Upload another file</button>

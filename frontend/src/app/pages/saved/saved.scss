@@ -1,25 +1,6 @@
 // Saved offers: one quiet list per kind, rows separated by hairlines rather
 // than boxed one by one, so the page reads like a shortlist to work through.
 
-.state {
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-  max-width: 560px;
-  padding-top: 24px;
-  color: var(--mat-sys-on-surface-variant);
-
-  h1 {
-    color: var(--mat-sys-on-surface);
-    font-size: 32px;
-  }
-}
-
-.problem {
-  color: var(--mat-sys-error);
-  font-weight: 600;
-}
-
 .sr {
   position: absolute;
   width: 1px;
@@ -33,24 +14,18 @@
   display: grid;
   gap: 36px;
   max-width: 760px;
-  padding-top: 32px;
+  padding-top: 16px;
 }
 
 .intro {
   display: grid;
   gap: 8px;
-
-  h1 {
-    font-size: 36px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
 }
 
-.lede {
-  font-size: 16px;
-  color: var(--mat-sys-on-surface-variant);
-  max-width: 60ch;
+.row--skel .main {
+  display: grid;
+  gap: 10px;
+  width: 100%;
 }
 
 section {

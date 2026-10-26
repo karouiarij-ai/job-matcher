@@ -1,25 +1,41 @@
 @switch (load().kind) {
   @case ('loading') {
-    <p class="state" aria-live="polite">Loading your saved offers…</p>
+    <div class="page" aria-busy="true">
+      <div class="intro">
+        <span class="km-skel" style="--h: 40px; --w: min(320px, 70%)"></span>
+        <span class="km-skel" style="--w: min(520px, 95%)"></span>
+      </div>
+      <ul class="list">
+        @for (row of [1, 2, 3]; track row) {
+          <li class="row row--skel">
+            <div class="main">
+              <span class="km-skel" style="--h: 18px; --w: 70%"></span>
+              <span class="km-skel" style="--w: 45%"></span>
+              <span class="km-skel" style="--h: 12px; --w: 25%"></span>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+    <p class="sr" aria-live="polite">Loading your saved offers…</p>
   }
   @case ('no-cv') {
-    <section class="state">
-      <h1>Nothing saved yet</h1>
-      <p>Upload your CV first: you save offers from the matches ranked for your profile.</p>
-      <a mat-flat-button routerLink="/upload">Upload my CV</a>
-    </section>
+    <km-state icon="bookmarks" heading="Nothing saved yet" [level]="1">
+      Upload your CV first: you save offers from the matches ranked for your profile.
+      <a mat-flat-button kmStateAction routerLink="/upload">Upload my CV</a>
+    </km-state>
   }
   @case ('failed') {
-    <section class="state">
-      <h1>Your saved offers could not be loaded</h1>
-      <p class="problem" role="alert">{{ $any(load()).message }}</p>
-    </section>
+    <km-state icon="cloud_off" heading="Your saved offers could not be loaded" tone="error" [level]="1">
+      {{ $any(load()).message }}
+      <button mat-flat-button kmStateAction type="button" (click)="retry()">Try again</button>
+    </km-state>
   }
   @case ('ready') {
     <div class="page">
       <header class="intro">
-        <h1>Saved offers</h1>
-        <p class="lede">The offers you kept from your matches. Open one to apply on the site that published it.</p>
+        <h1 class="km-page-title">Saved offers</h1>
+        <p class="km-page-lede">The offers you kept from your matches. Open one to apply on the site that published it.</p>
       </header>
 
       <section aria-labelledby="saved-h">
@@ -38,8 +54,9 @@
           </ul>
         } @else {
           <p class="empty">
-            Nothing saved for later. In your matches, <mat-icon aria-hidden="true">bookmark</mat-icon> or <kbd>↑</kbd>
-            keeps an offer here without deciding. <a routerLink="/matches">Go to your matches</a>
+            Nothing saved for later. In your matches, the <mat-icon aria-label="Save">bookmark</mat-icon> button<span
+            class="km-keys"> or the <kbd>↑</kbd> key</span> keeps an offer here without deciding.
+            <a routerLink="/matches">Go to your matches</a>
           </p>
         }
       </section>

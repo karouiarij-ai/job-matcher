@@ -1,18 +1,13 @@
 :host {
   display: grid;
   gap: 36px;
-  padding-top: 8px;
+  padding-top: 16px;
 }
 
 .head {
   display: grid;
   gap: 8px;
 
-  h1 {
-    font-size: 36px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
 }
 
 .muted,
