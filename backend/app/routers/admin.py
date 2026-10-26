@@ -1,6 +1,6 @@
 """Admin lab: every candidate, live ranking settings, and the logged reactions.
 
-Every route requires the X-Admin-Token header (app/security.py). The lab
+Every route requires a signed-in account with the admin role. The lab
 sees the test-set CVs and can rank with any embedding model, fusion method
 and skill scoring, to compare configurations live, for instance during the
 defense. Candidates never reach these settings.
@@ -19,12 +19,12 @@ from app.routers.candidates import SUMMARY_COLUMNS, candidate_detail, load_candi
 from app.schemas import (AdminConfigOut, CandidateDetail, CandidateSummary, GroundTruthOut,
                          LabEvaluationOut,
                          LabRecommendationsOut, RankConfigOut, ReactionsOut, RefreshRunsOut)
-from app.security import require_admin
+from app.routers.auth import require_admin_user
 from ml.embeddings import MODELS
 
-router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)],
-                   responses={401: {"description": "Missing or wrong X-Admin-Token header"},
-                              503: {"description": "Admin routes disabled (no ADMIN_TOKEN)"}})
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin_user)],
+                   responses={401: {"description": "Not signed in"},
+                              403: {"description": "Not an admin account"}})
 
 
 @router.get("/config", response_model=AdminConfigOut)

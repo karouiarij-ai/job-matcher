@@ -28,8 +28,8 @@ MAX_BYTES = 5 * 1024 * 1024
 INTERRUPTED = "interrupted: the server stopped while the CV was being processed"
 
 INSERT_UPLOAD = """
-INSERT INTO candidates (cv_key, source, status, stage, profile)
-VALUES (%s, 'upload', 'processing', 'queued', '{}')
+INSERT INTO candidates (cv_key, source, status, stage, profile, owner_id)
+VALUES (%s, 'upload', 'processing', 'queued', '{}', %s)
 ON CONFLICT (cv_key) DO NOTHING
 RETURNING id
 """
@@ -69,9 +69,14 @@ def file_type(filename: str | None, content: bytes) -> str | None:
     return None
 
 
-def upload_key(content: bytes) -> str:
-    """Anonymous, content-based key: the same file uploaded twice gets the same key."""
-    return "up_" + hashlib.sha256(content).hexdigest()[:12]
+def upload_key(content: bytes, owner_id: int) -> str:
+    """Anonymous key from the file and its owner.
+
+    The same file uploaded twice by one account gets the same key (the CV is
+    not parsed again); uploaded by two accounts, it gets two keys, so one
+    account can never receive another's candidate by uploading the same file.
+    """
+    return "up_" + hashlib.sha256(f"{owner_id}:".encode() + content).hexdigest()[:12]
 
 
 def store_file(cv_key: str, ext: str, content: bytes) -> Path:

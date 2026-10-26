@@ -118,3 +118,32 @@ a {
 @keyframes km-sheet-up {
   from { transform: translateY(40%); }
 }
+
+// ---------------------------------------------------------------- account menu
+// The menu renders in an overlay, outside the header component.
+
+.km-account-menu {
+  min-width: 240px;
+}
+
+.account-menu__who {
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.account-menu__label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.account-menu__email {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

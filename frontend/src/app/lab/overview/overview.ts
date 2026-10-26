@@ -1,10 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of, startWith } from 'rxjs';
 
-import { AdminSession } from '../../core/admin-session';
 import { AdminApi } from '../../core/api/admin-api';
 import { AdminConfigOut, CandidateSummary } from '../../core/api/models';
 
@@ -29,8 +27,6 @@ export const MODEL_LABEL: Record<string, string> = {
 })
 export class LabOverview {
   private readonly api = inject(AdminApi);
-  private readonly session = inject(AdminSession);
-  private readonly router = inject(Router);
   protected readonly label = MODEL_LABEL;
 
   protected readonly data = toSignal(
@@ -67,11 +63,6 @@ export class LabOverview {
   });
 
   private failure(err: HttpErrorResponse): State {
-    if (err.status === 401) {
-      // The token changed on the server since sign-in.
-      this.session.close();
-      this.router.navigateByUrl('/admin/sign-in');
-    }
     return { state: 'error', message: err.status === 0
       ? 'The API does not answer. Start it with uvicorn app.main:app.'
       : `The API answered ${err.status}.` };

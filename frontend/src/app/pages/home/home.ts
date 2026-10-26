@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 
+import { AuthService } from '../../core/auth';
 import { CandidateSession } from '../../core/candidate-session';
 
 @Component({
@@ -13,5 +14,6 @@ import { CandidateSession } from '../../core/candidate-session';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
+  protected readonly auth = inject(AuthService);
   protected readonly candidate = inject(CandidateSession);
 }

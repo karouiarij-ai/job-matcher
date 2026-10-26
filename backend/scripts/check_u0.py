@@ -1,20 +1,20 @@
 """Check the reaction, filter-value and admin routes against a running API.
 
-The API must be running (uvicorn app.main:app, in another window), with
-ADMIN_TOKEN set in .env and db/init/09_feedback.sql applied. The script:
+The API must be running (uvicorn app.main:app, in another window). The
+script signs in with an admin account, then:
 
 1. reads the filter values (cities, contract types);
-2. checks that the admin routes refuse a request without the token;
+2. checks that the admin routes refuse a request that is not signed in;
 3. checks that a test-set CV is invisible on the candidate routes (404);
-4. with an uploaded CV: dismisses its first recommendation and checks it
-   leaves the deck, saves and unsaves the second, and checks that invalid
-   reactions are rejected.
+4. with a CV uploaded by this account: dismisses its first recommendation
+   and checks it leaves the deck, saves and unsaves the second, and checks
+   that invalid reactions are rejected.
 
 The reactions it logs are deleted at the end, so they do not count in the
 online signals of the evaluation.
 
 Usage (from the backend folder):
-    python -m scripts.check_u0
+    python -m scripts.check_u0 --email you@example.com
 """
 import argparse
 import sys
@@ -25,21 +25,17 @@ import requests
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default="http://127.0.0.1:8000")
+    parser.add_argument("--email", required=True, help="an admin account")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     from app.config import settings
-    if not settings.admin_token:
-        raise SystemExit("Set ADMIN_TOKEN in .env, then restart the API.")
-    http = requests.Session()
-    http.trust_env = False          # a corporate proxy must not intercept calls to localhost
-    admin = {"X-Admin-Token": settings.admin_token}
+    from scripts.api_session import connect, sign_in
     url = args.url
-    try:
-        http.get(f"{url}/health", timeout=10).raise_for_status()
-    except requests.RequestException as exc:
-        raise SystemExit(f"API not reachable at {url} ({exc.__class__.__name__}).\n"
-                         "Start it in another window, from backend: uvicorn app.main:app")
+    http = connect(url)
+    anonymous = requests.Session()
+    anonymous.trust_env = False
+    sign_in(http, url, args.email, admin=True)
     checks: list[tuple[str, bool]] = []
     created: list[int] = []
 
@@ -50,23 +46,19 @@ def main() -> None:
     checks.append(("facets: cities and contract types listed",
                    bool(facets["cities"]) and bool(facets["contract_types"])))
 
-    # 2. Admin token
-    status = http.get(f"{url}/admin/config", timeout=30).status_code
-    checks.append((f"admin: no token refused (status {status})", status == 401))
-    resp = http.get(f"{url}/admin/config", headers=admin, timeout=30)
+    # 2. Admin routes
+    status = anonymous.get(f"{url}/admin/config", timeout=30).status_code
+    checks.append((f"admin: not signed in refused (status {status})", status == 401))
+    resp = http.get(f"{url}/admin/config", timeout=30)
     if resp.status_code != 200:
-        detail = resp.json().get("detail", resp.text) if resp.content else ""
-        hint = {503: "the running API has no ADMIN_TOKEN: restart uvicorn after editing .env",
-                401: "the token in .env differs from the one the API loaded: restart uvicorn"}
-        raise SystemExit(f"/admin/config answered {resp.status_code} ({detail}).\n"
-                         f"Likely cause: {hint.get(resp.status_code, 'see the API window')}.")
+        raise SystemExit(f"/admin/config answered {resp.status_code}: restart uvicorn after git pull.")
     config = resp.json()
     print("Candidate configuration:", config["candidate_config"])
     print("Models with candidate embeddings:", ", ".join(config["embedded_models"]))
-    checks.append(("admin: config readable with the token", "candidate_config" in config))
+    checks.append(("admin: config readable when signed in as admin", "candidate_config" in config))
 
     # 3. Test-set privacy
-    everyone = http.get(f"{url}/admin/candidates", headers=admin, timeout=30).json()
+    everyone = http.get(f"{url}/admin/candidates", timeout=30).json()
     test_cv = next(c for c in everyone if c["source"] == "test_set")
     status = http.get(f"{url}/candidates/{test_cv['id']}", timeout=30).status_code
     checks.append((f"candidate route: test-set CV hidden (status {status})", status == 404))
@@ -75,9 +67,10 @@ def main() -> None:
                    status == 404))
 
     # 4. Reactions, on an uploaded CV
-    upload = next((c for c in everyone if c["source"] == "upload" and c["status"] == "ready"), None)
+    mine = http.get(f"{url}/candidates", timeout=30).json()
+    upload = next((c for c in mine if c["status"] == "ready"), None)
     if upload is None:
-        print("\nNo uploaded CV is ready: upload one at /docs, then run this check again.")
+        print("\nThis account has no CV ready: upload one in the app, then run this check again.")
     else:
         cid = upload["id"]
         base = f"{url}/candidates/{cid}"

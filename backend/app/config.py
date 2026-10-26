@@ -11,10 +11,6 @@ class Settings(BaseSettings):
 
     database_url: str
 
-    # Admin lab (/admin routes): requests must send this value in the
-    # X-Admin-Token header. Left empty, the admin routes are disabled (503).
-    admin_token: str | None = None
-
     # Session cookie (app/accounts.py). Secure makes the browser send it over
     # HTTPS only: keep it off for http://localhost during development, and
     # turn it on (COOKIE_SECURE=true) wherever the app is served over HTTPS.

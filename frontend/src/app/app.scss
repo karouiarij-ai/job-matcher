@@ -148,3 +148,41 @@
     justify-content: center;
   }
 }
+
+// ---------------------------------------------------------------- account
+
+.account {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: box-shadow 120ms;
+
+  &:hover {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 3px;
+  }
+}
+
+.account__initial {
+  font-family: var(--km-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .sign-in {
+    padding-inline: 14px;
+  }
+}

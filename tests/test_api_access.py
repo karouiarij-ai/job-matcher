@@ -1,39 +1,13 @@
-"""Separation between the candidate routes and the admin lab, and the reaction schema."""
+"""Separation between the candidate routes and the admin lab, CV ownership, and the reaction schema."""
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-import app.security as security
+from app.accounts import User
 from app.config import settings
 from app.ranking import RankConfig, candidate_config, drop_excluded
 from app.routers.candidates import load_candidate
 from app.schemas import FeedbackIn
-
-
-# ---------------------------------------------------------------- admin token
-
-def test_token_must_match_exactly():
-    assert security.token_matches("s3cret", "s3cret")
-    assert not security.token_matches("s3cre", "s3cret")
-    assert not security.token_matches(None, "s3cret")
-    assert not security.token_matches("", "")          # an empty token never opens the lab
-
-
-def test_admin_routes_disabled_without_a_configured_token(monkeypatch):
-    monkeypatch.setattr(settings, "admin_token", None)
-    with pytest.raises(HTTPException) as err:
-        security.require_admin("anything")
-    assert err.value.status_code == 503
-
-
-def test_admin_routes_need_the_right_token(monkeypatch):
-    monkeypatch.setattr(settings, "admin_token", "s3cret")
-    with pytest.raises(HTTPException) as err:
-        security.require_admin("wrong")
-    assert err.value.status_code == 401
-    with pytest.raises(HTTPException):
-        security.require_admin(None)
-    assert security.require_admin("s3cret") is None
 
 
 # ---------------------------------------------------------------- candidate configuration
@@ -127,3 +101,38 @@ def test_an_undo_is_only_written_by_the_server():
     # undo rules; posting the action itself would skip them.
     with pytest.raises(ValidationError):
         FeedbackIn(offer_id=1, action="undo")
+
+
+# ---------------------------------------------------------------- ownership
+
+def user(uid: int) -> User:
+    return User(id=uid, email=f"u{uid}@x.tn", role="candidate", language=None, created_at=None)
+
+
+def test_a_cv_is_visible_to_its_owner_only():
+    row = {"id": 40, "source": "upload", "owner_id": 7}
+    assert load_candidate(OneRowConn(row), 40, owner=user(7)) is row
+    with pytest.raises(HTTPException) as err:
+        load_candidate(OneRowConn(row), 40, owner=user(8))
+    assert err.value.status_code == 404                # same answer as an unknown id
+
+
+def test_cvs_without_owner_are_reached_from_the_lab_only():
+    row = {"id": 41, "source": "upload", "owner_id": None}
+    with pytest.raises(HTTPException):
+        load_candidate(OneRowConn(row), 41, owner=user(7))
+    assert load_candidate(OneRowConn(row), 41) is row  # admin routes pass no owner
+
+
+def test_every_candidate_route_requires_a_signed_in_user():
+    from app.routers import auth, candidates
+    for route in candidates.router.routes:
+        deps = [d.call for d in route.dependant.dependencies]
+        assert auth.require_user in deps, route.path
+
+
+def test_every_admin_route_requires_the_admin_role():
+    from app.routers import admin, auth
+    for route in admin.router.routes:
+        calls = {d.call for d in route.dependant.dependencies}
+        assert auth.require_admin_user in calls, route.path

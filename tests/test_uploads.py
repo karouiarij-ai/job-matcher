@@ -17,10 +17,11 @@ def test_other_files_rejected():
     assert file_type("cv.pdf", b"") is None
 
 
-def test_upload_key_depends_only_on_content():
-    key = upload_key(b"abc")
-    assert key == upload_key(b"abc")
-    assert key != upload_key(b"abd")
+def test_upload_key_depends_on_the_content_and_the_owner():
+    key = upload_key(b"abc", 7)
+    assert key == upload_key(b"abc", 7)                # same file, same account: same CV
+    assert key != upload_key(b"abd", 7)
+    assert key != upload_key(b"abc", 8)                # another account never gets this CV
     assert key.startswith("up_") and len(key) == 15
 
 # ---------------------------------------------------------------- processing stages

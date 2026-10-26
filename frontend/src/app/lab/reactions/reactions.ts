@@ -2,10 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of, startWith } from 'rxjs';
 
-import { AdminSession } from '../../core/admin-session';
 import { AdminApi } from '../../core/api/admin-api';
 import { RankConfigOut, RateOut, ReactionStatsOut, ReactionsOut } from '../../core/api/models';
 import { describe, sameConfig } from '../compare/lab-compare';
@@ -35,8 +33,6 @@ type State =
 })
 export class LabReactions {
   private readonly api = inject(AdminApi);
-  private readonly session = inject(AdminSession);
-  private readonly router = inject(Router);
 
   protected readonly data = toSignal(
     forkJoin({ reactions: this.api.reactions(), config: this.api.config() }).pipe(
@@ -76,10 +72,9 @@ export class LabReactions {
   }
 
   private message(err: HttpErrorResponse): string {
-    if (err.status === 401) {
-      this.session.close();
-      this.router.navigateByUrl('/admin/sign-in');
-      return 'The lab token is no longer valid.';
+    if (err.status === 401 || err.status === 403) {
+      // sessionExpiredInterceptor already sends a signed-out person to sign in.
+      return err.status === 401 ? 'Your session ended. Sign in again.' : 'This account cannot open the lab.';
     }
     return err.status === 0
       ? 'The API does not answer. Start it with uvicorn app.main:app.'

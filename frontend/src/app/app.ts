@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
-import { AdminSession } from './core/admin-session';
 import { ApiStatusService } from './core/api-status';
+import { AuthService } from './core/auth';
 import { CandidateSession } from './core/candidate-session';
 import { ThemeService } from './core/theme';
 
@@ -16,7 +17,7 @@ const THEME_ICON = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' 
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +25,7 @@ const THEME_ICON = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' 
 export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly candidate = inject(CandidateSession);
-  protected readonly admin = inject(AdminSession);
+  protected readonly auth = inject(AuthService);
   protected readonly api = inject(ApiStatusService).status;
   private readonly router = inject(Router);
 
@@ -36,6 +37,9 @@ export class App {
     ),
     { initialValue: false },
   );
+
+  /** The first letter of the address, shown on the account button. */
+  protected readonly initial = computed(() => (this.auth.user()?.email ?? '?').charAt(0).toUpperCase());
 
   protected readonly themeLabel = computed(() => THEME_LABEL[this.theme.mode()]);
   protected readonly themeIcon = computed(() => THEME_ICON[this.theme.mode()]);
@@ -56,8 +60,7 @@ export class App {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
   }
 
-  protected leaveLab(): void {
-    this.admin.close();
-    this.router.navigateByUrl('/');
+  protected signOut(): void {
+    this.auth.signOut().subscribe(() => void this.router.navigateByUrl('/'));
   }
 }

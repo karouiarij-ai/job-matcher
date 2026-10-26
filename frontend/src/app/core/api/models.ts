@@ -15,6 +15,16 @@ export type FeedbackAction = 'like' | 'dismiss' | 'save' | 'unsave' | 'open';
 /** Every event of the log: the interface's actions, plus the undo the server writes. */
 export type EventAction = FeedbackAction | 'undo';
 
+/** A signed-in account (GET /auth/me). */
+export interface UserOut {
+  id: number;
+  email: string;
+  role: 'candidate' | 'admin';
+  /** Interface language; null: follow the browser. */
+  language: 'fr' | 'en' | null;
+  created_at: string;
+}
+
 export interface Health {
   status: string;
   postgres: string;

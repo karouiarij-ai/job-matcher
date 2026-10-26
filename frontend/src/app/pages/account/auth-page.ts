@@ -1,0 +1,104 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService, safeNext } from '../../core/auth';
+import { CandidateSession } from '../../core/candidate-session';
+
+export type AuthMode = 'sign-in' | 'sign-up';
+
+/** Pages that need a CV: without one, the upload page comes first. */
+const NEEDS_CV = ['/matches', '/saved', '/profile'];
+
+/** Same rule as the API (app/accounts.py), checked here first to answer at once. */
+export const PASSWORD_MIN = 8;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/**
+ * Sign in and create an account: one page, two modes (route data `mode`).
+ *
+ * After signing in the person lands where they were going (`?next=`), or on
+ * their matches when they have a CV, or on the upload page when they do not.
+ */
+@Component({
+  selector: 'km-auth-page',
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
+  templateUrl: './auth-page.html',
+  styleUrl: './auth-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AuthPage {
+  private readonly auth = inject(AuthService);
+  private readonly candidate = inject(CandidateSession);
+  private readonly router = inject(Router);
+
+  /** From the route data. */
+  readonly mode = input<AuthMode>('sign-in');
+  /** From the query string: the page to open after signing in. */
+  readonly next = input<string | undefined>();
+
+  protected readonly signUp = computed(() => this.mode() === 'sign-up');
+  protected readonly passwordMin = PASSWORD_MIN;
+
+  protected email = '';
+  protected password = '';
+  protected readonly showPassword = signal(false);
+  protected readonly submitted = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  /** The other mode keeps `next`, so switching does not lose where the person was going. */
+  protected readonly switchQuery = computed(() => (safeNext(this.next()) ? { next: this.next() } : {}));
+
+  protected emailProblem(): string | null {
+    const email = this.email.trim();
+    if (!email) return 'Enter your email address';
+    return EMAIL.test(email) ? null : 'Enter a valid email address';
+  }
+
+  protected passwordProblem(): string | null {
+    if (!this.password) return 'Enter your password';
+    if (this.signUp() && this.password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters`;
+    return null;
+  }
+
+  protected submit(): void {
+    this.submitted.set(true);
+    this.error.set(null);
+    if (this.emailProblem() || this.passwordProblem() || this.busy()) return;
+    this.busy.set(true);
+    const email = this.email.trim();
+    const call = this.signUp() ? this.auth.register(email, this.password) : this.auth.signIn(email, this.password);
+    call.subscribe({
+      next: () => {
+        void this.router.navigateByUrl(landing(safeNext(this.next()), this.candidate.hasCv()));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.password = '';
+        this.error.set(authErrorMessage(err, this.signUp()));
+      },
+    });
+  }
+}
+
+/** Where to go after signing in: the page asked for, unless it needs a CV the account does not have yet. */
+export function landing(next: string | null, hasCv: boolean): string {
+  if (!hasCv) return next && !NEEDS_CV.some((p) => next.startsWith(p)) ? next : '/upload';
+  return next ?? '/matches';
+}
+
+export function authErrorMessage(err: HttpErrorResponse, signUp: boolean): string {
+  const detail = typeof err.error?.detail === 'string' ? err.error.detail : null;
+  if (err.status === 0) return 'The server does not answer. Try again in a moment.';
+  if (err.status === 401) return 'Wrong email or password.';
+  if (err.status === 409) return 'An account already uses this email. Sign in instead.';
+  if (err.status === 429) return detail ?? 'Too many failed attempts. Try again later.';
+  if (err.status === 422 && detail) return detail.endsWith('.') ? detail : `${detail}.`;
+  return signUp ? 'The account could not be created. Try again.' : 'Signing in failed. Try again.';
+}

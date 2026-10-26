@@ -1,44 +1,34 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-const KEY = 'khedma.candidateId';
+/** Where the id was kept before accounts existed; removed on start-up. */
+const LEGACY_KEY = 'khedma.candidateId';
 
 /**
- * Which uploaded CV this browser belongs to.
+ * Which CV of the signed-in account the pages work on.
  *
- * There are no user accounts: the id returned by the upload is remembered in
- * localStorage, so a candidate who comes back finds their profile and deck.
- * "Use another CV" forgets it.
+ * AuthService sets it from the account (GET /candidates) when the app starts
+ * and after signing in; the upload page sets it to the new CV. It lives in
+ * memory only: the server, not the browser, says which CVs are the account's.
  */
 @Injectable({ providedIn: 'root' })
 export class CandidateSession {
-  private readonly stored = signal<number | null>(read());
+  private readonly stored = signal<number | null>(null);
   readonly id = this.stored.asReadonly();
   readonly hasCv = computed(() => this.stored() !== null);
 
+  constructor() {
+    try {
+      localStorage.removeItem(LEGACY_KEY);
+    } catch {
+      // Storage blocked: nothing was stored either.
+    }
+  }
+
   remember(id: number): void {
     this.stored.set(id);
-    try {
-      localStorage.setItem(KEY, String(id));
-    } catch {
-      // Storage blocked: the id lasts until the page reloads.
-    }
   }
 
   forget(): void {
     this.stored.set(null);
-    try {
-      localStorage.removeItem(KEY);
-    } catch {
-      // Nothing stored.
-    }
-  }
-}
-
-function read(): number | null {
-  try {
-    const value = Number(localStorage.getItem(KEY));
-    return Number.isInteger(value) && value > 0 ? value : null;
-  } catch {
-    return null;
   }
 }

@@ -6,7 +6,10 @@
     and the ones the employer is still looking for.
   </p>
   <div class="actions">
-    @if (candidate.hasCv()) {
+    @if (!auth.signedIn()) {
+      <a mat-flat-button routerLink="/sign-up">Create my account</a>
+      <a mat-button routerLink="/sign-in">I already have one</a>
+    } @else if (candidate.hasCv()) {
       <a mat-flat-button routerLink="/matches">See my matches</a>
       <a mat-button routerLink="/profile">Review my profile</a>
     } @else {

@@ -53,7 +53,7 @@ export class Upload implements OnInit {
   protected readonly phase = signal<Phase>({ kind: 'idle', problem: null });
   protected readonly dragging = signal(false);
   protected readonly elapsed = signal(0);
-  /** True when this browser already has a profile: a new upload replaces it. */
+  /** True when the account already has a profile: a new upload replaces it. */
   protected readonly replacing = signal(this.session.hasCv());
 
   protected readonly current = computed(() => {

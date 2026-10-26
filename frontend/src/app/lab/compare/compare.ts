@@ -25,7 +25,6 @@ import {
   switchMap,
 } from 'rxjs';
 
-import { AdminSession } from '../../core/admin-session';
 import { AdminApi } from '../../core/api/admin-api';
 import { AdminConfigOut, CandidateSummary, LabCatalog } from '../../core/api/models';
 import { MODEL_LABEL } from '../overview/overview';
@@ -86,7 +85,6 @@ const K = 10;
 })
 export class LabCompare {
   private readonly api = inject(AdminApi);
-  private readonly session = inject(AdminSession);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -273,11 +271,9 @@ export class LabCompare {
   }
 
   private message(err: HttpErrorResponse): string {
-    if (err.status === 401) {
-      // The token changed on the server since sign-in.
-      this.session.close();
-      this.router.navigateByUrl('/admin/sign-in');
-      return 'The lab token is no longer valid.';
+    if (err.status === 401 || err.status === 403) {
+      // sessionExpiredInterceptor already sends a signed-out person to sign in.
+      return err.status === 401 ? 'Your session ended. Sign in again.' : 'This account cannot open the lab.';
     }
     if (err.status === 0) return 'The API does not answer. Start it with uvicorn app.main:app.';
     const detail = typeof err.error?.detail === 'string' ? err.error.detail : null;

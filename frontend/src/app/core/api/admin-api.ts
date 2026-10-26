@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -14,20 +14,13 @@ import {
 } from './models';
 import { toParams } from './params';
 
-/** The admin routes. The token is added to every request by adminTokenInterceptor. */
+/** The admin routes. The session cookie of an admin account opens them. */
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
   private readonly http = inject(HttpClient);
 
   config(): Observable<AdminConfigOut> {
     return this.http.get<AdminConfigOut>(`${API}/admin/config`);
-  }
-
-  /** Check a token before keeping it: the same call, with this token instead of the stored one. */
-  checkToken(token: string): Observable<AdminConfigOut> {
-    return this.http.get<AdminConfigOut>(`${API}/admin/config`, {
-      headers: new HttpHeaders({ 'X-Admin-Token': token }),
-    });
   }
 
   candidates(source?: 'test_set' | 'upload'): Observable<CandidateSummary[]> {

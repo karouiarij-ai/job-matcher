@@ -4,10 +4,8 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
-import { AdminSession } from '../../core/admin-session';
 import { AdminApi } from '../../core/api/admin-api';
 import { RefreshRunOut, RefreshRunsOut, RefreshStatus, RefreshStepOut } from '../../core/api/models';
 import { MODEL_LABEL } from '../overview/overview';
@@ -52,8 +50,6 @@ const STEP_LABEL: Record<string, string> = {
 })
 export class LabCatalogue {
   private readonly api = inject(AdminApi);
-  private readonly session = inject(AdminSession);
-  private readonly router = inject(Router);
 
   private readonly reload = signal(0);
 
@@ -148,10 +144,9 @@ export class LabCatalogue {
   }
 
   private message(err: HttpErrorResponse): string {
-    if (err.status === 401) {
-      this.session.close();
-      this.router.navigateByUrl('/admin/sign-in');
-      return 'The lab token is no longer valid.';
+    if (err.status === 401 || err.status === 403) {
+      // sessionExpiredInterceptor already sends a signed-out person to sign in.
+      return err.status === 401 ? 'Your session ended. Sign in again.' : 'This account cannot open the lab.';
     }
     return err.status === 0
       ? 'The API does not answer. Start it with uvicorn app.main:app.'

@@ -1,7 +1,7 @@
 """Check the recommendations endpoint against the ranking code, end to end.
 
-The API must be running (uvicorn app.main:app, in another window), with
-ADMIN_TOKEN set in .env: the check ranks a test-set CV through the admin
+The API must be running (uvicorn app.main:app, in another window). The check
+signs in with an admin account and ranks a test-set CV through the admin
 routes, the only ones that can choose the fusion method. For one CV, this
 script:
 
@@ -15,15 +15,13 @@ script:
 Both responses are saved as JSON in data/ref.
 
 Usage (from the backend folder):
-    python -m scripts.check_api
-    python -m scripts.check_api cv_79f103cf -k 5
+    python -m scripts.check_api --email you@example.com
+    python -m scripts.check_api cv_79f103cf -k 5 --email you@example.com
 """
 import argparse
 import json
 import sys
 from pathlib import Path
-
-import requests
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "data" / "ref"
@@ -34,20 +32,13 @@ def main() -> None:
     parser.add_argument("cv_key", nargs="?", default="cv_bc753249")
     parser.add_argument("-k", type=int, default=3)
     parser.add_argument("--url", default="http://127.0.0.1:8000")
+    parser.add_argument("--email", required=True, help="an admin account")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    from app.config import settings
-    if not settings.admin_token:
-        raise SystemExit("Set ADMIN_TOKEN in .env: this check uses the admin routes.")
-    http = requests.Session()
-    http.trust_env = False          # a corporate proxy must not intercept calls to localhost
-    http.headers["X-Admin-Token"] = settings.admin_token
-    try:
-        http.get(f"{args.url}/health", timeout=10).raise_for_status()
-    except requests.RequestException as exc:
-        raise SystemExit(f"API not reachable at {args.url} ({exc.__class__.__name__}).\n"
-                         "Start it in another window, from backend: uvicorn app.main:app")
+    from scripts.api_session import connect, sign_in
+    http = connect(args.url)
+    sign_in(http, args.url, args.email, admin=True)
 
     candidates = http.get(f"{args.url}/admin/candidates", timeout=30).json()
     cid = next((c["id"] for c in candidates if c["cv_key"] == args.cv_key), None)

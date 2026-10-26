@@ -2,8 +2,8 @@
 
 The rules always run. The route tests need a database: set TEST_DATABASE_URL
 (the project's DATABASE_URL works). They run in a temporary schema holding
-only migration 14, through a small app with the auth router alone, so the
-embedding models are not loaded.
+migrations 14 and 15 and a minimal candidates table, through a small app with
+the auth and candidate routers, so the embedding models are not loaded.
 """
 import os
 import uuid
@@ -16,6 +16,15 @@ from app.accounts import Throttle
 
 URL = os.environ.get("TEST_DATABASE_URL")
 INIT = Path(__file__).resolve().parents[1] / "db" / "init"
+
+# The candidates columns the routes read (db/init/05, 07 and 10).
+CANDIDATES = """
+CREATE TABLE candidates (
+    id BIGSERIAL PRIMARY KEY, cv_key TEXT NOT NULL UNIQUE, source TEXT NOT NULL DEFAULT 'upload',
+    status TEXT NOT NULL DEFAULT 'ready', stage TEXT, error TEXT, title TEXT, language TEXT,
+    location TEXT, years_of_experience REAL, skills JSONB NOT NULL DEFAULT '[]',
+    language_codes JSONB NOT NULL DEFAULT '[]', profile JSONB NOT NULL DEFAULT '{}')
+"""
 
 
 # ---------------------------------------------------------------- rules
@@ -78,13 +87,15 @@ def client(monkeypatch):
     from fastapi.testclient import TestClient
 
     from app.db import get_conn
-    from app.routers import auth
+    from app.routers import auth, candidates
 
     schema = f"accounts_test_{uuid.uuid4().hex[:8]}"
     with psycopg.connect(URL, autocommit=True) as c:
         c.execute(f"CREATE SCHEMA {schema}")
         c.execute(f"SET search_path TO {schema}")
         c.execute((INIT / "14_accounts.sql").read_text(encoding="utf-8"))
+        c.execute(CANDIDATES)
+        c.execute((INIT / "15_candidate_owner.sql").read_text(encoding="utf-8"))
 
     def conn():
         with psycopg.connect(URL, options=f"-c search_path={schema}") as c:
@@ -92,6 +103,7 @@ def client(monkeypatch):
 
     app = FastAPI()
     app.include_router(auth.router)
+    app.include_router(candidates.router)
 
     @app.get("/private")
     def private(user=auth.Depends(auth.require_user)):
@@ -195,3 +207,41 @@ def test_admin_role_and_language_preference(client):
     assert client.patch("/auth/me", json={"language": "de"}).status_code == 422
     sql(client, "UPDATE users SET role = 'admin'")
     assert client.get("/admin-only").status_code == 200
+
+
+def test_each_account_reaches_its_own_cvs_only(client):
+    client.post("/auth/register", json={"email": "a@b.tn", "password": "s3cret pass"})
+    client.post("/auth/logout")
+    client.post("/auth/register", json={"email": "c@d.tn", "password": "s3cret pass"})
+    (a,), (c,) = sql(client, "SELECT id FROM users ORDER BY id")
+    sql(client, "INSERT INTO candidates (cv_key, owner_id, title) VALUES "
+                "('up_a1', %s, 'A old'), ('up_a2', %s, 'A new'), ('up_c1', %s, 'C'), "
+                "('up_none', NULL, 'Before accounts')", (a, a, c))
+    sql(client, "INSERT INTO candidates (cv_key, source, title) VALUES ('cv_test', 'test_set', 'Test')")
+    ids = dict(sql(client, "SELECT cv_key, id FROM candidates"))
+
+    # Signed in as C: one CV, and nothing else answers.
+    assert [x["title"] for x in client.get("/candidates").json()] == ["C"]
+    assert client.get(f"/candidates/{ids['up_c1']}").status_code == 200
+    for key in ("up_a1", "up_none", "cv_test"):
+        assert client.get(f"/candidates/{ids[key]}").status_code == 404, key
+        assert client.get(f"/candidates/{ids[key]}/saved").status_code == 404, key
+
+    # Signed in as A: both CVs, newest first.
+    client.post("/auth/logout")
+    client.post("/auth/login", json={"email": "a@b.tn", "password": "s3cret pass"})
+    assert [x["title"] for x in client.get("/candidates").json()] == ["A new", "A old"]
+    assert client.get(f"/candidates/{ids['up_c1']}").status_code == 404
+
+    # Signed out: 401 before anything is looked up.
+    client.post("/auth/logout")
+    assert client.get("/candidates").status_code == 401
+    assert client.get(f"/candidates/{ids['up_a1']}").status_code == 401
+
+
+def test_deleting_an_account_deletes_its_cvs(client):
+    client.post("/auth/register", json={"email": "a@b.tn", "password": "s3cret pass"})
+    (a,), = sql(client, "SELECT id FROM users")
+    sql(client, "INSERT INTO candidates (cv_key, owner_id) VALUES ('up_a1', %s), ('up_none', NULL)", (a,))
+    sql(client, "DELETE FROM users WHERE id = %s", (a,))
+    assert sql(client, "SELECT cv_key FROM candidates") == [("up_none",)]

@@ -7,7 +7,7 @@
 
     @if (inLab()) {
       <span class="lab-tag">Lab</span>
-      @if (admin.active()) {
+      @if (auth.isAdmin()) {
         <nav class="nav" aria-label="Lab">
           <a routerLink="/admin" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
           <a routerLink="/admin/compare" routerLinkActive="is-active">Compare</a>
@@ -15,7 +15,7 @@
           <a routerLink="/admin/catalogue" routerLinkActive="is-active">Catalogue</a>
         </nav>
       }
-    } @else if (candidate.hasCv()) {
+    } @else if (auth.signedIn() && candidate.hasCv()) {
       <nav class="nav" aria-label="Main">
         <a routerLink="/matches" routerLinkActive="is-active">Matches</a>
         <a routerLink="/saved" routerLinkActive="is-active">Saved</a>
@@ -36,8 +36,25 @@
               [matTooltip]="themeLabel()" [attr.aria-label]="themeLabel()">
         <mat-icon>{{ themeIcon() }}</mat-icon>
       </button>
-      @if (inLab() && admin.active()) {
-        <button mat-stroked-button type="button" (click)="leaveLab()">Leave the lab</button>
+      @if (auth.user(); as user) {
+        <button type="button" class="account" [matMenuTriggerFor]="accountMenu"
+                [attr.aria-label]="'Account: ' + user.email">
+          <span class="account__initial" aria-hidden="true">{{ initial() }}</span>
+        </button>
+        <mat-menu #accountMenu="matMenu" xPosition="before" class="km-account-menu">
+          <div class="account-menu__who">
+            <span class="account-menu__label">Signed in as</span>
+            <span class="account-menu__email">{{ user.email }}</span>
+          </div>
+          @if (inLab()) {
+            <a mat-menu-item routerLink="/matches"><mat-icon>style</mat-icon>Back to my matches</a>
+          } @else if (auth.isAdmin()) {
+            <a mat-menu-item routerLink="/admin"><mat-icon>science</mat-icon>Open the lab</a>
+          }
+          <button mat-menu-item type="button" (click)="signOut()"><mat-icon>logout</mat-icon>Sign out</button>
+        </mat-menu>
+      } @else {
+        <a mat-stroked-button routerLink="/sign-in" class="sign-in">Sign in</a>
       }
     </div>
   </div>
