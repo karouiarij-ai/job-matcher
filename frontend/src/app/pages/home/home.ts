@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth';
 import { CandidateSession } from '../../core/candidate-session';
+import { PwaService } from '../../core/pwa';
 import { MatchCard } from '../matches/match-card';
 import { sampleMatch } from './sample-match';
 
@@ -18,6 +19,7 @@ import { sampleMatch } from './sample-match';
 export class Home {
   protected readonly auth = inject(AuthService);
   protected readonly candidate = inject(CandidateSession);
+  protected readonly pwa = inject(PwaService);
 
   /** Guest, signed in without a CV yet, or returning with a CV: the hero speaks to each. */
   protected readonly visitor = computed(() =>

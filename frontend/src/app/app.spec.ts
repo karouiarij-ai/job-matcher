@@ -7,6 +7,7 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { AuthService } from './core/auth';
 import { CandidateSession } from './core/candidate-session';
+import { PwaService } from './core/pwa';
 
 @Component({ template: '' })
 class Blank {}
@@ -116,5 +117,21 @@ describe('App shell', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(el.querySelector('.sign-in')).toBeNull();
+  });
+
+  it('covers the page with an offline screen while there is no network, and keeps the page', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const pwa = TestBed.inject(PwaService);
+    pwa.online.set(false);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('You are offline');
+    expect(el.querySelector('.page__content')!.classList.contains('is-hidden')).toBe(true);
+    pwa.online.set(true);
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('You are offline');
+    expect(el.querySelector('.page__content')!.classList.contains('is-hidden')).toBe(false);
   });
 });

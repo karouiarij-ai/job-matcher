@@ -6,6 +6,7 @@ import { Observable, catchError, firstValueFrom, map, of, switchMap, tap, throwE
 import { API } from './api/api';
 import { CandidateSummary, UserOut } from './api/models';
 import { CandidateSession } from './candidate-session';
+import { isNoAnswer } from './pwa';
 
 /**
  * The signed-in account, and which of its CVs the interface works on.
@@ -27,15 +28,21 @@ export class AuthService {
   readonly user = this.current.asReadonly();
   readonly signedIn = computed(() => this.current() !== null);
   readonly isAdmin = computed(() => this.current()?.role === 'admin');
+  /** The start-up check got no answer (offline): who is signed in is not known yet. */
+  readonly unknown = signal(false);
 
   /** At start-up: who is signed in, and their CV. Never fails: offline means signed out. */
   restore(): Promise<void> {
     return firstValueFrom(
       this.http.get<UserOut>(`${API}/auth/me`).pipe(
         switchMap((user) => this.enter(user)),
-        map(() => undefined),
-        catchError(() => {
+        map(() => {
+          this.unknown.set(false);
+          return undefined;
+        }),
+        catchError((err: unknown) => {
           this.clear();
+          this.unknown.set(isNoAnswer(err));
           return of(undefined);
         }),
       ),
@@ -90,6 +97,15 @@ export class AuthService {
 }
 
 /** Where to go after signing in: the page asked for, if it is one of ours. */
+/** Pages that need a CV: without one, the upload page comes first. */
+const NEEDS_CV = ['/matches', '/saved', '/profile'];
+
+/** Where to go after signing in: the page asked for, unless it needs a CV the account does not have yet. */
+export function landing(next: string | null, hasCv: boolean): string {
+  if (!hasCv) return next && !NEEDS_CV.some((p) => next.startsWith(p)) ? next : '/upload';
+  return next ?? '/matches';
+}
+
 export function safeNext(next: string | null | undefined): string | null {
   return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/sign-') ? next : null;
 }

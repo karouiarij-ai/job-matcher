@@ -1,0 +1,24 @@
+{
+  "name": "Khedma: jobs matched to your CV",
+  "short_name": "Khedma",
+  "description": "Tunisian job offers ranked for your CV, with the reason for every match.",
+  "id": "/",
+  "start_url": "/matches",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "en",
+  "dir": "ltr",
+  "background_color": "#f9f9ff",
+  "theme_color": "#2e5bb0",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Matches", "url": "/matches", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Saved offers", "short_name": "Saved", "url": "/saved", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

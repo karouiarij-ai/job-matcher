@@ -5,7 +5,9 @@ import {
   ElementRef,
   afterNextRender,
   computed,
+  effect,
   inject,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,9 +18,11 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 
 import { ApiStatusService } from './core/api-status';
-import { AuthService } from './core/auth';
+import { AuthService, landing, safeNext } from './core/auth';
 import { CandidateSession } from './core/candidate-session';
+import { PwaService } from './core/pwa';
 import { ThemeService } from './core/theme';
+import { StateMessage } from './core/ui/state';
 
 const THEME_LABEL = { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' } as const;
 const THEME_ICON = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' } as const;
@@ -32,7 +36,16 @@ const TABS = [
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    MatTooltipModule,
+    StateMessage,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +56,7 @@ export class App {
   protected readonly candidate = inject(CandidateSession);
   protected readonly auth = inject(AuthService);
   protected readonly api = inject(ApiStatusService).status;
+  protected readonly pwa = inject(PwaService);
   private readonly router = inject(Router);
 
   protected readonly tabs = TABS;
@@ -98,11 +112,29 @@ export class App {
       destroyRef.onDestroy(() => observer.disconnect());
     });
 
+    // Opened offline, the app could not ask who is signed in, and the guards
+    // sent the person to sign-in. Back online: ask again, and if the session
+    // is still valid, go where they were going.
+    effect(() => {
+      if (!this.pwa.online() || !this.auth.unknown()) return;
+      untracked(() => {
+        void this.auth.restore().then(() => {
+          if (!this.auth.signedIn() || !this.onAuthPage()) return;
+          const next = safeNext(this.router.parseUrl(this.router.url).queryParams['next']);
+          void this.router.navigateByUrl(landing(next, this.candidate.hasCv()));
+        });
+      });
+    });
+
     // On a phone the lab links scroll sideways: keep the current page's link in view.
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => setTimeout(() => host.querySelector('.nav .is-active')
         ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })));
+  }
+
+  protected install(): void {
+    void this.pwa.install();
   }
 
   protected signOut(): void {

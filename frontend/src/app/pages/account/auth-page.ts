@@ -8,13 +8,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 
-import { AuthService, safeNext } from '../../core/auth';
+import { AuthService, landing, safeNext } from '../../core/auth';
+
+export { landing } from '../../core/auth';
 import { CandidateSession } from '../../core/candidate-session';
 
 export type AuthMode = 'sign-in' | 'sign-up';
-
-/** Pages that need a CV: without one, the upload page comes first. */
-const NEEDS_CV = ['/matches', '/saved', '/profile'];
 
 /** Same rule as the API (app/accounts.py), checked here first to answer at once. */
 export const PASSWORD_MIN = 8;
@@ -99,12 +98,6 @@ export class AuthPage {
       },
     });
   }
-}
-
-/** Where to go after signing in: the page asked for, unless it needs a CV the account does not have yet. */
-export function landing(next: string | null, hasCv: boolean): string {
-  if (!hasCv) return next && !NEEDS_CV.some((p) => next.startsWith(p)) ? next : '/upload';
-  return next ?? '/matches';
 }
 
 export function authErrorMessage(err: HttpErrorResponse, signUp: boolean): string {

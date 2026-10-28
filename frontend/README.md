@@ -12,6 +12,31 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Installable app (PWA)
+
+Production builds include a service worker (`@angular/service-worker`,
+configured in `ngsw-config.json`) and a web manifest (`public/manifest.webmanifest`),
+so Khedma can be installed on a phone or a computer and opens like an app.
+The service worker keeps the app itself (pages, scripts, styles, fonts and
+icons) for offline starts; the API is never cached. Offline, the app shows an
+offline screen and comes back by itself when the network does.
+
+`ng serve` never runs the service worker. To try the installed app, build for
+production and serve the build with the API behind `/api`:
+
+```bash
+npx ng build
+python tools/serve.py          # http://localhost:4300, API at http://127.0.0.1:8000
+```
+
+In Chrome or Edge, the install button appears in the address bar, and
+"Install the app" in the account menu. Service workers need `https://` or
+`localhost`: to try it on a phone, connect it by USB and forward port 4300 in
+`chrome://inspect` (Port forwarding), then open `http://localhost:4300` on the phone.
+
+The icons in `public/icons/` and `public/favicon.ico` are drawn by
+`python tools/icons/make_icons.py` (Playwright and Pillow).
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

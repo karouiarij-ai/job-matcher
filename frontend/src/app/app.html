@@ -49,6 +49,9 @@
             <span class="account-menu__label">Signed in as</span>
             <span class="account-menu__email">{{ user.email }}</span>
           </div>
+          @if (pwa.canInstall()) {
+            <button mat-menu-item type="button" (click)="install()"><mat-icon>install_mobile</mat-icon>Install the app</button>
+          }
           @if (inLab()) {
             <a mat-menu-item routerLink="/matches"><mat-icon>style</mat-icon>Back to my matches</a>
           } @else if (auth.isAdmin()) {
@@ -64,7 +67,18 @@
 </header>
 
 <main class="page">
-  <router-outlet />
+  <!-- Offline, the page stays alive behind the offline screen (a profile being
+       edited keeps its changes) and comes back as soon as the network does. -->
+  @if (!pwa.online()) {
+    <km-state icon="wifi_off" heading="You are offline" [level]="1">
+      Khedma needs the internet to rank offers and save your reactions. This page comes back by itself
+      once you are connected.
+      <button mat-flat-button kmStateAction type="button" (click)="pwa.recheck()">Try again</button>
+    </km-state>
+  }
+  <div class="page__content" [class.is-hidden]="!pwa.online()">
+    <router-outlet />
+  </div>
 </main>
 
 <!-- Phones: the candidate pages move to a tab bar at the bottom, within reach of the thumb. -->

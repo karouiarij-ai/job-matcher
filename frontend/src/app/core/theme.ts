@@ -4,6 +4,8 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 export type ThemeMode = 'system' | 'light' | 'dark';
 const KEY = 'khedma.theme';
 const ORDER: ThemeMode[] = ['system', 'light', 'dark'];
+/** The page background (surface) of each theme, for the browser and installed-app bars. */
+const BAR = { light: '#f9f9ff', dark: '#0d131f' } as const;
 
 /**
  * Light, dark, or the operating system's setting.
@@ -14,7 +16,8 @@ const ORDER: ThemeMode[] = ['system', 'light', 'dark'];
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly root = inject(DOCUMENT).documentElement;
+  private readonly doc = inject(DOCUMENT);
+  private readonly root = this.doc.documentElement;
   readonly mode = signal<ThemeMode>(read());
 
   constructor() {
@@ -22,6 +25,11 @@ export class ThemeService {
       const mode = this.mode();
       this.root.style.colorScheme = mode === 'system' ? 'light dark' : mode;
       write(mode);
+      // The bar color follows the theme chosen in the app, not only the system's.
+      this.doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+        const scheme = meta.media.includes('dark') ? 'dark' : 'light';
+        meta.content = BAR[mode === 'system' ? scheme : mode];
+      });
     });
   }
 

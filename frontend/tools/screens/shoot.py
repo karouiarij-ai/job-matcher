@@ -49,6 +49,12 @@ async def account_menu(p):
     await p.wait_for_timeout(500)
 
 
+async def go_offline(p):
+    await p.context.set_offline(True)
+    await p.evaluate("window.dispatchEvent(new Event('offline'))")
+    await p.wait_for_timeout(500)
+
+
 # name, mock scenario (mock_api.py), url, action, wait (ms), shown in --real mode
 PAGES = [
     ("01-home-guest", "guest", "/", None, 600, True),
@@ -76,6 +82,7 @@ PAGES = [
     ("22-lab-catalogue", "admin", "/admin/catalogue", None, 1200, True),
     ("23-matches-nocv", "nocv", "/matches", None, 900, False),
     ("24-profile-loading", "slow", "/profile", None, 900, False),
+    ("25-offline", "cand", "/matches", go_offline, 1200, True),
 ]
 
 SIZES = {"phone": dict(width=390, height=844), "desk": dict(width=1440, height=900)}
@@ -143,7 +150,7 @@ async def main():
                                    for size in SIZES for scheme in ("light", "dark")])
             print("done", page_def[0], flush=True)
         await browser.close()
-    expected = ("401", "500 (Internal")  # guest pages and the error scenarios
+    expected = ("401", "500 (Internal", "25-offline")  # guest pages, the error and offline scenarios
     left = sorted({e for e in errors if not any(x in e for x in expected)})
     print("\n".join(left) or "no unexpected console errors")
 

@@ -130,6 +130,14 @@
   box-sizing: border-box;
 }
 
+.page__content {
+  display: contents;
+
+  &.is-hidden {
+    display: none;
+  }
+}
+
 // ---------------------------------------------------------------- phones
 // One 56 px header row (brand, theme, account). The candidate pages move to a
 // tab bar at the bottom of the screen; the lab, used on a laptop, keeps its

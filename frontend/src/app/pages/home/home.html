@@ -25,6 +25,11 @@
       } @else {
         <a mat-flat-button routerLink="/upload">Upload my CV</a>
       }
+      @if (pwa.canInstall()) {
+        <button mat-stroked-button type="button" class="install" (click)="pwa.install()">
+          <mat-icon aria-hidden="true">install_mobile</mat-icon>Install the app
+        </button>
+      }
     </div>
   </div>
 
