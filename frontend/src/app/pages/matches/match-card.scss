@@ -332,6 +332,23 @@ km-score-ring {
   }
 }
 
+// The checks and the score by field share the space left above "Why this
+// score". The thresholds below keep them whole in practice; if a card is
+// still too short, this box clips its last line instead of pushing the link
+// out of the card.
+.extra {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+
+  &:empty {
+    display: none;
+  }
+}
+
 // The experience and education checks, one line each.
 .flags {
   flex: none;
@@ -374,16 +391,12 @@ km-score-ring {
   font-weight: 700;
 }
 
-// The score by field: only on tall cards, where there is room for it. It is
-// the one part of the summary that may shrink, so "Why this score" and the
-// checks above it are never pushed out.
+// The score by field: only on tall cards, where there is room for it.
 .score {
   display: none;
   align-content: start;
   gap: 8px;
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow: hidden;
+  flex: none;
   padding-top: 12px;
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
@@ -452,7 +465,6 @@ km-score-ring {
 
 .why {
   align-self: start;
-  margin-top: auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -536,14 +548,14 @@ km-score-ring {
 // What goes first when the card is short (small phones, landscape): the
 // checks the CV meets, then the unmet ones, then the skills to build.
 
-@container card (max-height: 470px) {
+@container card (max-height: 540px) {
   .flag--meets {
     display: none;
   }
 }
 
 @container card (max-height: 440px) {
-  .flags {
+  .extra {
     display: none;
   }
 }

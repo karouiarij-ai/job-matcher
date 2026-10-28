@@ -99,6 +99,8 @@
     <p class="summary__note">The offer lists no specific skills.</p>
   }
 
+  <!-- The one part that may shrink: it gives up its last lines, never "Why this score". -->
+  <div class="extra">
   @if (flags().length) {
     <ul class="flags" aria-label="Requirements">
       @for (line of flags(); track line.kind) {
@@ -131,6 +133,7 @@
       </ul>
     </div>
   }
+  </div>
 
   <button type="button" class="why" (click)="moreDetails.emit('why')">
     Why this score<mat-icon aria-hidden="true">arrow_forward</mat-icon>
