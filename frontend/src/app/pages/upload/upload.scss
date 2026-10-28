@@ -76,6 +76,58 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+// Touch screens: the drop zone becomes a large button, with the formats
+// under it. The label still opens the file picker (and the camera roll or
+// the Files app on phones).
+@media (hover: none) {
+  .drop {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 0;
+    min-height: 56px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: var(--km-radius-chip);
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+
+    mat-icon {
+      width: 24px;
+      height: 24px;
+      font-size: 24px;
+      color: inherit;
+    }
+
+    &:hover,
+    &.is-over {
+      background: var(--mat-sys-primary);
+    }
+
+    &:active {
+      background: color-mix(in srgb, var(--mat-sys-primary) 88%, var(--mat-sys-on-primary));
+    }
+  }
+
+  .drop__main {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .drop__hint {
+    display: none;
+  }
+}
+
+// Shown under the button on touch screens only (.km-touch).
+.formats {
+  margin-top: -10px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
 // The same tonal container as the sign-in errors, in both themes.
 .problem {
   padding: 12px 16px;
@@ -374,14 +426,34 @@
 @media (max-width: 860px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    gap: 24px;
   }
 
+  // The illustration only shows progress: before a file is chosen it would
+  // push the button below the fold, so it appears once the reading starts,
+  // small and centred above the steps.
   .sheet {
     position: static;
-    width: 180px;
+    width: 120px;
+    justify-self: center;
     order: -1;
   }
+
+  .sheet[data-phase='idle'] {
+    display: none;
+  }
+
+  // The page drawn at two thirds of its size: lines, gaps and padding shrink
+  // with it, so every line still fits the shorter sheet.
+  .sheet__paper {
+    padding: 16px 14px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  .l { height: 5px; flex: none; border-radius: 3px; }
+  .l--title { height: 10px; }
+  .l--head { height: 6px; margin-top: 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

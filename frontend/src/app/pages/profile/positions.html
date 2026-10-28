@@ -24,7 +24,7 @@
         <span class="counted" [style.left.%]="b.left" [style.width.%]="b.width"></span>
       }
     </div>
-    <span aria-hidden="true"></span>
+    <span class="timeline-spacer" aria-hidden="true"></span>
     <div class="ticks" aria-hidden="true">
       @for (t of a.ticks; track t.year) {
         <span [style.left.%]="t.left">{{ t.year }}</span>

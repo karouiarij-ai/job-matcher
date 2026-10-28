@@ -223,6 +223,34 @@ a {
   from { transform: translateY(40%); }
 }
 
+// ---------------------------------------------------------------- chip lists
+// Material chips are one line high and cut long labels. In the profile's
+// chip lists a long item (a degree with its school) wraps inside its chip
+// instead, so it can be read and checked in full on a phone.
+
+.km-chip-list .mat-mdc-chip.mat-mdc-chip-row {
+  height: auto;
+  min-height: 32px;
+  max-width: 100%;
+
+  .mdc-evolution-chip__cell--primary,
+  .mdc-evolution-chip__action--primary,
+  .mdc-evolution-chip__text-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  .mdc-evolution-chip__action--primary {
+    padding-block: 6px;
+  }
+
+  .mdc-evolution-chip__text-label {
+    line-height: 1.3;
+  }
+}
+
 // ---------------------------------------------------------------- tab bar
 // Snack bars render in an overlay outside the shell: on phones with the tab
 // bar they appear above it instead of covering it.

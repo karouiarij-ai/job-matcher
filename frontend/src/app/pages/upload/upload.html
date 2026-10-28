@@ -9,10 +9,13 @@
         <label class="drop" [class.is-over]="dragging()" for="cv-file"
                (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
           <mat-icon aria-hidden="true">upload_file</mat-icon>
-          <span class="drop__main">Drop your CV here, or <u>choose a file</u></span>
+          <!-- A touch screen cannot drop a file: it gets a plain button instead. -->
+          <span class="drop__main km-keys">Drop your CV here, or <u>choose a file</u></span>
+          <span class="drop__main km-touch">Choose your CV</span>
           <span class="drop__hint">PDF or .docx, up to 5 MB</span>
           <input #picker id="cv-file" type="file" [accept]="accept" (change)="onPick(picker)" />
         </label>
+        <p class="formats km-touch">PDF or .docx, up to 5 MB</p>
 
         @if (p.problem) {
           <p class="problem" role="alert">{{ p.problem }}</p>

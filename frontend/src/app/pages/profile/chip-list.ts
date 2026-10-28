@@ -16,6 +16,8 @@ import { LIMITS, addItems, squash } from './profile-form';
  */
 @Component({
   selector: 'km-chip-list',
+  // Long items (a degree with its school) wrap inside their chip: see styles.scss.
+  host: { class: 'km-chip-list' },
   imports: [MatChipsModule, MatFormFieldModule, MatIconModule],
   template: `
     <mat-form-field appearance="outline" class="field" subscriptSizing="dynamic">
@@ -37,11 +39,13 @@ import { LIMITS, addItems, squash } from './profile-form';
                (paste)="paste($event)" />
       </mat-chip-grid>
       <mat-hint>{{ notice() ?? hint() }}</mat-hint>
-      <mat-hint align="end">{{ items().length }} / {{ max() }}</mat-hint>
+      <mat-hint align="end" class="count">{{ items().length }}&nbsp;/&nbsp;{{ max() }}</mat-hint>
     </mat-form-field>
   `,
   styles: `
     .field { width: 100%; }
+    /* The counter never wraps: "18 / 60" stays on one line beside the hint. */
+    .count { flex: none; white-space: nowrap; padding-left: 12px; font-variant-numeric: tabular-nums; }
     mat-chip-row.is-new {
       --mat-chip-elevated-container-color: var(--km-match-soft);
       --mat-chip-label-text-color: var(--km-match);

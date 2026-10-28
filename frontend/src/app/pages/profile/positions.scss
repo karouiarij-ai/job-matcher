@@ -341,10 +341,32 @@ figcaption {
 }
 
 @media (max-width: 600px) {
+  // Phones: each job title sits above its own bar, at the full width, so it
+  // is readable instead of cut after a few letters.
   .timeline {
-    grid-template-columns: minmax(0, 76px) minmax(0, 1fr);
-    gap: 6px 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
     padding: 12px;
+  }
+
+  .lane + .lane-label {
+    margin-top: 6px;
+  }
+
+  .lane-label--counted {
+    margin-top: 10px;
+  }
+
+  .lane--counted {
+    margin-top: 0;
+  }
+
+  .timeline-spacer {
+    display: none;
+  }
+
+  .ticks {
+    margin-top: 4px;
   }
 
   .fields {
