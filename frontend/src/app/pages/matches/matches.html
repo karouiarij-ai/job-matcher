@@ -91,7 +91,7 @@
                  (pointerup)="i === 0 && onUp($event)"
                  (pointercancel)="i === 0 && onCancel()"
                  (lostpointercapture)="i === 0 && dragging() && !leaving() && onCancel()">
-              <km-match-card [rec]="item.rec" [rank]="item.rank" [skillsMode]="skillsMode()" (opened)="opened(item)" (moreDetails)="openDetails(item)" />
+              <km-match-card [rec]="item.rec" [rank]="item.rank" [skillsMode]="skillsMode()" (opened)="opened(item)" (moreDetails)="openDetails(item, $event)" />
               @if (i === 0) {
                 <span class="stamp stamp--like" aria-hidden="true"
                       [style.opacity]="leaving()?.dir === 'like' ? 1 : likeLean()">Like</span>

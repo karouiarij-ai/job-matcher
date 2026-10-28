@@ -1,0 +1,104 @@
+@let r = rec();
+
+@if (r.skills) {
+  <section class="block" aria-labelledby="skills-{{ r.offer_id }}">
+    <div class="block__head">
+      <h3 id="skills-{{ r.offer_id }}">Skills</h3>
+      @if (coverage()) {
+        <p class="block__note">{{ coverage() }}</p>
+      }
+    </div>
+
+    @if (matched().length) {
+      <p class="group group--match">You have</p>
+      <ul class="chips" aria-label="Skills you have">
+        @for (c of shownMatched(); track c.skill) {
+          <li class="chip chip--match" [class.chip--nice]="c.nice" [matTooltip]="c.how ?? ''">
+            <mat-icon aria-hidden="true">{{ c.close ? 'join_inner' : 'check' }}</mat-icon>
+            {{ c.skill }}
+            <span class="sr">{{ c.nice ? ', nice to have' : '' }}. {{ c.how }}</span>
+          </li>
+        }
+        @if (matched().length > shownMatched().length) {
+          <li><button type="button" class="more" (click)="allMatched.set(true)">+{{ matched().length - shownMatched().length }} more</button></li>
+        }
+      </ul>
+    }
+
+    @if (missing().length) {
+      <p class="group group--missing">To build</p>
+      <ul class="chips" aria-label="Skills to build">
+        @for (c of shownMissing(); track c.skill) {
+          <li class="chip chip--missing" [class.chip--nice]="c.nice">
+            {{ c.skill }}<span class="sr">{{ c.nice ? ', nice to have' : '' }}</span>
+          </li>
+        }
+        @if (missing().length > shownMissing().length) {
+          <li><button type="button" class="more" (click)="allMissing.set(true)">+{{ missing().length - shownMissing().length }} more</button></li>
+        }
+      </ul>
+    }
+
+    @if (!matched().length && !missing().length) {
+      <p class="block__note">The offer lists no specific skills.</p>
+    } @else if (hasNice()) {
+      <p class="legend"><span class="legend__swatch" aria-hidden="true"></span>Dashed outline: nice to have</p>
+    }
+  </section>
+}
+
+@if (experience() || education()) {
+  <section class="block" aria-labelledby="req-{{ r.offer_id }}">
+    <div class="block__head">
+      <h3 id="req-{{ r.offer_id }}">Requirements</h3>
+    </div>
+    <ul class="rules">
+      @for (line of [experience(), education()]; track $index) {
+        @if (line) {
+          <li class="rule" [attr.data-state]="line.state">
+            <mat-icon aria-hidden="true">{{ line.state === 'meets' ? 'check_circle' : 'error' }}</mat-icon>
+            <span>
+              <span class="rule__kind">{{ $index === 0 ? 'Experience' : 'Education' }}</span>
+              {{ line.text }}
+              @if (line.lowered) {
+                <span class="rule__cost">This lowers the score.</span>
+              }
+            </span>
+          </li>
+        }
+      }
+    </ul>
+  </section>
+}
+
+@if (rows().length) {
+  <section class="block" aria-labelledby="score-{{ r.offer_id }}">
+    <div class="block__head">
+      <h3 id="score-{{ r.offer_id }}">How the score is made</h3>
+    </div>
+    <ul class="parts">
+      @for (row of rows(); track row.field) {
+        <li class="part">
+          <span class="swatch swatch--{{ row.field }}" aria-hidden="true"></span>
+          <span class="part__text">
+            <span class="part__label">{{ row.label }} <span class="part__weight">{{ row.weightPct }}% of the score</span></span>
+            <span class="part__hint">{{ row.hint }}</span>
+          </span>
+          <span class="part__value">{{ row.value }}<span class="sr"> out of 100</span></span>
+          <span class="meter" aria-hidden="true"><span class="meter__fill meter__fill--{{ row.field }}" [style.width.%]="row.value"></span></span>
+        </li>
+      }
+      @if (removed() > 0) {
+        <li class="part">
+          <span class="swatch swatch--penalty" aria-hidden="true"></span>
+          <span class="part__text">
+            <span class="part__label">Requirements</span>
+            <span class="part__hint">{{ before() }} before the experience and education checks</span>
+          </span>
+          <span class="part__value part__value--minus">−{{ removed() }}</span>
+        </li>
+      }
+    </ul>
+    <p class="total">Match score <strong>{{ total() }}</strong> out of 100</p>
+  </section>
+}

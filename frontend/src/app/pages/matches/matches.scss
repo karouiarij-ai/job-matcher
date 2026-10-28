@@ -202,9 +202,17 @@ kbd {
   min-width: 0;
 }
 
+// The deck page fits the screen on desktop too: the page's bottom padding is
+// given back, and the stage takes the height left by the header, the page's
+// top padding and the buttons (16 + 22 + 56 + 24 px).
+:host {
+  display: block;
+  margin-bottom: calc(24px - var(--km-page-bottom, 64px));
+}
+
 .stage {
   display: grid;
-  height: clamp(520px, calc(100dvh - 210px), 700px);
+  height: clamp(480px, calc(100dvh - var(--km-bar-h, 61px) - var(--km-page-top, 32px) - 118px), 700px);
   // Room for the cards peeking out below the front one.
   padding-bottom: 28px;
   box-sizing: border-box;
@@ -353,6 +361,11 @@ kbd {
     transform: scale(0.96);
   }
 
+  // The icon keeps its size when a narrow phone squeezes the button.
+  mat-icon {
+    flex: none;
+  }
+
   &:disabled {
     cursor: default;
     opacity: 0.7;
@@ -400,29 +413,58 @@ kbd {
 // ---------------------------------------------------------------- phones
 
 @media (max-width: 860px) {
-  .layout {
-    grid-template-columns: minmax(0, 480px);
-    gap: 16px;
-    padding-top: 16px;
+  // The deck fills the screen between the header and the tab bar: the card
+  // takes the height left by the title and the buttons, so Like and Pass are
+  // always in view and the page itself does not scroll. The page's bottom
+  // padding is given back (negative margin) except for a small gap.
+  :host {
+    margin-bottom: calc(14px - var(--km-page-bottom, 64px));
   }
 
-  // The Like and Pass buttons must stay on screen under a two-row header:
-  // the intro shrinks to two short lines and the card takes what is left.
+  .layout {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--km-bar-h, 61px) - var(--km-page-top, 32px) - 14px
+      - var(--km-tabbar, env(safe-area-inset-bottom)));
+    min-height: 500px;
+    max-width: 480px;
+    margin: 0 auto;
+    gap: 14px;
+    padding-top: 0;
+    align-items: stretch;
+  }
+
+  // Short phones (and landscape): the lede goes, Profile is one tab away.
+  @media (max-height: 700px) {
+    .intro .lede {
+      display: none;
+    }
+  }
+
+  // Title and Filters on one row, the lede and the active filters under.
   .intro {
     position: static;
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+
+    .km-page-title {
+      grid-column: 1;
+    }
+
+    .lede,
+    .filters__chips,
+    .km-skel {
+      grid-column: 1 / -1;
+    }
   }
 
-  // One row under the title: the button, then the active filters scrolling
-  // sideways, so the filters never push the reaction buttons off screen.
   .filters {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    margin: 8px 0 0;
+    display: contents;
 
     &__open {
-      flex: none;
+      grid-column: 2;
+      grid-row: 1;
     }
 
     &__chips {
@@ -430,6 +472,7 @@ kbd {
       overflow-x: auto;
       scrollbar-width: none;
       min-width: 0;
+      margin-top: 4px;
     }
   }
 
@@ -440,13 +483,17 @@ kbd {
   }
 
   .deck {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     gap: 14px;
   }
 
   .stage {
-    // Header, toolbar and buttons, plus the tab bar on phones (whose header is
-    // 52 px shorter). Without a tab bar the total stays 456 px as before.
-    height: clamp(360px, calc(100dvh - 404px - var(--km-tabbar, 52px)), 620px);
+    flex: 1;
+    min-height: 0;
+    height: auto;
     padding-bottom: 22px;
   }
 
@@ -457,6 +504,7 @@ kbd {
   .act:not(.act--small) {
     flex: 1;
     min-width: 0;
+    padding: 0 12px;
   }
 
   .act--small {

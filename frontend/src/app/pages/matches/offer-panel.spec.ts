@@ -31,13 +31,13 @@ describe('Offer panel', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  function open(r: RecommendationOut) {
+  function open(r: RecommendationOut, section?: 'why' | 'offer') {
     close = vi.fn();
     onOpen = vi.fn();
     TestBed.configureTestingModule({
       imports: [OfferPanel],
       providers: [
-        { provide: MAT_DIALOG_DATA, useValue: { rec: r, rank: 3, onOpen } },
+        { provide: MAT_DIALOG_DATA, useValue: { rec: r, rank: 3, onOpen, section } },
         { provide: MatDialogRef, useValue: { close } },
       ],
     });
@@ -104,5 +104,18 @@ describe('Offer panel', () => {
     expect(withDate('Posted today', '2026-10-26', today)).toBe('Today · 26 Oct');
     expect(withDate('Closes tomorrow', '2026-10-27', today)).toBe('Tomorrow · 27 Oct');
     expect(withDate('Closes 3 Nov', '2026-11-03', today)).toBe('3 Nov');
+  });
+
+  it('starts with why the offer matches, then the offer', () => {
+    const el = open(rec());
+    const parts = [...el.querySelectorAll('.part__title')].map((h) => h.textContent!.trim());
+    expect(parts).toEqual(['Why this match', 'The offer']);
+    expect(el.querySelector('.part--why km-match-why')).not.toBeNull();
+  });
+
+  it('opens at the offer from "More details"', () => {
+    const el = open(rec(), 'offer');
+    // jsdom has no layout: the panel asked to scroll, without throwing.
+    expect(el.querySelector('#o-offer')).not.toBeNull();
   });
 });

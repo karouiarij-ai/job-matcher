@@ -14,6 +14,13 @@
 </header>
 
 <mat-dialog-content class="content">
+  <section class="part part--why" aria-labelledby="o-why">
+    <h3 class="part__title" id="o-why">Why this match</h3>
+    <km-match-why [rec]="r" [skillsMode]="data.skillsMode ?? null" />
+  </section>
+
+  <h3 class="part__title part__title--offer" id="o-offer">The offer</h3>
+
   <section class="group" aria-labelledby="o-facts">
     <h3 id="o-facts">At a glance</h3>
     <dl class="facts">

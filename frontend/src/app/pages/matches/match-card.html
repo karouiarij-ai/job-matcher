@@ -35,7 +35,7 @@
     }
     <div class="links">
       @if (r.details) {
-        <button type="button" class="details-btn" (click)="moreDetails.emit()">
+        <button type="button" class="details-btn" (click)="moreDetails.emit('offer')">
           <mat-icon aria-hidden="true">article</mat-icon>More details
         </button>
       }
@@ -48,107 +48,91 @@
   </div>
 </header>
 
-<div class="body">
-  @if (r.skills) {
-    <section class="block" aria-labelledby="skills-{{ r.offer_id }}">
-      <div class="block__head">
-        <h3 id="skills-{{ r.offer_id }}">Skills</h3>
-        @if (coverage()) {
-          <p class="block__note">{{ coverage() }}</p>
-        }
-      </div>
+<!--
+  The explanation in short: how many of the required skills the CV covers,
+  the first chips of each kind, and the experience and education checks. Rows that do
+  not fit the card's height are dropped (container queries in the styles), so
+  the card never scrolls inside; the full explanation is one tap away.
+-->
+<section class="summary" aria-labelledby="skills-{{ r.offer_id }}">
+  <div class="summary__head">
+    <h3 id="skills-{{ r.offer_id }}">Skills</h3>
+    @if (coverage()) {
+      <p class="summary__note">{{ coverage() }}</p>
+    }
+  </div>
 
-      @if (matched().length) {
-        <p class="group group--match">You have</p>
-        <ul class="chips" aria-label="Skills you have">
-          @for (c of shownMatched(); track c.skill) {
-            <li class="chip chip--match" [class.chip--nice]="c.nice" [matTooltip]="c.how ?? ''">
-              <mat-icon aria-hidden="true">{{ c.close ? 'join_inner' : 'check' }}</mat-icon>
-              {{ c.skill }}
-              <span class="sr">{{ c.nice ? ', nice to have' : '' }}. {{ c.how }}</span>
-            </li>
-          }
-          @if (matched().length > shownMatched().length) {
-            <li><button type="button" class="more" (click)="allMatched.set(true)">+{{ matched().length - shownMatched().length }} more</button></li>
-          }
-        </ul>
-      }
-
-      @if (missing().length) {
-        <p class="group group--missing">To build</p>
-        <ul class="chips" aria-label="Skills to build">
-          @for (c of shownMissing(); track c.skill) {
-            <li class="chip chip--missing" [class.chip--nice]="c.nice">
-              {{ c.skill }}<span class="sr">{{ c.nice ? ', nice to have' : '' }}</span>
-            </li>
-          }
-          @if (missing().length > shownMissing().length) {
-            <li><button type="button" class="more" (click)="allMissing.set(true)">+{{ missing().length - shownMissing().length }} more</button></li>
-          }
-        </ul>
-      }
-
-      @if (!matched().length && !missing().length) {
-        <p class="block__note">The offer lists no specific skills.</p>
-      } @else if (hasNice()) {
-        <p class="legend"><span class="legend__swatch" aria-hidden="true"></span>Dashed outline: nice to have</p>
-      }
-    </section>
+  @if (total() > 0) {
+    <span class="cover" aria-hidden="true">
+      <span class="cover__have" [style.flex-grow]="have()"></span>
+      <span class="cover__miss" [style.flex-grow]="total() - have()"></span>
+    </span>
   }
 
-  @if (experience() || education()) {
-    <section class="block" aria-labelledby="req-{{ r.offer_id }}">
-      <div class="block__head">
-        <h3 id="req-{{ r.offer_id }}">Requirements</h3>
-      </div>
-      <ul class="rules">
-        @for (line of [experience(), education()]; track $index) {
-          @if (line) {
-            <li class="rule" [attr.data-state]="line.state">
-              <mat-icon aria-hidden="true">{{ line.state === 'meets' ? 'check_circle' : 'error' }}</mat-icon>
-              <span>
-                <span class="rule__kind">{{ $index === 0 ? 'Experience' : 'Education' }}</span>
-                {{ line.text }}
-                @if (line.lowered) {
-                  <span class="rule__cost">This lowers the score.</span>
-                }
-              </span>
-            </li>
-          }
+  @if (matched().length) {
+    <div class="row row--match">
+      <span class="row__label">You have</span>
+      <ul class="row__chips" aria-label="Skills you have">
+        @for (c of matched(); track c.skill) {
+          <li class="chip chip--match" [class.chip--nice]="c.nice">
+            <mat-icon aria-hidden="true">{{ c.close ? 'join_inner' : 'check' }}</mat-icon>{{ c.skill }}<span class="sr">{{ c.nice ? ', nice to have' : '' }}</span>
+          </li>
         }
       </ul>
-    </section>
+    </div>
+  }
+
+  @if (missing().length) {
+    <div class="row row--missing">
+      <span class="row__label">To build</span>
+      <ul class="row__chips" aria-label="Skills to build">
+        @for (c of missing(); track c.skill) {
+          <li class="chip chip--missing" [class.chip--nice]="c.nice">
+            {{ c.skill }}<span class="sr">{{ c.nice ? ', nice to have' : '' }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (!matched().length && !missing().length && r.skills) {
+    <p class="summary__note">The offer lists no specific skills.</p>
+  }
+
+  @if (flags().length) {
+    <ul class="flags" aria-label="Requirements">
+      @for (line of flags(); track line.kind) {
+        <li class="flag" [class.flag--meets]="line.meets">
+          <mat-icon aria-hidden="true">{{ line.meets ? 'check_circle' : 'error' }}</mat-icon>
+          <span><span class="flag__kind">{{ line.kind }}</span> {{ line.text }}</span>
+        </li>
+      }
+    </ul>
   }
 
   @if (rows().length) {
-    <section class="block" aria-labelledby="score-{{ r.offer_id }}">
-      <div class="block__head">
-        <h3 id="score-{{ r.offer_id }}">How the score is made</h3>
-      </div>
-      <ul class="parts">
+    <div class="score">
+      <h3 class="score__title">Score by part</h3>
+      <ul class="bars">
         @for (row of rows(); track row.field) {
-          <li class="part">
-            <span class="swatch swatch--{{ row.field }}" aria-hidden="true"></span>
-            <span class="part__text">
-              <span class="part__label">{{ row.label }} <span class="part__weight">{{ row.weightPct }}% of the score</span></span>
-              <span class="part__hint">{{ row.hint }}</span>
-            </span>
-            <span class="part__value">{{ row.value }}<span class="sr"> out of 100</span></span>
-            <span class="meter" aria-hidden="true"><span class="meter__fill meter__fill--{{ row.field }}" [style.width.%]="row.value"></span></span>
+          <li class="bar">
+            <span class="bar__label">{{ row.label }}<span class="bar__weight"> · {{ row.weightPct }}%</span></span>
+            <span class="bar__track" aria-hidden="true"><span class="bar__fill bar__fill--{{ row.field }}" [style.width.%]="row.value"></span></span>
+            <span class="bar__value">{{ row.value }}<span class="sr"> out of 100</span></span>
           </li>
         }
         @if (removed() > 0) {
-          <li class="part">
-            <span class="swatch swatch--penalty" aria-hidden="true"></span>
-            <span class="part__text">
-              <span class="part__label">Requirements</span>
-              <span class="part__hint">{{ before() }} before the experience and education checks</span>
-            </span>
-            <span class="part__value part__value--minus">−{{ removed() }}</span>
+          <li class="bar bar--minus">
+            <span class="bar__label">Requirements</span>
+            <span class="bar__track" aria-hidden="true"></span>
+            <span class="bar__value">−{{ removed() }}</span>
           </li>
         }
       </ul>
-      <p class="total">Match score <strong>{{ total() }}</strong> out of 100</p>
-    </section>
+    </div>
   }
-</div>
+
+  <button type="button" class="why" (click)="moreDetails.emit('why')">
+    Why this score<mat-icon aria-hidden="true">arrow_forward</mat-icon>
+  </button>
+</section>

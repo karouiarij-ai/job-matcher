@@ -1,4 +1,9 @@
 :host {
+  // Pages that fill the screen (the deck) read these: the page's own padding
+  // and, from app.ts, the measured height of the header.
+  --km-page-top: 32px;
+  --km-page-bottom: 64px;
+
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -121,7 +126,7 @@
   width: 100%;
   max-width: var(--km-content);
   margin: 0 auto;
-  padding: 32px 20px 64px;
+  padding: var(--km-page-top) 20px var(--km-page-bottom);
   box-sizing: border-box;
 }
 
@@ -170,8 +175,12 @@
 
   // Same side and bottom padding as on wide screens (the profile's save bar
   // relies on it), plus the room the tab bar takes.
+  :host {
+    --km-page-top: 24px;
+  }
+
   .page {
-    padding: 24px 20px calc(64px + var(--km-tabbar, 0px));
+    padding-bottom: calc(var(--km-page-bottom) + var(--km-tabbar, 0px));
   }
 
   // Pages read these: the tab bar's height (for their own bottom bars and

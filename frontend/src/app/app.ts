@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
@@ -77,6 +85,18 @@ export class App {
   constructor() {
     // Material Symbols (loaded in index.html) instead of the older Material Icons font.
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
+
+    // The header's height as --km-bar-h, for pages that fill the screen: it
+    // changes with the breakpoint and with the lab's second row of links.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const bar = host.querySelector<HTMLElement>('.bar');
+      if (!bar || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => host.style.setProperty('--km-bar-h', `${bar.offsetHeight}px`));
+      observer.observe(bar);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
   }
 
   protected signOut(): void {

@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 
-import { RecommendationOut } from '../../core/api/models';
+import { RecommendationOut, SkillsMode } from '../../core/api/models';
 import { points } from './match-explain';
+import { MatchWhy } from './match-why';
 import {
   closingLine,
   languageName,
@@ -18,9 +19,16 @@ import {
 /** A reaction chosen from the panel; the deck applies it to the card. */
 export type PanelReaction = 'like' | 'dismiss' | 'save';
 
+/** Where the panel opens: at the explanation ("Why this score") or at the offer ("More details"). */
+export type PanelSection = 'why' | 'offer';
+
 export interface OfferPanelData {
   rec: RecommendationOut;
   rank: number;
+  /** How the skills field was scored, for the score breakdown. */
+  skillsMode?: SkillsMode | null;
+  /** Defaults to the top of the panel, the explanation. */
+  section?: PanelSection;
   /** The candidate followed the link to the original offer (recorded as an "open"). */
   onOpen: () => void;
 }
@@ -36,10 +44,12 @@ interface FactRow {
 }
 
 /**
- * The whole offer, opened from "More details" on the front card: every
- * practical fact, the languages asked for against the CV, and the full
- * description. A dialog on wide screens, a sheet from the bottom on phones,
- * like the filters.
+ * Everything behind the front card: first why the offer was recommended (the
+ * full explanation: every skill, the requirements, how the score is made),
+ * then the whole offer (every practical fact, the languages asked for against
+ * the CV, and the full description). "Why this score" opens it at the top,
+ * "More details" at the offer. A dialog on wide screens, a sheet from the
+ * bottom on phones, like the filters.
  *
  * Pass, Save and Like are repeated at the bottom: a candidate who has just
  * read the offer has made up their mind, and closing the panel only to
@@ -48,13 +58,14 @@ interface FactRow {
  */
 @Component({
   selector: 'km-offer-panel',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, MatchWhy],
   templateUrl: './offer-panel.html',
   styleUrl: './offer-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class OfferPanel {
+export class OfferPanel implements AfterViewInit {
   protected readonly data = inject<OfferPanelData>(MAT_DIALOG_DATA);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ref = inject<MatDialogRef<OfferPanel, PanelReaction>>(MatDialogRef);
   private readonly today = new Date();
 
@@ -98,6 +109,14 @@ export class OfferPanel {
   protected readonly hasUnread = computed(() => this.languages().some((l) => !l.reads));
 
   protected readonly paragraphs = computed(() => paragraphs(this.rec.details?.description));
+
+  ngAfterViewInit(): void {
+    if (this.data.section !== 'offer') return;
+    // Scroll the content, not the page: the offer starts right under the explanation.
+    const content = this.host.nativeElement.querySelector<HTMLElement>('.content');
+    const offer = this.host.nativeElement.querySelector<HTMLElement>('#o-offer');
+    if (content && offer) content.scrollTop = offer.offsetTop - content.offsetTop;
+  }
 
   protected open(): void {
     this.data.onOpen();

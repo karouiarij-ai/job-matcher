@@ -27,6 +27,11 @@ async def open_details(p):
     await p.wait_for_timeout(700)
 
 
+async def open_why(p):
+    await p.click(".why")
+    await p.wait_for_timeout(700)
+
+
 async def open_filters(p):
     await p.click(".filters__open")
     await p.wait_for_timeout(700)
@@ -56,6 +61,7 @@ PAGES = [
     ("08-profile", "cand", "/profile", None, 1200, True),
     ("09-matches", "cand", "/matches", None, 1500, True),
     ("10-matches-details", "cand", "/matches", open_details, 1500, True),
+    ("10b-matches-why", "cand", "/matches", open_why, 1500, True),
     ("11-matches-filters", "cand", "/matches", open_filters, 1500, True),
     ("12-matches-empty", "empty", "/matches", None, 1200, False),
     ("13-matches-error", "error", "/matches", None, 1200, False),

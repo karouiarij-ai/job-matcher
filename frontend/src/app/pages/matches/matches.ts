@@ -41,7 +41,7 @@ import {
 import { FilterPanel, FilterPanelData } from './filter-panel';
 import { MatchCard } from './match-card';
 import { offerName } from './match-explain';
-import { OfferPanel, OfferPanelData, PanelReaction } from './offer-panel';
+import { OfferPanel, OfferPanelData, PanelReaction, PanelSection } from './offer-panel';
 import { Swipe, axisOf, decide, lean } from './swipe';
 
 /** Offers asked for at a time. */
@@ -327,14 +327,15 @@ export class Matches implements OnInit {
   }
 
   /**
-   * The whole offer of the front card, from its "More details" button. A
-   * reaction chosen in the panel goes through react(), like a swipe, so the
-   * card flies out, the counters move and Undo brings it back.
+   * The details panel of the front card: at the explanation from "Why this
+   * score", at the offer from "More details". A reaction chosen in the panel
+   * goes through react(), like a swipe, so the card flies out, the counters
+   * move and Undo brings it back.
    */
-  protected openDetails(item: DeckItem): void {
+  protected openDetails(item: DeckItem, section: PanelSection = 'why'): void {
     const phone = this.breakpoints.isMatched(PHONE);
     const config: MatDialogConfig<OfferPanelData> = {
-      data: { rec: item.rec, rank: item.rank, onOpen: () => this.opened(item) },
+      data: { rec: item.rec, rank: item.rank, skillsMode: this.skillsMode(), section, onOpen: () => this.opened(item) },
       ariaLabelledBy: 'offer-title',
       autoFocus: 'dialog',
       restoreFocus: true,
