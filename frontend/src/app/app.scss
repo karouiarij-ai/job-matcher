@@ -151,11 +151,19 @@
     display: none;
   }
 
+  // The lab links scroll sideways; the right edge fades to show there is more.
   .nav {
     order: 3;
     width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
+    padding-right: 28px;
+    box-sizing: border-box;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+
+    a {
+      flex: none;
+    }
   }
 
   .bar__end {

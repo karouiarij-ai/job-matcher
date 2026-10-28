@@ -43,7 +43,9 @@
   font-weight: 600;
 }
 
+// A command is copied as a whole: it never breaks across lines.
 code {
+  white-space: nowrap;
   font-size: 0.9em;
   padding: 1px 6px;
   border-radius: 6px;

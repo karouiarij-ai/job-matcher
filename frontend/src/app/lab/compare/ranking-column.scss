@@ -5,6 +5,12 @@
   min-width: 0;
 }
 
+// The settings box fills its subgrid row, so both boxes end on the same line.
+.cfg {
+  align-self: stretch;
+  align-content: start;
+}
+
 // ---------------------------------------------------------------- configuration
 
 .cfg {

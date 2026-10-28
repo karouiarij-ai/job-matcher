@@ -1,17 +1,88 @@
 :host {
   display: grid;
   gap: 56px;
-  padding-top: 24px;
+  padding-top: 8px;
 }
 
+// Wide screens: the promise on the left, an example match card on the right
+// (what the promise looks like). Narrower screens: the text alone.
 .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: center;
+  gap: 56px;
+}
+
+.hero__text {
   display: grid;
   gap: 20px;
   max-width: 760px;
 }
 
+.kicker {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mat-sys-primary);
+  margin-bottom: -8px;
+}
+
+// ---------------------------------------------------------------- example card
+
+.sample {
+  position: relative;
+  margin: 0;
+  padding-top: 8px;
+}
+
+.sample__tag {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  z-index: 2;
+  padding: 3px 12px;
+  border-radius: var(--km-radius-chip);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+// The card tilted a little over a second one, like the deck it comes from.
+.sample__pile {
+  position: relative;
+  height: 610px;
+
+  km-match-card {
+    position: relative;
+    transform: rotate(1.5deg);
+  }
+}
+
+.sample__under {
+  position: absolute;
+  inset: 14px 10px -12px;
+  border-radius: var(--km-radius-card);
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+  transform: rotate(-2.5deg);
+}
+
+@media (max-width: 1080px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sample {
+    display: none;
+  }
+}
+
 h1 {
-  font-size: clamp(36px, 6vw, 64px);
+  font-size: clamp(36px, 5.2vw, 60px);
   line-height: 1.02;
   font-weight: 800;
   letter-spacing: -0.035em;

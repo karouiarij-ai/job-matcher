@@ -7,7 +7,7 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -97,6 +97,12 @@ export class App {
       observer.observe(bar);
       destroyRef.onDestroy(() => observer.disconnect());
     });
+
+    // On a phone the lab links scroll sideways: keep the current page's link in view.
+    this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => setTimeout(() => host.querySelector('.nav .is-active')
+        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })));
   }
 
   protected signOut(): void {

@@ -72,8 +72,11 @@
   }
 }
 
+// Scrolls sideways on phones, with edge shadows (km-scroll-x, styles.scss).
 .table-wrap {
-  overflow-x: auto;
+  table {
+    min-width: 480px;
+  }
 }
 
 table {

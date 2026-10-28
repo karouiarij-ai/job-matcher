@@ -223,6 +223,21 @@ a {
   from { transform: translateY(40%); }
 }
 
+// ---------------------------------------------------------------- side scrolling
+// A table or row wider than a phone scrolls sideways inside its box. Shadows
+// on the edges say there is more to see; they fade as the content reaches
+// that edge (backgrounds attached to the content cover them).
+
+.km-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background:
+    linear-gradient(to right, var(--mat-sys-surface), transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--mat-sys-surface), transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--mat-sys-on-surface) 18%, transparent), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--mat-sys-on-surface) 18%, transparent), transparent) right / 12px 100% no-repeat scroll;
+}
+
 // ---------------------------------------------------------------- chip lists
 // Material chips are one line high and cut long labels. In the profile's
 // chip lists a long item (a degree with its school) wraps inside its chip

@@ -1,21 +1,41 @@
 <section class="hero">
-  <h1>Send your CV once. See the jobs that fit it, and why.</h1>
-  <p class="lede">
-    Khedma reads your CV in French or English and compares it with the job offers
-    published in Tunisia this month. Every match shows the skills you already have
-    and the ones the employer is still looking for.
-  </p>
-  <div class="actions">
-    @if (!auth.signedIn()) {
-      <a mat-flat-button routerLink="/sign-up">Create my account</a>
-      <a mat-button routerLink="/sign-in">I already have one</a>
-    } @else if (candidate.hasCv()) {
-      <a mat-flat-button routerLink="/matches">See my matches</a>
-      <a mat-button routerLink="/profile">Review my profile</a>
-    } @else {
-      <a mat-flat-button routerLink="/upload">Upload my CV</a>
+  <div class="hero__text">
+    @switch (visitor()) {
+      @case ('returning') { <p class="kicker">Welcome back</p> }
+      @case ('new') { <p class="kicker">One step left: your CV</p> }
     }
+    <h1>Send your CV once. See the jobs that fit it, and why.</h1>
+    <p class="lede">
+      @if (visitor() === 'returning') {
+        New offers from Keejob arrive every day, and your matches are ranked again for your
+        profile. Correct your profile at any time: the ranking follows.
+      } @else {
+        Khedma reads your CV in French or English and compares it with the job offers
+        published in Tunisia this month. Every match shows the skills you already have
+        and the ones the employer is still looking for.
+      }
+    </p>
+    <div class="actions">
+      @if (!auth.signedIn()) {
+        <a mat-flat-button routerLink="/sign-up">Create my account</a>
+        <a mat-button routerLink="/sign-in">I already have one</a>
+      } @else if (candidate.hasCv()) {
+        <a mat-flat-button routerLink="/matches">See my matches</a>
+        <a mat-button routerLink="/profile">Review my profile</a>
+      } @else {
+        <a mat-flat-button routerLink="/upload">Upload my CV</a>
+      }
+    </div>
   </div>
+
+  <!-- Wide screens: what a match looks like, with invented data. Not interactive. -->
+  <figure class="sample" aria-label="An example match card, with an invented offer">
+    <span class="sample__tag" aria-hidden="true">Example</span>
+    <div class="sample__pile" inert aria-hidden="true">
+      <span class="sample__under"></span>
+      <km-match-card [rec]="sample" [rank]="1" skillsMode="cosine" />
+    </div>
+  </figure>
 </section>
 
 <ol class="steps" aria-label="How it works">
