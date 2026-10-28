@@ -223,6 +223,16 @@ a {
   from { transform: translateY(40%); }
 }
 
+// ---------------------------------------------------------------- tab bar
+// Snack bars render in an overlay outside the shell: on phones with the tab
+// bar they appear above it instead of covering it.
+
+@media (max-width: 720px) {
+  body:has(app-root.has-tabs) .mat-mdc-snack-bar-container {
+    margin-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
 // ---------------------------------------------------------------- account menu
 // The menu renders in an overlay, outside the header component.
 

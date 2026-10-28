@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -52,6 +53,16 @@ export class AuthPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /**
+   * The fields turn red only for our own checks. Material's default also
+   * reddens an empty required field once the form was submitted, which after
+   * a wrong password (the field is emptied) doubled the server's message.
+   */
+  protected readonly emailState: ErrorStateMatcher = { isErrorState: () => this.submitted() && !!this.emailProblem() };
+  protected readonly passwordState: ErrorStateMatcher = {
+    isErrorState: () => this.submitted() && !!this.passwordProblem(),
+  };
+
   /** The other mode keeps `next`, so switching does not lose where the person was going. */
   protected readonly switchQuery = computed(() => (safeNext(this.next()) ? { next: this.next() } : {}));
 
@@ -80,7 +91,10 @@ export class AuthPage {
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);
+        // The password is cleared for safety; the field checks restart, so the
+        // empty field does not add "Enter your password" under the server's answer.
         this.password = '';
+        this.submitted.set(false);
         this.error.set(authErrorMessage(err, this.signUp()));
       },
     });

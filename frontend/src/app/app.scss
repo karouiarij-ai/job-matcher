@@ -125,17 +125,36 @@
   box-sizing: border-box;
 }
 
-// Phones: the navigation moves to its own row under the brand.
+// ---------------------------------------------------------------- phones
+// One 56 px header row (brand, theme, account). The candidate pages move to a
+// tab bar at the bottom of the screen; the lab, used on a laptop, keeps its
+// links on a second row (reworked with the lab pages).
+
 @media (max-width: 720px) {
   .bar__inner {
+    min-height: 56px;
+    padding: 6px 12px 6px 16px;
     flex-wrap: wrap;
-    gap: 8px 12px;
+    gap: 4px 10px;
+  }
+
+  .brand__word {
+    font-size: 23px;
+  }
+
+  .nav--main {
+    display: none;
   }
 
   .nav {
     order: 3;
     width: 100%;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bar__end {
+    gap: 2px;
   }
 
   // Only the status dot: the tooltip still gives the details.
@@ -146,6 +165,107 @@
     height: 28px;
     padding: 0;
     justify-content: center;
+    margin-right: 4px;
+  }
+
+  // Same side and bottom padding as on wide screens (the profile's save bar
+  // relies on it), plus the room the tab bar takes.
+  .page {
+    padding: 24px 20px calc(64px + var(--km-tabbar, 0px));
+  }
+
+  // Pages read these: the tab bar's height (for their own bottom bars and
+  // full-height layouts), and the safe-area inset the tab bar already covers.
+  :host(.has-tabs) {
+    --km-tabbar: calc(64px + env(safe-area-inset-bottom));
+    --km-bottom-inset: 0px;
+  }
+}
+
+.tabs {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: 64px;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--mat-sys-surface-container) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .tab {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    color: var(--mat-sys-on-surface-variant);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: none;
+
+      .tab__pill {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  // The Material 3 indicator: a pill behind the icon of the current page.
+  .tab__pill {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 30px;
+    border-radius: var(--km-radius-chip);
+    transition: background-color 160ms;
+
+    mat-icon {
+      font-size: 23px;
+      width: 23px;
+      height: 23px;
+    }
+  }
+
+  .tab__label {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .tab.is-active {
+    color: var(--mat-sys-on-surface);
+
+    .tab__pill {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+
+    mat-icon {
+      font-variation-settings: 'FILL' 1;
+    }
+
+    .tab__label {
+      font-weight: 800;
+    }
+  }
+
+  .tab:active .tab__pill {
+    background: var(--mat-sys-surface-container-highest);
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .tab__pill {
+    transition: none;
   }
 }
 
@@ -182,6 +302,11 @@
 }
 
 @media (max-width: 720px) {
+  .account {
+    width: 36px;
+    height: 36px;
+  }
+
   .sign-in {
     padding-inline: 14px;
   }

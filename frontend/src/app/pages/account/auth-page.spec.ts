@@ -88,6 +88,10 @@ describe('Sign-in page', () => {
     fixture.detectChanges();
     expect(el.querySelector('[role="alert"]')!.textContent).toContain('Wrong email or password.');
     expect(page.password).toBe('');
+    // One message only: the emptied password field does not add its own.
+    expect(el.querySelectorAll('[role="alert"]').length).toBe(1);
+    expect(el.textContent).not.toContain('Enter your password');
+    expect(el.querySelector('.mat-form-field-invalid')).toBeNull();
   });
 
   it('points to sign-in when the address already has an account', async () => {

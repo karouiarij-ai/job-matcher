@@ -16,22 +16,25 @@
         </nav>
       }
     } @else if (auth.signedIn() && candidate.hasCv()) {
-      <nav class="nav" aria-label="Main">
-        <a routerLink="/matches" routerLinkActive="is-active">Matches</a>
-        <a routerLink="/saved" routerLinkActive="is-active">Saved</a>
-        <a routerLink="/profile" routerLinkActive="is-active">Profile</a>
+      <nav class="nav nav--main" aria-label="Main">
+        @for (tab of tabs; track tab.path) {
+          <a [routerLink]="tab.path" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ tab.label }}</a>
+        }
       </nav>
     }
 
     <div class="bar__end">
-      <span class="api" [attr.data-state]="api().state" [matTooltip]="apiTooltip()" tabindex="0">
-        <span class="api__dot" aria-hidden="true"></span>
-        @switch (api().state) {
-          @case ('online') { API connected }
-          @case ('offline') { API offline }
-          @default { Checking API }
-        }
-      </span>
+      <!-- The API status is a tool for the person running the system, not for candidates. -->
+      @if (auth.isAdmin()) {
+        <span class="api" [attr.data-state]="api().state" [matTooltip]="apiTooltip()" tabindex="0">
+          <span class="api__dot" aria-hidden="true"></span>
+          @switch (api().state) {
+            @case ('online') { API connected }
+            @case ('offline') { API offline }
+            @default { Checking API }
+          }
+        </span>
+      }
       <button mat-icon-button type="button" (click)="theme.cycle()"
               [matTooltip]="themeLabel()" [attr.aria-label]="themeLabel()">
         <mat-icon>{{ themeIcon() }}</mat-icon>
@@ -53,7 +56,7 @@
           }
           <button mat-menu-item type="button" (click)="signOut()"><mat-icon>logout</mat-icon>Sign out</button>
         </mat-menu>
-      } @else {
+      } @else if (!onAuthPage()) {
         <a mat-stroked-button routerLink="/sign-in" class="sign-in">Sign in</a>
       }
     </div>
@@ -63,3 +66,15 @@
 <main class="page">
   <router-outlet />
 </main>
+
+<!-- Phones: the candidate pages move to a tab bar at the bottom, within reach of the thumb. -->
+@if (showTabs()) {
+  <nav class="tabs" aria-label="Main">
+    @for (tab of tabs; track tab.path) {
+      <a class="tab" [routerLink]="tab.path" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+        <span class="tab__pill"><mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon></span>
+        <span class="tab__label">{{ tab.label }}</span>
+      </a>
+    }
+  </nav>
+}

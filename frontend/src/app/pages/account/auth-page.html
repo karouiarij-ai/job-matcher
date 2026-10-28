@@ -28,7 +28,7 @@
     <mat-form-field appearance="outline">
       <mat-label>Email</mat-label>
       <input matInput id="email" name="email" type="email" inputmode="email" autocomplete="username"
-             autocapitalize="off" spellcheck="false" required [(ngModel)]="email"
+             autocapitalize="off" spellcheck="false" required [(ngModel)]="email" [errorStateMatcher]="emailState"
              [attr.aria-invalid]="submitted() && !!emailProblem()" />
       @if (submitted() && emailProblem()) {
         <mat-hint class="hint--error" role="alert">{{ emailProblem() }}</mat-hint>
@@ -37,7 +37,7 @@
 
     <mat-form-field appearance="outline">
       <mat-label>Password</mat-label>
-      <input matInput id="password" name="password" required [(ngModel)]="password"
+      <input matInput id="password" name="password" required [(ngModel)]="password" [errorStateMatcher]="passwordState"
              [type]="showPassword() ? 'text' : 'password'"
              [attr.autocomplete]="signUp() ? 'new-password' : 'current-password'"
              [attr.aria-invalid]="submitted() && !!passwordProblem()" />

@@ -15,12 +15,20 @@ import { ThemeService } from './core/theme';
 const THEME_LABEL = { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' } as const;
 const THEME_ICON = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' } as const;
 
+/** The candidate pages: a row of links on wide screens, a tab bar at the bottom on phones. */
+const TABS = [
+  { path: '/matches', label: 'Matches', icon: 'style' },
+  { path: '/saved', label: 'Saved', icon: 'bookmark' },
+  { path: '/profile', label: 'Profile', icon: 'person' },
+] as const;
+
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.has-tabs]': 'showTabs()' },
 })
 export class App {
   protected readonly theme = inject(ThemeService);
@@ -29,14 +37,25 @@ export class App {
   protected readonly api = inject(ApiStatusService).status;
   private readonly router = inject(Router);
 
-  /** The admin lab has its own navigation; the candidate side never links to it. */
-  protected readonly inLab = toSignal(
+  protected readonly tabs = TABS;
+
+  /** The path of the current page, without query string or fragment. */
+  private readonly path = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map(() => this.router.url.startsWith('/admin')),
+      map(() => this.router.url.split(/[?#]/)[0]),
     ),
-    { initialValue: false },
+    { initialValue: '/' },
   );
+
+  /** The admin lab has its own navigation; the candidate side never links to it. */
+  protected readonly inLab = computed(() => this.path().startsWith('/admin'));
+
+  /** On the sign-in and sign-up pages a "Sign in" button in the header leads nowhere new. */
+  protected readonly onAuthPage = computed(() => ['/sign-in', '/sign-up'].includes(this.path()));
+
+  /** The tab bar is shown (on phones, see app.scss) once the candidate has a CV. */
+  protected readonly showTabs = computed(() => !this.inLab() && this.auth.signedIn() && this.candidate.hasCv());
 
   /** The first letter of the address, shown on the account button. */
   protected readonly initial = computed(() => (this.auth.user()?.email ?? '?').charAt(0).toUpperCase());

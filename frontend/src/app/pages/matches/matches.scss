@@ -444,7 +444,9 @@ kbd {
   }
 
   .stage {
-    height: clamp(360px, calc(100dvh - 456px), 620px);
+    // Header, toolbar and buttons, plus the tab bar on phones (whose header is
+    // 52 px shorter). Without a tab bar the total stays 456 px as before.
+    height: clamp(360px, calc(100dvh - 404px - var(--km-tabbar, 52px)), 620px);
     padding-bottom: 22px;
   }
 
