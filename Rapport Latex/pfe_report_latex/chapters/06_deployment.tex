@@ -623,10 +623,45 @@ embeddings, candidates and accounts of the development machine are restored
 into the \texttt{db} container, so the deployed application ranks the same
 catalogue with the same vectors.
 
-\todo{Report the test on the second laptop once it passes: build time, image
-sizes (\texttt{docker images}), time from \texttt{docker compose up} to a
-healthy API, memory used by the containers (\texttt{docker stats}), and a
-screenshot of the running application.}
+The setup was tested on a second machine that had never run the project: a
+personal laptop with an Intel Core i3-8130U (2 cores, 4 threads), 8~GB of
+memory and Docker Desktop on WSL~2, which gives the containers 3.5~GB.
+Table~\ref{tab:compose-test} reports the measurements. Once the dump was
+restored, the six checks of the application passed: signing in, the ranked
+deck, the switch to French, the administrator laboratory with the frozen
+ground truth, and the upload and parsing of a new CV through the Ollama
+instance of the host.
+
+\begin{table}[H]
+  \centering
+  \caption{Docker Compose on the test laptop}
+  \label{tab:compose-test}
+  \small
+  \begin{tabularx}{\textwidth}{@{}X r@{}}
+    \toprule
+    \textbf{Measurement} & \textbf{Value} \\
+    \midrule
+    First build of the images (downloads included)          & 682~s \\
+    Download of the four embedding models (\texttt{models})  & $\approx$12~min \\
+    Backend image (shared by \texttt{api}, \texttt{models}, \texttt{scheduler}) & 2.61~GB \\
+    Interface image (nginx + compiled Angular application)   & 84~MB \\
+    Database image (pgvector, PostgreSQL~16)                 & 621~MB \\
+    Restored database: offers / candidates / offer chunks     & 1\,501 / 42 / 23\,416 \\
+    API restart until healthy (two models loaded)           & 44.5~s \\
+    Memory at rest: API / database / interface              & 1.09~GiB / 180~MiB / 13~MiB \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The build is paid once: later code changes reuse the cached layers, and the
+models stay in their volume. The API dominates memory because it keeps the
+two embedding models of the candidate interface loaded; the whole
+application uses about a third of what Docker receives, which leaves room
+for the scheduler during a refresh. The interface image is small because
+only the compiled files reach it. The CPU is the limit on this laptop:
+parsing a CV with the local language model is slower than on the
+development machine, while ranking, which only reads vectors from the
+database, is not affected.
 
 % =====================================================================
 \section*{Conclusion}
