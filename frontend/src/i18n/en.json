@@ -1,0 +1,80 @@
+{
+  "common": {
+    "tryAgain": "Try again",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "unknown": "Unknown",
+    "notFound": "Not found",
+    "years": "{count, plural, one {# year} other {# years}}",
+    "offers": "{count, plural, one {# offer} other {# offers}}",
+    "problem": {
+      "unreachable": "Khedma could not be reached. Check your internet connection, then try again.",
+      "server": "Khedma had a problem answering. Try again in a moment."
+    },
+    "update": {
+      "ready": "A new version of Khedma is ready.",
+      "reload": "Reload"
+    }
+  },
+  "titles": {
+    "home": "Khedma",
+    "signIn": "Sign in",
+    "signUp": "Create your account",
+    "upload": "Upload your CV",
+    "profile": "Your profile",
+    "matches": "Your matches",
+    "saved": "Saved offers",
+    "lab": "Lab",
+    "compare": "Compare rankings",
+    "reactions": "Reactions",
+    "catalogue": "Catalogue refresh"
+  },
+  "shell": {
+    "homeLink": "Khedma, home",
+    "lab": "Lab",
+    "labNav": {
+      "overview": "Overview",
+      "compare": "Compare",
+      "reactions": "Reactions",
+      "catalogue": "Catalogue"
+    },
+    "mainNav": "Main",
+    "tabs": {
+      "matches": "Matches",
+      "saved": "Saved",
+      "profile": "Profile"
+    },
+    "api": {
+      "online": "API connected",
+      "offline": "API offline",
+      "checking": "Checking API",
+      "tooltip": "PostgreSQL {{postgres}}, pgvector {{pgvector}}, {count, plural, one {# embedding model loaded} other {# embedding models loaded}}",
+      "missing": "missing",
+      "offlineTooltip": "FastAPI does not answer: start it with uvicorn app.main:app",
+      "checkingTooltip": "Checking the API"
+    },
+    "theme": {
+      "system": "Theme: system",
+      "light": "Theme: light",
+      "dark": "Theme: dark"
+    },
+    "account": {
+      "button": "Account: {{email}}",
+      "signedInAs": "Signed in as",
+      "backToMatches": "Back to my matches",
+      "openLab": "Open the lab",
+      "signOut": "Sign out"
+    },
+    "language": {
+      "label": "Language",
+      "current": "Language: {{name}}"
+    },
+    "install": "Install the app",
+    "signIn": "Sign in",
+    "offline": {
+      "heading": "You are offline",
+      "body": "Khedma needs the internet to rank offers and save your reactions. This page comes back by itself once you are connected."
+    }
+  }
+}

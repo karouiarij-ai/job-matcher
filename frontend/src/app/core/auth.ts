@@ -6,6 +6,7 @@ import { Observable, catchError, firstValueFrom, map, of, switchMap, tap, throwE
 import { API } from './api/api';
 import { CandidateSummary, UserOut } from './api/models';
 import { CandidateSession } from './candidate-session';
+import { Lang, LanguageService } from './i18n/language';
 import { isNoAnswer } from './pwa';
 
 /**
@@ -23,6 +24,7 @@ import { isNoAnswer } from './pwa';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly candidate = inject(CandidateSession);
+  private readonly language = inject(LanguageService);
 
   private readonly current = signal<UserOut | null>(null);
   readonly user = this.current.asReadonly();
@@ -55,7 +57,8 @@ export class AuthService {
       .pipe(switchMap((user) => this.enter(user)));
   }
 
-  register(email: string, password: string, language: 'fr' | 'en' | null = null): Observable<UserOut> {
+  /** The new account keeps the language its sign-up page was shown in. */
+  register(email: string, password: string, language: Lang | null = this.language.lang()): Observable<UserOut> {
     return this.http
       .post<UserOut>(`${API}/auth/register`, { email, password, language })
       .pipe(switchMap((user) => this.enter(user)));
@@ -70,6 +73,21 @@ export class AuthService {
     );
   }
 
+  /**
+   * The person picked a language: shown at once, kept on this device, and
+   * saved with the account when signed in, so every device opens in it. A
+   * failed save keeps the switch: the language is a comfort, not data.
+   */
+  chooseLanguage(lang: Lang): void {
+    void this.language.choose(lang);
+    if (!this.current()) return;
+    this.http.patch<UserOut>(`${API}/auth/me`, { language: lang })
+      .pipe(catchError(() => of(null)))
+      .subscribe((user) => {
+        if (user) this.current.set(user);
+      });
+  }
+
   /** The API said 401: the session ended on the server (expired, or signed out elsewhere). */
   expire(): void {
     this.clear();
@@ -77,6 +95,7 @@ export class AuthService {
 
   private enter(user: UserOut): Observable<UserOut> {
     this.current.set(user);
+    void this.language.adopt(user.language);
     return this.http.get<CandidateSummary[]>(`${API}/candidates`).pipe(
       tap((cvs) => {
         const cv = cvs.find((c) => c.status !== 'failed');

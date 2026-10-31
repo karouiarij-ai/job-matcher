@@ -1,24 +1,24 @@
 <header class="bar">
   <div class="bar__inner">
-    <a class="brand" routerLink="/" aria-label="Khedma, home">
+    <a class="brand" routerLink="/" [attr.aria-label]="'shell.homeLink' | transloco">
       <span class="brand__word">khedma</span>
       <span class="brand__ar" lang="ar" dir="rtl">خدمة</span>
     </a>
 
     @if (inLab()) {
-      <span class="lab-tag">Lab</span>
+      <span class="lab-tag">{{ 'shell.lab' | transloco }}</span>
       @if (auth.isAdmin()) {
-        <nav class="nav" aria-label="Lab">
-          <a routerLink="/admin" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
-          <a routerLink="/admin/compare" routerLinkActive="is-active">Compare</a>
-          <a routerLink="/admin/reactions" routerLinkActive="is-active">Reactions</a>
-          <a routerLink="/admin/catalogue" routerLinkActive="is-active">Catalogue</a>
+        <nav class="nav" [attr.aria-label]="'shell.lab' | transloco">
+          <a routerLink="/admin" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">{{ 'shell.labNav.overview' | transloco }}</a>
+          <a routerLink="/admin/compare" routerLinkActive="is-active">{{ 'shell.labNav.compare' | transloco }}</a>
+          <a routerLink="/admin/reactions" routerLinkActive="is-active">{{ 'shell.labNav.reactions' | transloco }}</a>
+          <a routerLink="/admin/catalogue" routerLinkActive="is-active">{{ 'shell.labNav.catalogue' | transloco }}</a>
         </nav>
       }
     } @else if (auth.signedIn() && candidate.hasCv()) {
-      <nav class="nav nav--main" aria-label="Main">
+      <nav class="nav nav--main" [attr.aria-label]="'shell.mainNav' | transloco">
         @for (tab of tabs; track tab.path) {
-          <a [routerLink]="tab.path" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ tab.label }}</a>
+          <a [routerLink]="tab.path" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ tab.label | transloco }}</a>
         }
       </nav>
     }
@@ -29,9 +29,9 @@
         <span class="api" [attr.data-state]="api().state" [matTooltip]="apiTooltip()" tabindex="0">
           <span class="api__dot" aria-hidden="true"></span>
           @switch (api().state) {
-            @case ('online') { API connected }
-            @case ('offline') { API offline }
-            @default { Checking API }
+            @case ('online') { {{ 'shell.api.online' | transloco }} }
+            @case ('offline') { {{ 'shell.api.offline' | transloco }} }
+            @default { {{ 'shell.api.checking' | transloco }} }
           }
         </span>
       }
@@ -41,27 +41,45 @@
       </button>
       @if (auth.user(); as user) {
         <button type="button" class="account" [matMenuTriggerFor]="accountMenu"
-                [attr.aria-label]="'Account: ' + user.email">
+                [attr.aria-label]="'shell.account.button' | transloco: { email: user.email }">
           <span class="account__initial" aria-hidden="true">{{ initial() }}</span>
         </button>
         <mat-menu #accountMenu="matMenu" xPosition="before" class="km-account-menu">
           <div class="account-menu__who">
-            <span class="account-menu__label">Signed in as</span>
+            <span class="account-menu__label">{{ 'shell.account.signedInAs' | transloco }}</span>
             <span class="account-menu__email">{{ user.email }}</span>
           </div>
           @if (pwa.canInstall()) {
-            <button mat-menu-item type="button" (click)="install()"><mat-icon>install_mobile</mat-icon>Install the app</button>
+            <button mat-menu-item type="button" (click)="install()"><mat-icon>install_mobile</mat-icon>{{ 'shell.install' | transloco }}</button>
           }
           @if (inLab()) {
-            <a mat-menu-item routerLink="/matches"><mat-icon>style</mat-icon>Back to my matches</a>
+            <a mat-menu-item routerLink="/matches"><mat-icon>style</mat-icon>{{ 'shell.account.backToMatches' | transloco }}</a>
           } @else if (auth.isAdmin()) {
-            <a mat-menu-item routerLink="/admin"><mat-icon>science</mat-icon>Open the lab</a>
+            <a mat-menu-item routerLink="/admin"><mat-icon>science</mat-icon>{{ 'shell.account.openLab' | transloco }}</a>
           }
-          <button mat-menu-item type="button" (click)="signOut()"><mat-icon>logout</mat-icon>Sign out</button>
+          <button mat-menu-item type="button" [matMenuTriggerFor]="langMenu"><mat-icon>translate</mat-icon>{{ 'shell.language.label' | transloco }}<span class="account-menu__lang">{{ langName() }}</span></button>
+          <button mat-menu-item type="button" (click)="signOut()"><mat-icon>logout</mat-icon>{{ 'shell.account.signOut' | transloco }}</button>
         </mat-menu>
-      } @else if (!onAuthPage()) {
-        <a mat-stroked-button routerLink="/sign-in" class="sign-in">Sign in</a>
+      } @else {
+        <!-- Guests pick the language here; signed in, it moves to the account menu. -->
+        <button mat-button type="button" class="lang" [matMenuTriggerFor]="langMenu"
+                [matTooltip]="'shell.language.label' | transloco"
+                [attr.aria-label]="'shell.language.current' | transloco: { name: langName() }">
+          <mat-icon>translate</mat-icon><span class="lang__code">{{ lang() }}</span>
+        </button>
+        @if (!onAuthPage()) {
+          <a mat-stroked-button routerLink="/sign-in" class="sign-in">{{ 'shell.signIn' | transloco }}</a>
+        }
       }
+      <mat-menu #langMenu="matMenu" xPosition="before" class="km-lang-menu">
+        @for (code of langs; track code) {
+          <!-- Each language named in itself: a person who cannot read the current one still finds theirs. -->
+          <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="code === lang()"
+                  [attr.lang]="code" (click)="auth.chooseLanguage(code)">
+            <mat-icon>{{ code === lang() ? 'check' : '' }}</mat-icon>{{ langNames[code] }}
+          </button>
+        }
+      </mat-menu>
     </div>
   </div>
 </header>
@@ -70,10 +88,9 @@
   <!-- Offline, the page stays alive behind the offline screen (a profile being
        edited keeps its changes) and comes back as soon as the network does. -->
   @if (!pwa.online()) {
-    <km-state icon="wifi_off" heading="You are offline" [level]="1">
-      Khedma needs the internet to rank offers and save your reactions. This page comes back by itself
-      once you are connected.
-      <button mat-flat-button kmStateAction type="button" (click)="pwa.recheck()">Try again</button>
+    <km-state icon="wifi_off" [heading]="'shell.offline.heading' | transloco" [level]="1">
+      {{ 'shell.offline.body' | transloco }}
+      <button mat-flat-button kmStateAction type="button" (click)="pwa.recheck()">{{ 'common.tryAgain' | transloco }}</button>
     </km-state>
   }
   <div class="page__content" [class.is-hidden]="!pwa.online()">
@@ -83,11 +100,11 @@
 
 <!-- Phones: the candidate pages move to a tab bar at the bottom, within reach of the thumb. -->
 @if (showTabs()) {
-  <nav class="tabs" aria-label="Main">
+  <nav class="tabs" [attr.aria-label]="'shell.mainNav' | transloco">
     @for (tab of tabs; track tab.path) {
       <a class="tab" [routerLink]="tab.path" routerLinkActive="is-active" ariaCurrentWhenActive="page">
         <span class="tab__pill"><mat-icon aria-hidden="true">{{ tab.icon }}</mat-icon></span>
-        <span class="tab__label">{{ tab.label }}</span>
+        <span class="tab__label">{{ tab.label | transloco }}</span>
       </a>
     }
   </nav>

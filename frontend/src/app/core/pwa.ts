@@ -5,6 +5,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { catchError, filter, throwError } from 'rxjs';
 
+import { t } from './i18n/language';
+
 /** While offline, how often the server is asked again. */
 const RECHECK_MS = 5000;
 
@@ -80,7 +82,7 @@ export class PwaService {
         .pipe(filter((e): e is VersionReadyEvent => e.type === 'VERSION_READY'))
         .subscribe(() => {
           this.snack
-            .open('A new version of Khedma is ready.', 'Reload', { duration: 0 })
+            .open(t('common.update.ready'), t('common.update.reload'), { duration: 0 })
             .onAction()
             .subscribe(() => win.location.reload());
         });

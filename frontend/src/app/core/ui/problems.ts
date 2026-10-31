@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { t } from '../i18n/language';
+
 /**
  * What to tell a candidate when a request fails, in their words rather than
  * the system's: no mention of the API, FastAPI or uvicorn (the lab keeps
@@ -8,7 +10,7 @@ import { HttpErrorResponse } from '@angular/common/http';
  */
 export function problemText(err: unknown): string {
   if (err instanceof HttpErrorResponse && err.status === 0) {
-    return 'Khedma could not be reached. Check your internet connection, then try again.';
+    return t('common.problem.unreachable');
   }
-  return 'Khedma had a problem answering. Try again in a moment.';
+  return t('common.problem.server');
 }

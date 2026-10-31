@@ -304,3 +304,15 @@ a {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+// The current language at the end of the account menu's "Language" row.
+.account-menu__lang {
+  margin-inline-start: 12px;
+  font-size: 13.5px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Language menu: the check sits in a fixed column so both names line up.
+.km-lang-menu {
+  min-width: 180px;
+}

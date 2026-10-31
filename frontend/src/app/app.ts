@@ -15,23 +15,25 @@ import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 
 import { ApiStatusService } from './core/api-status';
 import { AuthService, landing, safeNext } from './core/auth';
 import { CandidateSession } from './core/candidate-session';
+import { LANGS, LANG_NAMES, LanguageService, t } from './core/i18n/language';
 import { PwaService } from './core/pwa';
 import { ThemeService } from './core/theme';
 import { StateMessage } from './core/ui/state';
 
-const THEME_LABEL = { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' } as const;
+const THEME_LABEL = { system: 'shell.theme.system', light: 'shell.theme.light', dark: 'shell.theme.dark' } as const;
 const THEME_ICON = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' } as const;
 
 /** The candidate pages: a row of links on wide screens, a tab bar at the bottom on phones. */
 const TABS = [
-  { path: '/matches', label: 'Matches', icon: 'style' },
-  { path: '/saved', label: 'Saved', icon: 'bookmark' },
-  { path: '/profile', label: 'Profile', icon: 'person' },
+  { path: '/matches', label: 'shell.tabs.matches', icon: 'style' },
+  { path: '/saved', label: 'shell.tabs.saved', icon: 'bookmark' },
+  { path: '/profile', label: 'shell.tabs.profile', icon: 'person' },
 ] as const;
 
 @Component({
@@ -45,6 +47,7 @@ const TABS = [
     MatMenuModule,
     MatTooltipModule,
     StateMessage,
+    TranslocoPipe,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -60,6 +63,10 @@ export class App {
   private readonly router = inject(Router);
 
   protected readonly tabs = TABS;
+  protected readonly lang = inject(LanguageService).lang;
+  protected readonly langs = LANGS;
+  protected readonly langNames = LANG_NAMES;
+  protected readonly langName = computed(() => LANG_NAMES[this.lang()]);
 
   /** The path of the current page, without query string or fragment. */
   private readonly path = toSignal(
@@ -82,18 +89,16 @@ export class App {
   /** The first letter of the address, shown on the account button. */
   protected readonly initial = computed(() => (this.auth.user()?.email ?? '?').charAt(0).toUpperCase());
 
-  protected readonly themeLabel = computed(() => THEME_LABEL[this.theme.mode()]);
+  protected readonly themeLabel = computed(() => t(THEME_LABEL[this.theme.mode()]));
   protected readonly themeIcon = computed(() => THEME_ICON[this.theme.mode()]);
   protected readonly apiTooltip = computed(() => {
     const s = this.api();
     if (s.state === 'online') {
       const h = s.health;
-      return `PostgreSQL ${h.postgres.split(' ')[0]}, pgvector ${h.pgvector ?? 'missing'}, ` +
-        `${h.models.length} embedding models loaded`;
+      return t('shell.api.tooltip', { postgres: h.postgres.split(' ')[0],
+        pgvector: h.pgvector ?? t('shell.api.missing'), count: h.models.length });
     }
-    return s.state === 'offline'
-      ? 'FastAPI does not answer: start it with uvicorn app.main:app'
-      : 'Checking the API';
+    return s.state === 'offline' ? t('shell.api.offlineTooltip') : t('shell.api.checkingTooltip');
   });
 
   constructor() {

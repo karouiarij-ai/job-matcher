@@ -6,11 +6,13 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
 import { AuthService, sessionExpiredInterceptor } from './core/auth';
+import { provideI18n } from './core/i18n/providers';
+import { KhedmaTitleStrategy } from './core/i18n/title';
 import { noAnswerInterceptor } from './core/pwa';
 
 export const appConfig: ApplicationConfig = {
@@ -18,6 +20,10 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // Route data (e.g. a page heading) and parameters arrive as component inputs.
     provideRouter(routes, withComponentInputBinding()),
+    { provide: TitleStrategy, useClass: KhedmaTitleStrategy },
+    // French and English: the device's or browser's language is loaded before
+    // the first page; the account's replaces it once known (AuthService).
+    provideI18n(),
     // XMLHttpRequest backend (no withFetch()): fetch cannot report upload
     // progress, and the CV upload shows it. The session cookie is same-origin
     // (the dev server and the reverse proxy serve the API under /api), so the

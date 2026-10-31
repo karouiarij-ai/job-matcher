@@ -50,7 +50,7 @@ describe('Sign-in page', () => {
     const { submit } = open('sign-up');
     await submit(' a@b.tn ', 'long enough');
     const req = http.expectOne('/api/auth/register');
-    expect(req.request.body).toEqual({ email: 'a@b.tn', password: 'long enough', language: null });
+    expect(req.request.body).toEqual({ email: 'a@b.tn', password: 'long enough', language: 'en' });  // the language the page was shown in
     req.flush(USER);
     http.expectOne('/api/candidates').flush([]);
     expect(navigate).toHaveBeenCalledWith('/upload');

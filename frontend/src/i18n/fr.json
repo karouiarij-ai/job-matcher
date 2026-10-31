@@ -1,0 +1,80 @@
+{
+  "common": {
+    "tryAgain": "Réessayer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "unknown": "Inconnu",
+    "notFound": "Introuvable",
+    "years": "{count, plural, one {# an} other {# ans}}",
+    "offers": "{count, plural, one {# offre} other {# offres}}",
+    "problem": {
+      "unreachable": "Khedma est injoignable. Vérifiez votre connexion internet, puis réessayez.",
+      "server": "Khedma n’a pas pu répondre. Réessayez dans un instant."
+    },
+    "update": {
+      "ready": "Une nouvelle version de Khedma est prête.",
+      "reload": "Recharger"
+    }
+  },
+  "titles": {
+    "home": "Khedma",
+    "signIn": "Connexion",
+    "signUp": "Créer votre compte",
+    "upload": "Envoyer votre CV",
+    "profile": "Votre profil",
+    "matches": "Vos offres",
+    "saved": "Offres enregistrées",
+    "lab": "Labo",
+    "compare": "Comparer les classements",
+    "reactions": "Réactions",
+    "catalogue": "Mise à jour du catalogue"
+  },
+  "shell": {
+    "homeLink": "Khedma, accueil",
+    "lab": "Labo",
+    "labNav": {
+      "overview": "Vue d’ensemble",
+      "compare": "Comparer",
+      "reactions": "Réactions",
+      "catalogue": "Catalogue"
+    },
+    "mainNav": "Navigation principale",
+    "tabs": {
+      "matches": "Offres",
+      "saved": "Enregistrées",
+      "profile": "Profil"
+    },
+    "api": {
+      "online": "API connectée",
+      "offline": "API hors ligne",
+      "checking": "Vérification de l’API",
+      "tooltip": "PostgreSQL {{postgres}}, pgvector {{pgvector}}, {count, plural, one {# modèle d’embedding chargé} other {# modèles d’embedding chargés}}",
+      "missing": "absent",
+      "offlineTooltip": "FastAPI ne répond pas : lancez-le avec uvicorn app.main:app",
+      "checkingTooltip": "Vérification de l’API"
+    },
+    "theme": {
+      "system": "Thème : système",
+      "light": "Thème : clair",
+      "dark": "Thème : sombre"
+    },
+    "account": {
+      "button": "Compte : {{email}}",
+      "signedInAs": "Connecté en tant que",
+      "backToMatches": "Retour à mes offres",
+      "openLab": "Ouvrir le labo",
+      "signOut": "Se déconnecter"
+    },
+    "language": {
+      "label": "Langue",
+      "current": "Langue : {{name}}"
+    },
+    "install": "Installer l’application",
+    "signIn": "Se connecter",
+    "offline": {
+      "heading": "Vous êtes hors ligne",
+      "body": "Khedma a besoin d’internet pour classer les offres et enregistrer vos réactions. Cette page revient d’elle-même dès que vous êtes connecté."
+    }
+  }
+}

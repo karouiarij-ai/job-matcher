@@ -7,45 +7,48 @@ import { confirmLeave } from './pages/profile/leave-guard';
  * The home page and the account pages are open; the candidate pages need an
  * account, the lab an admin account. Lab pages are lazy-loaded behind
  * canMatch: other browsers never download their code.
+ *
+ * Titles are translation keys: KhedmaTitleStrategy writes them in the
+ * interface language, and again after a switch.
  */
 export const routes: Routes = [
-  { path: '', title: 'Khedma', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
+  { path: '', title: 'titles.home', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
   {
     path: 'sign-in',
-    title: 'Sign in · Khedma',
+    title: 'titles.signIn',
     canMatch: [guestGuard],
     data: { mode: 'sign-in' },
     loadComponent: () => import('./pages/account/auth-page').then((m) => m.AuthPage),
   },
   {
     path: 'sign-up',
-    title: 'Create your account · Khedma',
+    title: 'titles.signUp',
     canMatch: [guestGuard],
     data: { mode: 'sign-up' },
     loadComponent: () => import('./pages/account/auth-page').then((m) => m.AuthPage),
   },
   {
     path: 'upload',
-    title: 'Upload your CV · Khedma',
+    title: 'titles.upload',
     canMatch: [signedInGuard],
     loadComponent: () => import('./pages/upload/upload').then((m) => m.Upload),
   },
   {
     path: 'profile',
-    title: 'Your profile · Khedma',
+    title: 'titles.profile',
     canMatch: [signedInGuard],
     loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
     canDeactivate: [confirmLeave],
   },
   {
     path: 'matches',
-    title: 'Your matches · Khedma',
+    title: 'titles.matches',
     canMatch: [signedInGuard],
     loadComponent: () => import('./pages/matches/matches').then((m) => m.Matches),
   },
   {
     path: 'saved',
-    title: 'Saved offers · Khedma',
+    title: 'titles.saved',
     canMatch: [signedInGuard],
     loadComponent: () => import('./pages/saved/saved').then((m) => m.Saved),
   },
@@ -55,22 +58,22 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Lab · Khedma',
+        title: 'titles.lab',
         loadComponent: () => import('./lab/overview/overview').then((m) => m.LabOverview),
       },
       {
         path: 'compare',
-        title: 'Compare rankings · Khedma',
+        title: 'titles.compare',
         loadComponent: () => import('./lab/compare/compare').then((m) => m.LabCompare),
       },
       {
         path: 'reactions',
-        title: 'Reactions · Khedma',
+        title: 'titles.reactions',
         loadComponent: () => import('./lab/reactions/reactions').then((m) => m.LabReactions),
       },
       {
         path: 'catalogue',
-        title: 'Catalogue refresh · Khedma',
+        title: 'titles.catalogue',
         loadComponent: () => import('./lab/catalogue/catalogue').then((m) => m.LabCatalogue),
       },
     ],

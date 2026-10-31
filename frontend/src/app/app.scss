@@ -336,3 +336,22 @@
     padding-inline: 14px;
   }
 }
+
+// Guests' language button: an icon and the two-letter code (FR, EN).
+.lang {
+  min-width: 0;
+  padding-inline: 10px;
+}
+
+.lang__code {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 720px) {
+  // Phones: the code alone, the icon would crowd the brand and the sign-in button.
+  .lang mat-icon {
+    display: none;
+  }
+}
