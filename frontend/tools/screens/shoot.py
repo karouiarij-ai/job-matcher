@@ -79,7 +79,7 @@ PAGES = [
     ("17-saved-error", "error", "/saved", None, 900, False),
     ("18-account-menu", "admin", "/matches", account_menu, 1500, True),
     ("19-lab-overview", "admin", "/admin", None, 1200, True),
-    ("20-lab-compare", "admin", "/admin/compare", None, 2000, True),
+    ("20-lab-compare", "admin", "/admin/compare", None, 1200, True),
     ("21-lab-reactions", "admin", "/admin/reactions", None, 1200, True),
     ("22-lab-catalogue", "admin", "/admin/catalogue", None, 1200, True),
     ("23-matches-nocv", "nocv", "/matches", None, 900, False),
@@ -104,8 +104,18 @@ async def shot(browser, args, page_def, size, scheme, errors, storage, lang):
     page = await ctx.new_page()
     page.on("console", lambda m: m.type == "error" and errors.append(f"{name}/{size}: {m.text[:160]}"))
     page.on("pageerror", lambda e: errors.append(f"{name}/{size} PAGEERROR: {str(e)[:160]}"))
+    if url == "/admin/compare" and args.compare_cv:
+        url += f"?cv={args.compare_cv}"
     await page.goto(args.base + url, wait_until="load")
     await page.wait_for_timeout(wait)
+    # Data still loading (Compare ranks the CV twice): wait for it, up to 30 s,
+    # except in the "slow" scenario, whose point is to show the loading state.
+    if scn != "slow":
+        try:
+            await page.wait_for_function("!document.querySelector('[aria-busy=\"true\"]')", timeout=30000)
+            await page.wait_for_timeout(300)
+        except Exception:
+            errors.append(f"{name}/{size}: still loading after 30 s")
     if action:
         try:
             await action(page)
@@ -146,6 +156,7 @@ async def main():
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--only", default="")
     ap.add_argument("--scale", type=float, default=1)
+    ap.add_argument("--compare-cv", default="", help="candidate id shown on the Compare page (default: the first test CV)")
     ap.add_argument("--lang", default="", help="fr, en or fr,en; default: the browser's English, no suffix")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)

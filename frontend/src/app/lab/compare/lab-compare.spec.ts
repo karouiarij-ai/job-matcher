@@ -13,7 +13,7 @@ import {
   shared,
 } from './lab-compare';
 
-const LATE = { model: 'main', fusion: 'late', skills: 'coverage', rules: true } as const;
+const LATE = { model: 'main', fusion: 'late', skills: 'cosine', rules: true } as const;
 
 function ev(metrics: Record<string, number> | null): LabEvaluationOut {
   return {
@@ -33,7 +33,7 @@ describe('lab configurations', () => {
     expect(
       sameConfig(
         { ...LATE, fusion: 'early', rules: false },
-        { ...LATE, fusion: 'early', skills: 'cosine' },
+        { ...LATE, fusion: 'early', skills: 'coverage' },
       ),
     ).toBe(true);
     expect(sameConfig(LATE, { ...LATE, rules: false })).toBe(false);
@@ -49,8 +49,12 @@ describe('lab configurations', () => {
   });
 
   it('recognises a preset whatever the irrelevant settings', () => {
-    expect(presetOf({ ...LATE, fusion: 'early', skills: 'cosine' }, LATE)?.id).toBe('fusion');
+    expect(presetOf({ ...LATE, fusion: 'early', skills: 'coverage' }, LATE)?.id).toBe('fusion');
     expect(presetOf(LATE, LATE)).toBeUndefined();
+  });
+
+  it('compares against the configuration of the candidate interface', () => {
+    for (const p of PRESETS) expect(p.b, p.id).toEqual(LATE);
   });
 
   it('round-trips through the page address and rejects bad values', () => {

@@ -27,6 +27,8 @@ python tools/screens/shoot.py --real --base http://localhost:4200 --out shots/re
 ```
 
 The states that need a special server answer are skipped in this mode.
+Add `--compare-cv <id>` to choose the CV shown on the Compare page (the id is
+the `cv=` value in the page's address); by default it opens on the first test CV.
 
 ## In French and English
 

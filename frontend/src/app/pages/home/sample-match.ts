@@ -26,9 +26,10 @@ export function sampleMatch(today: Date): RecommendationOut {
     score: 0.81,
     base_score: 0.81,
     breakdown: [
-      { field: 'skills', similarity: 0.86, weight: 0.3, contribution: 0.258 },
-      { field: 'description', similarity: 0.78, weight: 0.5, contribution: 0.39 },
-      { field: 'title', similarity: 0.81, weight: 0.2, contribution: 0.162 },
+      // The hand-set weights of the chosen configuration (ml/late_fusion.py, DEFAULT_WEIGHTS).
+      { field: 'skills', similarity: 0.84, weight: 0.5, contribution: 0.42 },
+      { field: 'description', similarity: 0.78, weight: 0.3, contribution: 0.234 },
+      { field: 'title', similarity: 0.78, weight: 0.2, contribution: 0.156 },
     ],
     skills: {
       coverage: 0.71,

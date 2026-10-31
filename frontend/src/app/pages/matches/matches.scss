@@ -248,13 +248,15 @@ kbd {
 }
 
 // The cards behind stay opaque (nothing shows through the next card while the
-// front one is dragged away), and only their bottom edge peeks out: their
-// content fades out before that edge, so the pile reads as clean card edges.
+// front one is dragged away), and only their bottom edge peeks out: the end of
+// their summary (the "Why this score" link) fades out before that edge, so the
+// pile reads as clean card edges. Pixel stops, so the fade covers the peek
+// whatever the card's height.
 .slot:not(.slot--front) km-match-card {
   filter: saturate(0.7);
 
-  ::ng-deep .body {
-    mask-image: linear-gradient(to bottom, #000 55%, transparent 88%);
+  ::ng-deep > .summary {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 120px), transparent calc(100% - 48px));
   }
 }
 

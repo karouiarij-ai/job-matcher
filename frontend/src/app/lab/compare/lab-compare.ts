@@ -29,7 +29,12 @@ export interface Preset {
   b: LabConfig;
 }
 
-const LATE: LabConfig = { model: 'main', fusion: 'late', skills: 'coverage', rules: true };
+/**
+ * The configuration chosen in the evaluation and used by the candidate
+ * interface (backend app/config.py): late fusion, cosine of the skill lists,
+ * rules on, multilingual MiniLM. Every preset compares it with one change.
+ */
+const LATE: LabConfig = { model: 'main', fusion: 'late', skills: 'cosine', rules: true };
 
 /**
  * One-click comparisons, one per design choice of the modeling chapter.
@@ -55,7 +60,7 @@ export const PRESETS: Preset[] = [
     id: 'skills',
     label: 'lab.presets.skills.label',
     question: 'lab.presets.skills.question',
-    a: { ...LATE, skills: 'cosine' },
+    a: { ...LATE, skills: 'coverage' },
     b: LATE,
   },
   {
@@ -99,7 +104,7 @@ export function describe(c: LabConfig): string {
 // ---------------------------------------------------------------- the page address
 
 /**
- * A configuration as one query-parameter value, "main.late.coverage.1", so a
+ * A configuration as one query-parameter value, "main.late.cosine.1", so a
  * comparison can be bookmarked or reloaded during the defense.
  */
 export function encodeConfig(c: LabConfig): string {
