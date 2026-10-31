@@ -115,10 +115,44 @@ offers and updates known ones without creating duplicates, and the embedding ste
 or if it changed. A run on an up-to-date catalog therefore costs one request for the
 sitemap and nothing more.
 
-\todo{Daily scheduling of the collector (APScheduler job inside the backend or an
-operating-system scheduler) and deactivation of the offers that disappear from the
-sitemap (\texttt{is\_active = false}): not implemented yet. Describe the schedule
-and the expiry rule once in place.}
+\paragraph{Daily refresh.} A scheduled process (APScheduler) runs the whole
+pipeline once a day, at 12:30 Tunis time by default: scraping of the new sitemap
+entries, expiry, cleaning, loading, skill extraction with the local model, and
+embedding of the new offers with the four models. Each step runs only if the steps
+it depends on succeeded, and an offer becomes visible to the recommender only once
+it is embedded, so a failed run (no network, Ollama stopped) never exposes
+half-processed offers; the next run completes the work. A PostgreSQL advisory lock
+prevents two runs from overlapping, and every run is logged with the outcome of each
+step. If the machine was asleep at the scheduled time, the missed run starts when it
+wakes up, and at start-up a run is triggered when the last successful one is more
+than 20 hours old, which suits a laptop that is not always on. The refresh runs in
+its own process, outside the API, so it never slows down a candidate's request
+(Section~\ref{sec:architecture}).
+
+\paragraph{Expiry.} Two independent signals take an offer out of the active catalogue
+(\texttt{is\_active = false}, with the date and the reason): the offer is no longer
+listed in the Keejob sitemap, which is the source's own list of open offers, or the
+closing date published with the offer has passed. The first signal is trusted only if
+the downloaded sitemap still lists at least half of the active offers: a normal day
+changes a few percent of the catalogue, so losing half of it at once means a
+truncated download, not a wave of closures. An expired offer listed again with a
+future closing date is reactivated, because a recruiter can extend an offer instead
+of reposting it. Expired offers are never deleted, since the logged reactions, the
+saved offers and the evaluation refer to them.
+
+\paragraph{Duplicates over time.} The duplicate flags of offers already published
+never change, so the identifiers referenced by reactions and by the ground truth stay
+valid. A new offer that reposts a known one is flagged as its duplicate: the offer
+first seen stays canonical. If the canonical offer expires while its repost is still
+open, the repost is promoted, so the opening stays visible to candidates.
+
+\paragraph{Frozen evaluation catalogue.} The live catalogue changes every day, while
+the experiments of Chapter~\ref{ch:evaluation} must be reproducible. The evaluation
+therefore uses a frozen catalogue: the offers up to the highest identifier recorded
+with the ground truth, expired ones included. The refresh never changes the duplicate
+flags of these offers, and the administrator laboratory ranks this frozen catalogue,
+so its metrics are those of the evaluation, while candidates are served the active
+offers.
 
 \subsection{Cleaning}
 Cleaning turns every text field into normalized plain text: HTML entities are
@@ -505,11 +539,7 @@ the tables.
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/prep_skill_thresholds.pdf}{%
-    \includegraphics[width=0.9\textwidth]{prep_skill_thresholds.pdf}}{%
-    \fbox{\parbox{0.8\textwidth}{\centering\vspace{1.5cm}
-      \todo{Copy report\_assets/figures/prep\_skill\_thresholds.pdf to figures/}
-      \vspace{1.5cm}}}}
+  \includegraphics[width=0.9\textwidth]{prep_skill_thresholds.pdf}
   \caption{Cosine similarity of the equivalent and different skill pairs for each
   model, with the calibrated threshold}
   \label{fig:skill-thresholds}
