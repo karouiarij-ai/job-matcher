@@ -578,9 +578,11 @@ services.
 
 The main choices are the following:
 \begin{itemize}
-  \item \textbf{One backend image for three services.} The API, the
-        scheduler and the model download run the same code with a different
-        command, so they can never disagree on a library version. The image
+  \item \textbf{One backend Dockerfile for three services.} The API, the
+        scheduler and the model download are built from the same Dockerfile
+        and run the same code with a different command, so they can never
+        disagree on a library version. The layers are built once and shared
+        by the three images, each of which only has its own name. The image
         installs the CPU-only build of PyTorch, which avoids several gigabytes
         of GPU libraries that a laptop without an NVIDIA card never uses, and
         the versions are pinned to those of the development environment, on
