@@ -640,9 +640,11 @@ in Table~\ref{tab:privacy}.
               language model, the database or the embeddings. \\
     Minimal prompt & The contact and interests sections are never sent to the
               language model. \\
-    Anonymous identifiers & Each CV is referred to by \texttt{cv\_} followed by the
-              first 8 hexadecimal characters of the SHA-256 hash of its file name;
-              the table linking identifiers to files stays on the local machine. \\
+    Pseudonymous identifiers & Each CV is referred to by \texttt{cv\_} followed by
+              the first 8 hexadecimal characters of the SHA-256 hash of its file
+              name. The mapping file that links identifiers to file names, which
+              often contain the candidate's name, stays on the local machine and is
+              never committed or shared. \\
     No data in the repository & CVs, offers and parsed profiles are excluded from
               the Git repository. \\
     Annotation & The annotation tool shows the redacted CV text and masks every word
@@ -650,21 +652,48 @@ in Table~\ref{tab:privacy}.
     Verification & A script checks, for every test CV, that no removed identifier
               remains in the redacted text or the stored profile
               (Table~\ref{tab:cv-redaction}). \\
+    Independent check & A second script, which does not reuse the redaction rules,
+              collects name candidates directly from the original files and searches
+              every stored profile for them (see below). \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The audit of Section~\ref{sec:redaction} showed why the last measure matters: rules
+The audit of Section~\ref{sec:redaction} showed why verification matters: rules
 written from a few CVs failed on templates that had not been seen, and only a
 systematic check on every CV revealed it. The check is now part of the statistics
 script and is rerun whenever CVs are added.
+
+That check, however, searches for the identifiers that the redaction itself
+removed, so it cannot see a name that the redaction never located. The independent
+check closes this gap. It reads the first page of each original CV, takes as name
+candidates the local part of every email address and the words of the short lines
+at the top of the page, and searches the 34 stored profiles for each candidate,
+regardless of accents and case. No candidate's name was found in any profile. The
+only name-like matches were place or institution names that belong in the profiles
+(the city of Ben Arous, a school and an accounting firm named after a person), and
+the names otherwise appear only in the local mapping file, which holds them by
+design.
+
+\paragraph{Pseudonymization, not anonymization.} The stored profiles carry no direct
+identifier, but they are pseudonymized rather than anonymized: the mapping file can
+link each identifier back to its owner, and the free-text fields (summary,
+experience) keep indirect details, such as an employer, a city and dates, that could
+let someone who knows a candidate recognize the profile. This is the distinction
+drawn by the GDPR between pseudonymized data, which remain personal data, and
+anonymous data~\cite{gdpr2016}, and the CVs are handled as personal data in the
+sense of the Tunisian law on personal data protection~\cite{tunisia2004law}: they
+are processed only for this project, on the project machine, and are never
+published. Removing the indirect details as well would also remove the experience
+descriptions that the matching relies on, so this residual risk is accepted and
+contained by keeping all CV data local.
 
 % =====================================================================
 \section*{Conclusion}
 At the end of the data preparation phase, the project has a clean catalog of 906
 job offers, each with its language requirements and a median of seven skills
 extracted by a local model and filtered by rules; 34 structured candidate profiles,
-from which every personal identifier has been removed and verified to be absent;
+pseudonymized, with every direct identifier removed and verified to be absent;
 4,092 distinct skills weighted by their rarity and comparable across languages
 through calibrated thresholds; and, for each of four embedding models, one vector
 per field of every offer and CV, computed by chunking so that no text is truncated.
