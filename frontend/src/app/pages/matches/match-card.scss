@@ -554,17 +554,20 @@ km-score-ring {
   }
 }
 
-@container card (max-height: 440px) {
+@container card (max-height: 400px) {
   .extra {
     display: none;
   }
 }
 
-@container card (max-height: 450px) {
+@container card (max-height: 400px) {
   .row--missing,
   .cover {
     display: none;
   }
+}
+
+@container card (max-height: 450px) {
 
   .glance {
     position: relative;
