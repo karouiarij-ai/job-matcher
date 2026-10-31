@@ -2,41 +2,227 @@
 \label{ch:deployment}
 
 \section*{Introduction}
-\todo{One paragraph introducing the chapter.}
+The previous chapters produced a catalogue of job offers, structured candidate
+profiles and a ranking configuration chosen on a labeled test set. The
+deployment phase turns them into an application that a candidate can use: a
+web interface where a CV is uploaded, reviewed and matched against offers that
+are refreshed every day. This chapter describes the overall architecture and
+the technology stack (Sections~\ref{sec:architecture}
+and~\ref{sec:stack}), the REST API that exposes the pipeline
+(Section~\ref{sec:api}), the user interface (Section~\ref{sec:ui}), the
+protection of accounts and personal data (Section~\ref{sec:security}), and the
+packaging of the whole system with Docker Compose
+(Section~\ref{sec:containerization}).
 
+% =====================================================================
 \section{System architecture}
+\label{sec:architecture}
+
+The system has five components (Figure~\ref{fig:architecture}): the web
+interface, the API, the database, the daily refresh, and the local language
+model. The API and the daily refresh share the same Python code base and the
+same container image, but run as two separate processes.
+
 \begin{figure}[H]
   \centering
-  % \includegraphics[width=\textwidth]{architecture.pdf}
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{2.5cm}Architecture diagram\vspace{2.5cm}}}
-  \caption{Overall system architecture}
+  \begin{tikzpicture}[
+      font=\small,
+      box/.style={draw, rounded corners=3pt, align=center, minimum height=1.1cm,
+                  inner sep=5pt, fill=white},
+      ext/.style={box, dashed},
+      zone/.style={draw=gray!60, rounded corners=6pt, inner sep=8pt},
+      zlabel/.style={font=\footnotesize\itshape, text=gray!70!black},
+      arr/.style={-{Stealth[length=2.2mm]}, thick},
+      lab/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}
+    ]
+    % Client
+    \node[box, minimum width=3.3cm] (browser)
+      {\textbf{Browser / PWA}\\Angular, Angular Material};
+    % Containers
+    \node[box, minimum width=3.3cm, below=1.3cm of browser] (web)
+      {\textbf{web}\\nginx: static files,\\proxy \texttt{/api}};
+    \node[box, minimum width=4.2cm, right=2.1cm of web] (api)
+      {\textbf{api}\\FastAPI: auth, candidates,\\offers, admin\\[2pt]
+       \scriptsize parsing, embeddings, ranking};
+    \node[box, minimum width=3.3cm, below=1.6cm of api] (db)
+      {\textbf{db}\\PostgreSQL 16\\+ pgvector};
+    \node[box, minimum width=3.3cm, left=2.1cm of db] (sched)
+      {\textbf{scheduler}\\APScheduler:\\daily refresh};
+    % Host and outside
+    \node[ext, minimum width=3.0cm, right=1.3cm of db] (ollama)
+      {\textbf{Ollama} (host)\\qwen2.5:3b};
+    \node[ext, minimum width=3.0cm, below=1.3cm of sched] (keejob)
+      {\textbf{Keejob}\\job sitemap};
+
+    \begin{scope}[on background layer]
+      \node[zone, fit=(web)(api)(db)(sched)] (compose) {};
+    \end{scope}
+    \node[zlabel, anchor=south east] at (compose.north east) {Docker Compose};
+
+    % Flows
+    \draw[arr] (browser) -- node[lab, right] {HTTPS\\pages, \texttt{/api}} (web);
+    \draw[arr] (web) -- node[lab, above] {REST/JSON} (api);
+    \draw[arr, <->] (api) -- node[lab, right] {SQL,\\vector search} (db);
+    \draw[arr] (api.east) -| node[lab, pos=0.75, right] {CV\\parsing} (ollama.north);
+    \draw[arr] (sched) -- node[lab, above] {new offers,\\vectors} (db);
+    \draw[arr] (sched) -- node[lab, right] {scraping} (keejob);
+    \draw[arr] (sched.south east) .. controls +(1.5,-1.0) and +(-0.5,-1.4) ..
+      node[lab, pos=0.55, below] {offer skills} (ollama.south);
+  \end{tikzpicture}
+  \caption{Overall system architecture. Solid boxes are the containers of the
+           Compose deployment; dashed boxes run outside it.}
   \label{fig:architecture}
 \end{figure}
-\todo{Angular front end, FastAPI backend with ML modules, PostgreSQL with pgvector,
-scheduled scraper, local LLM via Ollama.}
 
+\paragraph{Web interface.} The Angular application runs in the browser and
+can be installed as a progressive web app. In production, nginx serves its
+compiled files and forwards every request under \texttt{/api} to the API, so
+the page and the API share one origin: the session cookie needs no
+cross-origin configuration, and the browser never talks to the API port
+directly.
+
+\paragraph{API.} A single FastAPI service, as decided in the specification,
+exposes the application and runs the machine-learning modules of
+Chapters~\ref{ch:data-preparation} and~\ref{ch:modeling} in the same
+process. The embedding models are loaded once at start-up and kept in
+memory, so ranking the catalogue for a CV costs about 27~ms
+(Section~\ref{sec:final-config}). Parsing an uploaded CV takes about a
+minute on the CPU, so it runs as a background task and the upload request
+returns at once (Section~\ref{sec:api}).
+
+\paragraph{Database.} PostgreSQL stores the offers, candidates, accounts,
+sessions and logged reactions; the pgvector extension stores the embeddings
+of every offer field and CV field next to the rows they describe, so a
+ranking is one SQL query that joins the filters, the vectors and the offer
+details.
+
+\paragraph{Daily refresh.} A separate process runs the collection pipeline
+of Section~\ref{sec:offer-pipeline} once a day: new offers of the Keejob
+sitemap are scraped, cleaned, deduplicated, their skills extracted and their
+fields embedded with the four models; offers that left the sitemap or passed
+their closing date are deactivated. Keeping it out of the API means a long
+refresh never slows down a candidate's request, and a PostgreSQL advisory lock
+guarantees two refreshes never overlap. An offer becomes visible to the
+recommender only once it is embedded, so a refresh that fails half-way never
+shows half-processed offers; every run and the outcome of each of its steps
+are logged and shown in the administrator laboratory.
+
+\paragraph{Local language model.} Ollama runs on the host machine, outside
+the containers, and serves qwen2.5:3b for CV parsing and offer skill
+extraction. No CV text leaves the machine (Section~\ref{sec:privacy}).
+
+% =====================================================================
 \section{Technology stack}
+\label{sec:stack}
+
+Table~\ref{tab:stack} lists the technologies of each layer. All of them are
+free and open source, and the whole system runs on one laptop without a GPU.
+
 \begin{table}[H]
   \centering
   \caption{Technology stack}
   \label{tab:stack}
-  \begin{tabularx}{\textwidth}{@{}lX@{}}
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
     \toprule
     \textbf{Layer} & \textbf{Technologies} \\
     \midrule
-    Front end   & Angular \\
-    Backend     & FastAPI, Python \\
-    ML          & sentence-transformers, scikit-learn, Ollama \\
-    Scraping    & requests, BeautifulSoup, Playwright, APScheduler \\
-    Storage     & PostgreSQL, pgvector \\
-    Deployment  & Docker Compose \\
+    Front end   & Angular 22, Angular Material, Transloco (French and English),
+                  Angular service worker (progressive web app) \\
+    Backend API & Python 3.12, FastAPI, Uvicorn, Pydantic, psycopg 3 with a
+                  connection pool \\
+    Machine learning & sentence-transformers (PyTorch, CPU), scikit-learn
+                  (TF-IDF), Ollama with qwen2.5:3b \\
+    Document processing & PyMuPDF, python-docx, Tesseract OCR, langdetect \\
+    Scraping    & requests, BeautifulSoup, lxml; APScheduler for the daily
+                  schedule \\
+    Storage     & PostgreSQL 16 with pgvector; file storage for uploaded CVs \\
+    Security    & argon2-cffi (Argon2id), HttpOnly session cookies \\
+    Deployment  & Docker Compose, nginx \\
+    Quality     & pytest (backend), Angular unit tests, Playwright (screenshots) \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
+% =====================================================================
 \section{Backend API}
-\todo{Main endpoints (CV upload, profile, recommendations, feedback).}
+\label{sec:api}
 
+The API follows REST conventions and is grouped into four routers by
+audience (Table~\ref{tab:api}). FastAPI generates its OpenAPI description
+from the code, and the interactive documentation at \texttt{/docs} served as
+the contract between the backend and the Angular client.
+
+\begin{table}[H]
+  \centering
+  \caption{Main API endpoints (paths relative to each router's prefix)}
+  \label{tab:api}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l>{\ttfamily\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Method} & \textbf{\normalfont Path} & \textbf{Purpose} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{Accounts} \texttt{/auth} \emph{(public)}} \\
+    POST  & /register, /login & Create an account or sign in; sets the session cookie \\
+    POST  & /logout & End the session \\
+    GET/PATCH & /me & Current user; saved interface language \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{Candidate} \texttt{/candidates} \emph{(signed in, own CVs only)}} \\
+    POST  & / & Upload a PDF or DOCX CV (202, processed in the background) \\
+    GET   & /, /\{id\} & The user's CVs; profile and processing stage \\
+    PUT   & /\{id\}/profile & Save the reviewed profile; re-embeds the changed fields \\
+    GET   & /\{id\}/recommendations & Top-$k$ explained offers, with city, contract and
+                                     minimum-score filters \\
+    POST  & /\{id\}/feedback & Log a like, pass, save or open \\
+    POST  & /\{id\}/feedback/\{event\}/\allowbreak undo & Undo the last reaction \\
+    GET   & /\{id\}/saved, /\{id\}/liked & Saved and liked offers \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{Catalogue} \texttt{/offers} \emph{(public)}} \\
+    GET   & /stats, /facets & Catalogue size; filter values with their counts \\
+    \midrule
+    \multicolumn{3}{@{}l}{\emph{Administrator laboratory} \texttt{/admin} \emph{(admin role)}} \\
+    GET   & /candidates/\{id\}/\allowbreak recommendations & Ranking with any model, fusion,
+                                                skill scoring and rules, with ground-truth
+                                                labels and metrics \\
+    GET   & /reactions & Reaction rates per configuration \\
+    GET   & /refresh-runs & History of the daily refresh \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Four design choices shape the API:
+\begin{itemize}
+  \item \textbf{Asynchronous CV processing.} Parsing with the local LLM takes
+        about a minute, longer than an HTTP request should wait. The upload
+        endpoint only validates and stores the file, answers
+        \texttt{202 Accepted} with the new candidate, and starts a background
+        task. The client polls the candidate, whose \texttt{stage} field
+        reports the real step reached (queued, reading, understanding,
+        embedding); this is what the upload page displays. One CV is processed
+        at a time, because Ollama runs one model on the CPU. CVs interrupted by
+        a server stop are marked as failed at the next start-up and can be
+        uploaded again.
+  \item \textbf{Validation at the boundary.} Every request and response body
+        is a Pydantic model, so malformed input is rejected with a clear
+        \texttt{422} before reaching the pipeline. An upload is accepted only
+        if it is at most 5~MB and if its extension \emph{and} its first bytes
+        agree (\texttt{\%PDF} for a PDF, a ZIP header for a DOCX). The same
+        file uploaded twice by one account returns the existing candidate
+        instead of being parsed again; uploaded by two accounts, it gives two
+        separate candidates, so nobody can obtain another person's profile by
+        uploading the same file.
+  \item \textbf{Explicit states.} Asking for the recommendations of a CV that
+        is still being processed returns \texttt{409 Conflict} rather than an
+        empty list, and an unknown or foreign CV returns \texttt{404}, so the
+        interface can show the right message in each case.
+  \item \textbf{One ranking code path.} The candidate route ranks with the
+        final configuration, read from the server settings; the laboratory
+        route calls the same ranking function with the configuration chosen
+        on the page. The administrator therefore sees exactly the rankings a
+        candidate would get with each setting, and the offers already swiped
+        are left out of the candidate deck by default.
+\end{itemize}
+
+% =====================================================================
 \section{User interface}
 \label{sec:ui}
 
@@ -282,12 +468,175 @@ and the page says so instead of declaring a winner.
 
 \section{Account security}
 \label{sec:security}
-\todo{Argon2id password hashing, HttpOnly SameSite session cookies with only
-their SHA-256 stored, sign-in throttle (5 failures per address per 15 minutes),
-CV ownership (404 for non-owners), admin role for the laboratory.}
 
+A CV contains a person's career, education and, before redaction, their
+contact details. Once the application accepts uploads from the public, every
+CV must be reachable only by the person who uploaded it. Accounts were added
+for this reason, and each measure in Table~\ref{tab:security} answers a
+specific attack.
+
+\begin{table}[H]
+  \centering
+  \caption{Security measures and the attacks they prevent}
+  \label{tab:security}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+    \toprule
+    \textbf{Measure} & \textbf{Implementation} & \textbf{Attack prevented} \\
+    \midrule
+    Password hashing & Argon2id (argon2-cffi defaults, the OWASP
+      recommendation), with a salt and the parameters stored in each hash;
+      older hashes are upgraded at the next sign-in &
+      Cheap brute force of a stolen users table \\
+    Password rules & 8 to 128 characters, not equal to the email address, no
+      composition rules (NIST SP 800-63B) &
+      Trivial passwords; unbounded hashing work \\
+    Session token & 256-bit random token in a cookie; only its SHA-256 is
+      stored, with a 30-day expiry &
+      Account takeover from a leaked sessions table \\
+    HttpOnly cookie & The token cannot be read by JavaScript &
+      Session theft by an injected script (XSS) \\
+    SameSite=Lax cookie & Another site cannot make the browser send the cookie
+      with a POST &
+      Cross-site request forgery (CSRF) \\
+    Uniform sign-in failure & Same message and same work for an unknown
+      address and a wrong password (a dummy hash is verified) &
+      Discovering who has an account \\
+    Sign-in throttle & 5 failures per address within 15 minutes, then
+      \texttt{429} with a waiting time &
+      Online password guessing \\
+    CV ownership & Every candidate route checks that the CV belongs to the
+      signed-in user and answers \texttt{404} otherwise &
+      Reading another person's CV by changing the identifier in the URL \\
+    Administrator role & The laboratory routes require the \texttt{admin} role,
+      checked on the server for the whole router &
+      A candidate reaching the test set or other users' data \\
+    Upload checks & Size limit, extension and file signature must agree &
+      Oversized or disguised files \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Three choices deserve a justification.
+
+\paragraph{Server-side sessions rather than JSON Web Tokens.} A token stored in
+the browser's local storage can be read by any script running on the page,
+whereas an HttpOnly cookie cannot. A server-side session can also be ended at
+once (sign-out deletes its row), while a signed token stays valid until it
+expires. The cost, one indexed database lookup per request, is negligible next
+to the ranking itself. Because the token is long and random, a plain SHA-256
+hash is enough to protect it at rest; the slow Argon2id hash is only needed
+for passwords, which people choose and attackers can guess.
+
+\paragraph{Not found rather than forbidden.} Candidate identifiers are
+sequential, so a user could try the neighbouring numbers. Answering
+\texttt{404} for a CV that exists but belongs to someone else, exactly as for
+a CV that does not exist, reveals nothing about other users. The test-set CVs
+have no owner and are reachable only from the laboratory. A verification
+script, run against the real database, checks these rules route by route
+(12 checks, all passed).
+
+\paragraph{Limits of the prototype.} The throttle counter is kept in the
+memory of the API process: a restart resets it, which can only lift a limit,
+never open an account, and it is sufficient for a single API process. Email
+addresses are not verified, because the prototype has no mail server, and
+there is no password reset for the same reason. The cookie is marked
+\texttt{Secure} by a setting that must be turned on wherever the application
+is served over HTTPS. These points are listed among the perspectives.
+
+% =====================================================================
 \section{Containerization}
-\todo{Docker Compose services.}
+\label{sec:containerization}
 
+The whole application is described in one Docker Compose file, so it starts
+on any machine with a single command:
+\texttt{docker compose up -d --build}. Table~\ref{tab:compose} lists its
+services.
+
+\begin{table}[H]
+  \centering
+  \caption{Docker Compose services}
+  \label{tab:compose}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Service} & \textbf{Image} & \textbf{Role} \\
+    \midrule
+    \texttt{db}        & pgvector/\allowbreak pgvector:pg16 & Database; the SQL migrations
+                         run at the first start; data in a named volume \\
+    \texttt{models}    & Backend image & One-shot job: downloads the embedding
+                         models into a volume, then exits \\
+    \texttt{api}       & Backend image & FastAPI on port 8000, started once the
+                         database is healthy and the models are present \\
+    \texttt{web}       & Angular build + nginx & Interface on port 8080, proxy of
+                         \texttt{/api} to the API \\
+    \texttt{scheduler} & Backend image & Daily refresh; optional (Compose
+                         profile \texttt{scheduler}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The main choices are the following:
+\begin{itemize}
+  \item \textbf{One backend image for three services.} The API, the
+        scheduler and the model download run the same code with a different
+        command, so they can never disagree on a library version. The image
+        installs the CPU-only build of PyTorch, which avoids several gigabytes
+        of GPU libraries that a laptop without an NVIDIA card never uses, and
+        the versions are pinned to those of the development environment, on
+        which every result of this report was obtained.
+  \item \textbf{Models in a volume, not in the image.} The embedding models
+        are downloaded once into a named volume by the \texttt{models} job,
+        and the API then runs with the Hugging Face hub in offline mode.
+        Rebuilding the image after a code change therefore never downloads the
+        models again, and the API starts the same way without network access.
+  \item \textbf{Ordered, health-checked start-up.} The API waits for the
+        database health check and for the successful end of the
+        \texttt{models} job; the interface waits for the API health check,
+        which verifies the database, the pgvector extension and the loaded
+        models. A candidate never reaches a half-started system.
+  \item \textbf{Two-stage interface image.} A Node image compiles the Angular
+        application; only the compiled files are copied into a small nginx
+        image. nginx serves \texttt{index.html} and the service worker files
+        without caching, so a new version reaches installed apps, and
+        everything else, whose file names contain a content hash, with
+        caching.
+  \item \textbf{Ollama on the host.} The language model stays outside Docker
+        and is reached at \texttt{host.docker.internal}. On a laptop, Docker
+        runs in a virtual machine that receives only part of the memory and
+        CPU, which would slow parsing down; the 2~GB model also stays out of
+        the images and volumes. Parsing results and times are the same as on
+        the development machine.
+  \item \textbf{Least exposure.} The containers run as an unprivileged user,
+        the ports are published on \texttt{127.0.0.1} only, and the database
+        password comes from an environment file that is not in the
+        repository.
+  \item \textbf{Opt-in refresh.} The scheduler is started only with its
+        profile, because a refresh keeps the CPU busy for a long time, which
+        is unwelcome on a demonstration laptop.
+\end{itemize}
+
+The data are moved between machines with a PostgreSQL dump: the offers,
+embeddings, candidates and accounts of the development machine are restored
+into the \texttt{db} container, so the deployed application ranks the same
+catalogue with the same vectors.
+
+\todo{Report the test on the second laptop once it passes: build time, image
+sizes (\texttt{docker images}), time from \texttt{docker compose up} to a
+healthy API, memory used by the containers (\texttt{docker stats}), and a
+screenshot of the running application.}
+
+% =====================================================================
 \section*{Conclusion}
-\todo{Summary of the delivered application.}
+The deployment phase delivered a complete application. Candidates create an
+account, upload a CV, review what the local language model extracted, and
+receive a deck of offers ranked by the configuration selected in
+Chapter~\ref{ch:evaluation}, each with an explanation of its score. The
+catalogue refreshes itself every day, the interface works on phones and
+desktops, in two languages and two themes, and can be installed as an app.
+The administrator laboratory makes every experiment of the evaluation
+reproducible on any CV and collects the candidates' reactions as an online
+signal. Personal data are protected at each level: CVs are parsed locally,
+each one is visible only to its owner, and accounts follow current password
+and session practices. Finally, Docker Compose packages the five services so
+that the system starts on another machine with one command.
