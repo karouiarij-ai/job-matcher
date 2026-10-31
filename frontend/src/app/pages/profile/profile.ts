@@ -17,10 +17,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { CandidateApi } from '../../core/api/api';
 import { CandidateDetail } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import { activeLang, localeId, t } from '../../core/i18n/language';
 import { problemText } from '../../core/ui/problems';
 import { StateMessage } from '../../core/ui/state';
 import { ChipList } from './chip-list';
@@ -34,6 +36,7 @@ import {
   hasProblems,
   isDirty,
   periodsOf,
+  partsLabel,
   problemsOf,
   toUpdate,
   yearsOf,
@@ -60,6 +63,7 @@ type Load =
     ChipList,
     Positions,
     DecimalPipe,
+    TranslocoPipe,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -81,6 +85,8 @@ export class Profile implements OnInit {
 
   protected readonly limits = LIMITS;
   protected readonly usedFor = USED_FOR;
+  /** For the number pipe: 3.5 or 3,5. */
+  protected readonly locale = computed(() => localeId(activeLang()));
 
   protected readonly load = signal<Load>({ kind: 'loading' });
   protected readonly saved = signal<CandidateDetail | null>(null);
@@ -113,7 +119,8 @@ export class Profile implements OnInit {
     return f && s ? changedParts(f, s) : [];
   });
   /** True once the candidate changed a position's dates: the "Was" badge shows only then. */
-  protected readonly datesEdited = computed(() => this.changes().includes('years of experience'));
+  protected readonly datesEdited = computed(() => this.changes().includes('dates'));
+  protected readonly changesLabel = computed(() => partsLabel(this.changes()));
   /** Years recomputed live from the periods, with the server's own rule. */
   protected readonly years = computed(() => {
     const f = this.form();
@@ -185,7 +192,7 @@ export class Profile implements OnInit {
   protected save(thenMatches: boolean): void {
     this.triedSave.set(true);
     if (this.invalid()) {
-      this.saveError.set('Some fields need a fix before saving: they are marked in red.');
+      this.saveError.set(t('profile.errors.fixFirst'));
       return;
     }
     if (!this.dirty()) {
@@ -204,8 +211,8 @@ export class Profile implements OnInit {
           this.saving.set(false);
           this.accept(c);
           const ref = this.snack.open(
-            `Saved: ${parts.join(', ')}. Your matches now use the corrected profile.`,
-            thenMatches ? undefined : 'See matches',
+            t('profile.savedSnack', { parts: partsLabel(parts) }),
+            thenMatches ? undefined : t('profile.seeMatchesShort'),
             { duration: 5000 },
           );
           ref.onAction().subscribe(() => this.router.navigateByUrl('/matches'));
@@ -230,16 +237,17 @@ export class Profile implements OnInit {
 export function saveErrorMessage(err: HttpErrorResponse): string {
   switch (err.status) {
     case 0:
-      return 'The server does not answer. Your corrections are still here: try again in a moment.';
+      return t('profile.errors.noAnswer');
     case 404:
-      return 'This profile no longer exists on the server. Upload your CV again.';
+      return t('profile.errors.gone');
     case 409:
-      return 'Your CV is still being read. Wait until it is ready, then save.';
+      return t('profile.errors.stillReading');
     case 422:
-      return typeof err.error?.detail === 'string'
-        ? `The server refused the profile: ${err.error.detail}.`
-        : 'The server refused one of the values. Check the fields marked in red.';
+      // The API's one refusal of a whole profile (routers/candidates.py); others are field limits.
+      return typeof err.error?.detail === 'string' && err.error.detail.includes('needs a title')
+        ? t('profile.errors.refusedEmpty')
+        : t('profile.errors.refused');
     default:
-      return `Saving failed (error ${err.status}). Your corrections are still here: try again.`;
+      return t('profile.errors.failed', { status: err.status });
   }
 }

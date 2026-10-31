@@ -4,6 +4,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import { t } from '../../core/i18n/language';
 
 import { MonthPicker } from './month-picker';
 import {
@@ -43,6 +46,7 @@ import {
     MatInputModule,
     MatSlideToggleModule,
     MonthPicker,
+    TranslocoPipe,
   ],
   templateUrl: './positions.html',
   styleUrl: './positions.scss',
@@ -71,10 +75,10 @@ export class Positions {
       return {
         row: p,
         range,
-        name: p.title.trim() || 'Untitled position',
+        name: p.title.trim() || t('positions.untitledName'),
         duration: range ? durationLabel(range[1] - range[0] + 1) : null,
         dates: p.start
-          ? `${monthLabel(p.start)} – ${p.end === null ? 'present' : p.end ? monthLabel(p.end) : '…'}`
+          ? `${monthLabel(p.start)} – ${p.end === null ? t('positions.presentLower') : p.end ? monthLabel(p.end) : '…'}`
           : null,
       };
     }),

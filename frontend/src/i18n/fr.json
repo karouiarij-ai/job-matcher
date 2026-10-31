@@ -15,7 +15,8 @@
     "update": {
       "ready": "Une nouvelle version de Khedma est prête.",
       "reload": "Recharger"
-    }
+    },
+    "months": "{count, plural, one {# mois} other {# mois}}"
   },
   "titles": {
     "home": "Khedma",
@@ -189,5 +190,138 @@
       "unreadableHint": "Votre CV n’a pas pu être lu. Essayez un autre fichier, idéalement un PDF exporté depuis Word.",
       "lostContact": "Le contact avec le serveur a été perdu pendant la lecture de votre CV. Rechargez la page."
     }
+  },
+  "profile": {
+    "loading": "Chargement de votre profil…",
+    "noCv": {
+      "heading": "Pas encore de profil",
+      "body": "Envoyez d’abord votre CV : nous le lisons et construisons le profil que vous vérifiez ici."
+    },
+    "processing": {
+      "heading": "Votre CV est encore en cours de lecture",
+      "body": "Le profil apparaît ici dès la fin de la lecture, en général en moins d’une minute.",
+      "follow": "Suivre la progression"
+    },
+    "loadFailed": "Votre profil n’a pas pu être chargé",
+    "title": "Vérifiez votre profil",
+    "lede": "Voici ce que nous avons lu dans votre CV. Corrigez ce qui est faux ou manquant : vos offres sont calculées à partir de ce profil.",
+    "sections": {
+      "target": "Poste visé",
+      "skills": "Compétences",
+      "experience": "Expérience",
+      "education": "Formation",
+      "languages": "Langues"
+    },
+    "fields": {
+      "title": "Poste recherché",
+      "titlePlaceholder": "ex. Analyste de données",
+      "city": "Ville",
+      "cityPlaceholder": "ex. Tunis",
+      "cityHint": "Affichée sur votre profil seulement. Filtrez les villes depuis vos offres.",
+      "skills": "Vos compétences",
+      "skillsPlaceholder": "Ajoutez une compétence, ex. Power BI",
+      "skillsHint": "Appuyez sur Entrée après chaque compétence, ou collez une liste séparée par des virgules.",
+      "degrees": "Diplômes",
+      "degreesPlaceholder": "ex. Licence en informatique",
+      "languages": "Langues parlées",
+      "languagesPlaceholder": "ex. Français, English, Deutsch"
+    },
+    "usedFor": {
+      "title": "Comparé aux intitulés des offres",
+      "skills": "Comparées aux compétences demandées par chaque offre",
+      "experiences": "Les dates donnent vos années d’expérience, comparées à ce que demandent les offres",
+      "education": "Votre diplôme le plus élevé est comparé au niveau demandé par les offres",
+      "languages": "Les offres qui exigent une langue que vous ne parlez pas sont masquées",
+      "location": "Affichée sur votre profil ; choisissez les villes avec les filtres de vos offres"
+    },
+    "skillsNote": "Les compétences correspondantes et manquantes sont affichées sur chaque offre.",
+    "overlapNote": "Les postes occupés en même temps ne comptent qu’une fois.",
+    "yearsUnit": "{count, plural, one {an} other {ans}}",
+    "was": "Avant : {{value}}",
+    "unknown": "inconnue",
+    "saveLabel": "Enregistrer votre profil",
+    "noTarget": "Pas encore de poste visé",
+    "facts": {
+      "skills": "{count, plural, one {# compétence} other {# compétences}}",
+      "noYears": "expérience inconnue",
+      "languages": "{count, plural, one {# langue} other {# langues}}"
+    },
+    "notSaved": "Pas encore enregistré : {{parts}}",
+    "saved": "Enregistré. Vos offres utilisent ce profil.",
+    "saving": "Enregistrement…",
+    "saveAndSee": "Enregistrer et voir mes offres",
+    "undo": "Annuler les modifications",
+    "asideNote": "Le texte d’origine de votre CV est conservé tel quel et toujours utilisé pour le rapprochement.",
+    "uploadOther": "Envoyer un autre CV",
+    "savedSnack": "Enregistré : {{parts}}. Vos offres utilisent désormais le profil corrigé.",
+    "seeMatchesShort": "Voir les offres",
+    "leave": "Vous avez des corrections non enregistrées sur votre profil. Quitter sans enregistrer ?",
+    "parts": {
+      "title": "poste visé",
+      "skills": "compétences",
+      "positions": "postes",
+      "dates": "années d’expérience",
+      "education": "formation",
+      "languages": "langues",
+      "location": "ville"
+    },
+    "errors": {
+      "startOrCurrent": "Mois de début manquant, ou désactivez « J’occupe toujours ce poste ».",
+      "startMissing": "Mois de début manquant (AAAA-MM).",
+      "endMissing": "Mois de fin manquant (AAAA-MM), ou cochez « Toujours en poste ».",
+      "future": "Le début est dans le futur.",
+      "endBeforeStart": "La fin est avant le début.",
+      "tooLong": "{{max}} caractères au maximum.",
+      "titleForDates": "Indiquez le poste auquel correspondent ces dates, ou supprimez-le.",
+      "titleNeeded": "Un intitulé de poste est nécessaire, ou supprimez ce poste.",
+      "empty": "Ajoutez au moins un poste visé ou une compétence : il nous faut de quoi comparer.",
+      "fixFirst": "Certains champs sont à corriger avant d’enregistrer : ils sont signalés en rouge.",
+      "noAnswer": "Le serveur ne répond pas. Vos corrections sont conservées : réessayez dans un instant.",
+      "gone": "Ce profil n’existe plus sur le serveur. Envoyez à nouveau votre CV.",
+      "stillReading": "Votre CV est encore en cours de lecture. Attendez qu’il soit prêt, puis enregistrez.",
+      "refusedEmpty": "Le serveur a refusé le profil : il faut un poste, des compétences ou une section expérience.",
+      "refused": "Le serveur a refusé l’une des valeurs. Vérifiez les champs signalés en rouge.",
+      "failed": "L’enregistrement a échoué (erreur {{status}}). Vos corrections sont conservées : réessayez."
+    }
+  },
+  "positions": {
+    "timeline": "Vos postes sur une frise",
+    "editDates": "Modifier les dates de {{name}}, {{dates}}",
+    "counted": "Compté",
+    "countedLabel": "Compté :",
+    "overlap": "{count, plural, one {# mois se chevauche et compte une seule fois.} other {# mois se chevauchent et comptent une seule fois.}}",
+    "untitled": "Ces dates figurent dans votre CV, mais pas à côté d’un intitulé de poste. À quel poste correspondent-elles ?",
+    "untitledName": "Poste sans intitulé",
+    "whichJob": "À quel poste correspondent ces dates ?",
+    "company": "Entreprise",
+    "remove": "Supprimer {{name}}",
+    "closeDates": "Fermer les dates de {{name}}",
+    "changeDates": "Modifier les dates de {{name}}",
+    "current": "Actuel",
+    "addDates": "Ajouter des dates",
+    "addDatesWhy": "pour que ce poste compte dans vos années d’expérience",
+    "from": "Du",
+    "to": "Au",
+    "startFirst": "Choisissez d’abord le mois de début, puis la fin.",
+    "present": "Aujourd’hui",
+    "presentLower": "aujourd’hui",
+    "countedUpTo": "Compté jusqu’en {{month}}, et ça continue.",
+    "stillHere": "J’occupe toujours ce poste",
+    "removeDates": "Supprimer les dates",
+    "done": "Terminé",
+    "empty": "Aucun poste n’a été trouvé dans votre CV. Ajoutez vos emplois et stages avec leurs dates.",
+    "add": "Ajouter un poste",
+    "chooseMonth": "Choisir un mois",
+    "previousYear": "Année précédente, {{year}}",
+    "nextYear": "Année suivante, {{year}}"
+  },
+  "chips": {
+    "editHint": "appuyez sur Entrée pour modifier",
+    "remove": "Supprimer {{item}}",
+    "limit": "Limite atteinte",
+    "placeholder": "Saisissez puis appuyez sur Entrée",
+    "duplicates": "déjà dans la liste : {{items}}",
+    "tooLong": "plus de {{max}} caractères : {{items}}",
+    "overflow": "limite de {{max}} atteinte : {{items}} non ajouté(s)"
   }
 }

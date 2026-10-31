@@ -15,7 +15,8 @@
     "update": {
       "ready": "A new version of Khedma is ready.",
       "reload": "Reload"
-    }
+    },
+    "months": "{count, plural, one {# month} other {# months}}"
   },
   "titles": {
     "home": "Khedma",
@@ -189,5 +190,138 @@
       "unreadableHint": "Your CV could not be read. Try another file, ideally a PDF exported from Word.",
       "lostContact": "Lost contact with the server while your CV was being read. Reload the page."
     }
+  },
+  "profile": {
+    "loading": "Loading your profile…",
+    "noCv": {
+      "heading": "No profile yet",
+      "body": "Upload your CV first: we read it and build the profile you review here."
+    },
+    "processing": {
+      "heading": "Your CV is still being read",
+      "body": "The profile appears here once the reading is done, usually within a minute.",
+      "follow": "Follow the progress"
+    },
+    "loadFailed": "Your profile could not be loaded",
+    "title": "Review your profile",
+    "lede": "This is what we read in your CV. Correct anything wrong or missing: your matches are computed from it.",
+    "sections": {
+      "target": "Target job",
+      "skills": "Skills",
+      "experience": "Experience",
+      "education": "Education",
+      "languages": "Languages"
+    },
+    "fields": {
+      "title": "Job title you are looking for",
+      "titlePlaceholder": "e.g. Data analyst",
+      "city": "City",
+      "cityPlaceholder": "e.g. Tunis",
+      "cityHint": "Shown on your profile only. Filter cities on your matches.",
+      "skills": "Your skills",
+      "skillsPlaceholder": "Add a skill, e.g. Power BI",
+      "skillsHint": "Press Enter after each skill, or paste a list separated by commas.",
+      "degrees": "Degrees",
+      "degreesPlaceholder": "e.g. Licence en informatique",
+      "languages": "Languages you speak",
+      "languagesPlaceholder": "e.g. Français, English, Deutsch"
+    },
+    "usedFor": {
+      "title": "Compared with offer titles",
+      "skills": "Compared with the skills each offer asks for",
+      "experiences": "The dates give your years of experience, checked against what offers ask for",
+      "education": "Your highest degree is checked against the level offers ask for",
+      "languages": "Offers that require a language you do not speak are hidden",
+      "location": "Shown on your profile; choose cities with the filters on your matches"
+    },
+    "skillsNote": "Matched and missing skills are shown on every offer.",
+    "overlapNote": "Jobs held at the same time count once.",
+    "yearsUnit": "{count, plural, one {year} other {years}}",
+    "was": "Was {{value}}",
+    "unknown": "unknown",
+    "saveLabel": "Save your profile",
+    "noTarget": "No target job yet",
+    "facts": {
+      "skills": "{count, plural, one {# skill} other {# skills}}",
+      "noYears": "experience unknown",
+      "languages": "{count, plural, one {# language} other {# languages}}"
+    },
+    "notSaved": "Not saved yet: {{parts}}",
+    "saved": "Saved. Your matches use this profile.",
+    "saving": "Saving…",
+    "saveAndSee": "Save and see my matches",
+    "undo": "Undo changes",
+    "asideNote": "Your CV's own wording is kept as written and always used for matching.",
+    "uploadOther": "Upload a different CV",
+    "savedSnack": "Saved: {{parts}}. Your matches now use the corrected profile.",
+    "seeMatchesShort": "See matches",
+    "leave": "You have unsaved corrections to your profile. Leave without saving?",
+    "parts": {
+      "title": "job title",
+      "skills": "skills",
+      "positions": "positions",
+      "dates": "years of experience",
+      "education": "education",
+      "languages": "languages",
+      "location": "location"
+    },
+    "errors": {
+      "startOrCurrent": "Start month missing, or turn off \"I still work here\".",
+      "startMissing": "Start month missing (YYYY-MM).",
+      "endMissing": "End month missing (YYYY-MM), or tick \"Still there\".",
+      "future": "The start is in the future.",
+      "endBeforeStart": "The end is before the start.",
+      "tooLong": "At most {{max}} characters.",
+      "titleForDates": "Add the job title these dates belong to, or remove the position.",
+      "titleNeeded": "A job title is needed, or remove the position.",
+      "empty": "Add at least a job title or a skill: we need something to match.",
+      "fixFirst": "Some fields need a fix before saving: they are marked in red.",
+      "noAnswer": "The server does not answer. Your corrections are still here: try again in a moment.",
+      "gone": "This profile no longer exists on the server. Upload your CV again.",
+      "stillReading": "Your CV is still being read. Wait until it is ready, then save.",
+      "refusedEmpty": "The server refused the profile: it needs a title, skills or an experience section.",
+      "refused": "The server refused one of the values. Check the fields marked in red.",
+      "failed": "Saving failed (error {{status}}). Your corrections are still here: try again."
+    }
+  },
+  "positions": {
+    "timeline": "Your positions on a timeline",
+    "editDates": "Edit the dates of {{name}}, {{dates}}",
+    "counted": "Counted",
+    "countedLabel": "Counted:",
+    "overlap": "{count, plural, one {# month overlaps and counts once.} other {# months overlap and count once.}}",
+    "untitled": "These dates were found in your CV but not next to a job title. Which job were they for?",
+    "untitledName": "Untitled position",
+    "whichJob": "Which job were these dates for?",
+    "company": "Company",
+    "remove": "Remove {{name}}",
+    "closeDates": "Close the dates of {{name}}",
+    "changeDates": "Change the dates of {{name}}",
+    "current": "Current",
+    "addDates": "Add dates",
+    "addDatesWhy": "so this job counts in your years of experience",
+    "from": "From",
+    "to": "To",
+    "startFirst": "Pick the start month first, then the end.",
+    "present": "Present",
+    "presentLower": "present",
+    "countedUpTo": "Counted up to {{month}}, and it keeps growing.",
+    "stillHere": "I still work here",
+    "removeDates": "Remove the dates",
+    "done": "Done",
+    "empty": "No positions were found in your CV. Add your jobs and internships with their dates.",
+    "add": "Add a position",
+    "chooseMonth": "Choose a month",
+    "previousYear": "Previous year, {{year}}",
+    "nextYear": "Next year, {{year}}"
+  },
+  "chips": {
+    "editHint": "press Enter to edit",
+    "remove": "Remove {{item}}",
+    "limit": "Limit reached",
+    "placeholder": "Type and press Enter",
+    "duplicates": "already listed: {{items}}",
+    "tooLong": "over {{max}} characters: {{items}}",
+    "overflow": "limit of {{max}} reached: {{items}} not added"
   }
 }

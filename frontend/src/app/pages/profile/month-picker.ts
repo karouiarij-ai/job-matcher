@@ -12,7 +12,8 @@ import {
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
-import { MONTH_NAMES, currentMonth, monthIndex, monthLabel } from './profile-form';
+import { t } from '../../core/i18n/language';
+import { currentMonth, monthIndex, monthLabel, monthNames } from './profile-form';
 
 /**
  * Pick a month in two taps: choose the year with the arrows, then the month.
@@ -36,16 +37,16 @@ import { MONTH_NAMES, currentMonth, monthIndex, monthLabel } from './profile-for
   template: `
     <div class="head">
       <span class="label" [id]="id + '-label'">{{ label() }}</span>
-      <span class="value">{{ value() ? monthLabel(value()!) : placeholder() }}</span>
+      <span class="value">{{ value() ? monthLabel(value()!) : (placeholder() ?? choose()) }}</span>
     </div>
     <div class="years">
       <button type="button" class="nav" (click)="shiftYear(-1)" [disabled]="year() <= minYear()"
-              [attr.aria-label]="'Previous year, ' + (year() - 1)">
+              [attr.aria-label]="previousLabel()">
         <mat-icon>chevron_left</mat-icon>
       </button>
       <span class="year" aria-live="polite">{{ year() }}</span>
       <button type="button" class="nav" (click)="shiftYear(1)" [disabled]="year() >= maxYear()"
-              [attr.aria-label]="'Next year, ' + (year() + 1)">
+              [attr.aria-label]="nextLabel()">
         <mat-icon>chevron_right</mat-icon>
       </button>
     </div>
@@ -72,7 +73,8 @@ export class MonthPicker {
   /** 'YYYY-MM' or null. */
   readonly value = input<string | null>(null);
   readonly label = input.required<string>();
-  readonly placeholder = input('Choose a month');
+  /** Shown while no month is picked; by default "Choose a month" in the interface language. */
+  readonly placeholder = input<string | null>(null);
   /** Earliest month allowed ('YYYY-MM'); for an end date, the start. */
   readonly min = input<string | null>(null);
   /** Latest month allowed; defaults to the current month. */
@@ -91,6 +93,9 @@ export class MonthPicker {
 
   protected readonly minYear = computed(() => Number((this.min() ?? '1960-01').slice(0, 4)));
   protected readonly maxYear = computed(() => Number(this.max().slice(0, 4)));
+  protected readonly choose = computed(() => t('positions.chooseMonth'));
+  protected readonly previousLabel = computed(() => t('positions.previousYear', { year: this.year() - 1 }));
+  protected readonly nextLabel = computed(() => t('positions.nextYear', { year: this.year() + 1 }));
 
   protected readonly cells = computed(() => {
     const year = this.year();
@@ -100,7 +105,7 @@ export class MonthPicker {
     const value = this.value() ? monthIndex(this.value()!) : null;
     const rs = this.rangeStart() ? monthIndex(this.rangeStart()!) : null;
     const re = this.rangeEnd() ? monthIndex(this.rangeEnd()!) : rs !== null ? now : null;
-    return MONTH_NAMES.map((short, i) => {
+    return monthNames().map((short, i) => {
       const idx = year * 12 + i;
       return {
         month: i + 1,

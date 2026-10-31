@@ -10,24 +10,24 @@
         </div>
       }
     </div>
-    <p class="sr-only" aria-live="polite">Loading your profile…</p>
+    <p class="sr-only" aria-live="polite">{{ 'profile.loading' | transloco }}</p>
   }
   @case ('no-cv') {
-    <km-state icon="upload_file" heading="No profile yet" [level]="1">
-      Upload your CV first: we read it and build the profile you review here.
-      <a mat-flat-button kmStateAction routerLink="/upload">Upload my CV</a>
+    <km-state icon="upload_file" [heading]="'profile.noCv.heading' | transloco" [level]="1">
+      {{ 'profile.noCv.body' | transloco }}
+      <a mat-flat-button kmStateAction routerLink="/upload">{{ 'home.uploadCv' | transloco }}</a>
     </km-state>
   }
   @case ('processing') {
-    <km-state icon="hourglass_top" heading="Your CV is still being read" tone="wait" [level]="1">
-      The profile appears here once the reading is done, usually within a minute.
-      <a mat-flat-button kmStateAction routerLink="/upload">Follow the progress</a>
+    <km-state icon="hourglass_top" [heading]="'profile.processing.heading' | transloco" tone="wait" [level]="1">
+      {{ 'profile.processing.body' | transloco }}
+      <a mat-flat-button kmStateAction routerLink="/upload">{{ 'profile.processing.follow' | transloco }}</a>
     </km-state>
   }
   @case ('failed') {
-    <km-state icon="cloud_off" heading="Your profile could not be loaded" tone="error" [level]="1">
+    <km-state icon="cloud_off" [heading]="'profile.loadFailed' | transloco" tone="error" [level]="1">
       {{ $any(load()).message }}
-      <button mat-flat-button kmStateAction type="button" (click)="retry()">Try again</button>
+      <button mat-flat-button kmStateAction type="button" (click)="retry()">{{ 'common.tryAgain' | transloco }}</button>
     </km-state>
   }
   @case ('ready') {
@@ -39,32 +39,29 @@
     <div class="layout">
       <form class="main" (submit)="$event.preventDefault(); save(true)" novalidate>
         <header class="intro">
-          <h1 class="km-page-title">Review your profile</h1>
-          <p class="km-page-lede">
-            This is what we read in your CV. Correct anything wrong or missing: your matches
-            are computed from it.
-          </p>
+          <h1 class="km-page-title">{{ 'profile.title' | transloco }}</h1>
+          <p class="km-page-lede">{{ 'profile.lede' | transloco }}</p>
         </header>
 
         <!-- ------------------------------------------------ about -->
         <section class="block" aria-labelledby="h-about">
           <div class="block__side">
-            <h2 id="h-about">Target job</h2>
-            <p>{{ usedFor.title }}.</p>
+            <h2 id="h-about">{{ 'profile.sections.target' | transloco }}</h2>
+            <p>{{ usedFor.title | transloco }}.</p>
           </div>
           <div class="block__body pair">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Job title you are looking for</mat-label>
+              <mat-label>{{ 'profile.fields.title' | transloco }}</mat-label>
               <input matInput #title [value]="f.title" (input)="patch({ title: title.value })"
-                     [attr.maxlength]="limits.text" placeholder="e.g. Data analyst" />
+                     [attr.maxlength]="limits.text" [placeholder]="'profile.fields.titlePlaceholder' | transloco" />
               @if (show && pb.title) { <mat-error>{{ pb.title }}</mat-error> }
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>City</mat-label>
+              <mat-label>{{ 'profile.fields.city' | transloco }}</mat-label>
               <mat-icon matIconPrefix aria-hidden="true">location_on</mat-icon>
               <input matInput #loc [value]="f.location" (input)="patch({ location: loc.value })"
-                     [attr.maxlength]="limits.text" placeholder="e.g. Tunis" />
-              <mat-hint>Shown on your profile only. Filter cities on your matches.</mat-hint>
+                     [attr.maxlength]="limits.text" [placeholder]="'profile.fields.cityPlaceholder' | transloco" />
+              <mat-hint>{{ 'profile.fields.cityHint' | transloco }}</mat-hint>
             </mat-form-field>
           </div>
         </section>
@@ -72,28 +69,28 @@
         <!-- ------------------------------------------------ skills -->
         <section class="block" aria-labelledby="h-skills">
           <div class="block__side">
-            <h2 id="h-skills">Skills</h2>
-            <p>{{ usedFor.skills }}. Matched and missing skills are shown on every offer.</p>
+            <h2 id="h-skills">{{ 'profile.sections.skills' | transloco }}</h2>
+            <p>{{ usedFor.skills | transloco }}. {{ 'profile.skillsNote' | transloco }}</p>
           </div>
           <div class="block__body">
-            <km-chip-list label="Your skills" [items]="f.skills" (itemsChange)="patch({ skills: $event })"
-                          [max]="limits.skills" placeholder="Add a skill, e.g. Power BI"
-                          hint="Press Enter after each skill, or paste a list separated by commas." />
+            <km-chip-list [label]="'profile.fields.skills' | transloco" [items]="f.skills" (itemsChange)="patch({ skills: $event })"
+                          [max]="limits.skills" [placeholder]="'profile.fields.skillsPlaceholder' | transloco"
+                          [hint]="'profile.fields.skillsHint' | transloco" />
           </div>
         </section>
 
         <!-- ------------------------------------------------ experience -->
         <section class="block" aria-labelledby="h-exp">
           <div class="block__side">
-            <h2 id="h-exp">Experience</h2>
+            <h2 id="h-exp">{{ 'profile.sections.experience' | transloco }}</h2>
             <p class="years" aria-live="polite">
-              <strong>{{ years() === null ? '?' : (years() | number: '1.0-1') }}</strong>
-              <span>{{ years() === 1 ? 'year' : 'years' }}</span>
+              <strong>{{ years() === null ? '?' : (years() | number: '1.0-1' : locale()) }}</strong>
+              <span>{{ 'profile.yearsUnit' | transloco: { count: years() ?? 0 } }}</span>
             </p>
             @if (datesEdited() && years() !== s.years_of_experience) {
-              <p class="was">Was {{ s.years_of_experience === null ? 'unknown' : (s.years_of_experience | number: '1.0-1') + ' years' }}</p>
+              <p class="was">{{ 'profile.was' | transloco: { value: s.years_of_experience === null ? ('profile.unknown' | transloco) : ('common.years' | transloco: { count: s.years_of_experience }) } }}</p>
             }
-            <p>{{ usedFor.experiences }}. Jobs held at the same time count once.</p>
+            <p>{{ usedFor.experiences | transloco }}. {{ 'profile.overlapNote' | transloco }}</p>
           </div>
           <div class="block__body">
             <km-positions [positions]="f.experiences" (positionsChange)="patch({ experiences: $event })"
@@ -104,24 +101,24 @@
         <!-- ------------------------------------------------ education -->
         <section class="block" aria-labelledby="h-edu">
           <div class="block__side">
-            <h2 id="h-edu">Education</h2>
-            <p>{{ usedFor.education }}.</p>
+            <h2 id="h-edu">{{ 'profile.sections.education' | transloco }}</h2>
+            <p>{{ usedFor.education | transloco }}.</p>
           </div>
           <div class="block__body">
-            <km-chip-list label="Degrees" [items]="f.education" (itemsChange)="patch({ education: $event })"
-                          [max]="limits.education" placeholder="e.g. Licence en informatique" />
+            <km-chip-list [label]="'profile.fields.degrees' | transloco" [items]="f.education" (itemsChange)="patch({ education: $event })"
+                          [max]="limits.education" [placeholder]="'profile.fields.degreesPlaceholder' | transloco" />
           </div>
         </section>
 
         <!-- ------------------------------------------------ languages -->
         <section class="block" aria-labelledby="h-lang">
           <div class="block__side">
-            <h2 id="h-lang">Languages</h2>
-            <p>{{ usedFor.languages }}.</p>
+            <h2 id="h-lang">{{ 'profile.sections.languages' | transloco }}</h2>
+            <p>{{ usedFor.languages | transloco }}.</p>
           </div>
           <div class="block__body">
-            <km-chip-list label="Languages you speak" [items]="f.languages" (itemsChange)="patch({ languages: $event })"
-                          [max]="limits.languages" placeholder="e.g. Français, English, Deutsch" />
+            <km-chip-list [label]="'profile.fields.languages' | transloco" [items]="f.languages" (itemsChange)="patch({ languages: $event })"
+                          [max]="limits.languages" [placeholder]="'profile.fields.languagesPlaceholder' | transloco" />
           </div>
         </section>
 
@@ -129,26 +126,26 @@
       </form>
 
       <!-- ------------------------------------------------ side panel -->
-      <aside class="side" aria-label="Save your profile">
+      <aside class="side" [attr.aria-label]="'profile.saveLabel' | transloco">
         <div class="panel" [class.is-dirty]="dirty()">
           <div class="panel__who">
-            <p class="panel__title">{{ f.title || 'No target job yet' }}</p>
+            <p class="panel__title">{{ f.title || ('profile.noTarget' | transloco) }}</p>
             <p class="panel__facts">
-              {{ f.skills.length }} {{ f.skills.length === 1 ? 'skill' : 'skills' }},
-              {{ years() === null ? 'experience unknown' : (years() | number: '1.0-1') + ' years' }},
-              {{ f.languages.length }} {{ f.languages.length === 1 ? 'language' : 'languages' }}
+              {{ 'profile.facts.skills' | transloco: { count: f.skills.length } }},
+              {{ years() === null ? ('profile.facts.noYears' | transloco) : ('common.years' | transloco: { count: years() }) }},
+              {{ 'profile.facts.languages' | transloco: { count: f.languages.length } }}
             </p>
           </div>
 
           @if (dirty()) {
             <div class="status status--dirty" aria-live="polite">
               <mat-icon aria-hidden="true">edit_note</mat-icon>
-              <span>Not saved yet: {{ changes().join(', ') }}</span>
+              <span>{{ 'profile.notSaved' | transloco: { parts: changesLabel() } }}</span>
             </div>
           } @else {
             <div class="status status--clean" aria-live="polite">
               <mat-icon aria-hidden="true">check_circle</mat-icon>
-              <span>Saved. Your matches use this profile.</span>
+              <span>{{ 'profile.saved' | transloco }}</span>
             </div>
           }
 
@@ -156,19 +153,19 @@
 
           <div class="panel__actions">
             <button mat-flat-button type="button" (click)="save(true)" [disabled]="saving()">
-              @if (saving()) { Saving… } @else if (dirty()) { Save and see my matches } @else { See my matches }
+              {{ (saving() ? 'profile.saving' : dirty() ? 'profile.saveAndSee' : 'home.seeMatches') | transloco }}
             </button>
             @if (dirty()) {
               <div class="panel__secondary">
-                <button mat-button type="button" (click)="save(false)" [disabled]="saving()">Save</button>
-                <button mat-button type="button" (click)="discard()" [disabled]="saving()">Undo changes</button>
+                <button mat-button type="button" (click)="save(false)" [disabled]="saving()">{{ 'common.save' | transloco }}</button>
+                <button mat-button type="button" (click)="discard()" [disabled]="saving()">{{ 'profile.undo' | transloco }}</button>
               </div>
             }
           </div>
         </div>
         <p class="aside-note">
-          Your CV's own wording is kept as written and always used for matching.
-          <a routerLink="/upload">Upload a different CV</a>
+          {{ 'profile.asideNote' | transloco }}
+          <a routerLink="/upload">{{ 'profile.uploadOther' | transloco }}</a>
         </p>
       </aside>
     </div>

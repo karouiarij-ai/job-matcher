@@ -1,4 +1,5 @@
 import { CandidateDetail, ExperienceOut, Period, ProfileUpdate } from '../../core/api/models';
+import { Lang, activeLang, t } from '../../core/i18n/language';
 
 /**
  * The profile review form: its state, its checks, and the rules that turn it
@@ -74,7 +75,7 @@ export function periodOfRow(e: ExperienceRow): Period | null {
 
 /** What is wrong with a position's dates, or null (no dates at all is fine). */
 export function datesProblem(e: ExperienceRow, today = new Date()): string | null {
-  if (!e.start) return e.end === null ? 'Start month missing, or turn off "I still work here".' : null;
+  if (!e.start) return e.end === null ? t('profile.errors.startOrCurrent') : null;
   return periodProblem({ start: e.start, end: e.end }, today);
 }
 
@@ -142,11 +143,11 @@ export function currentMonth(today = new Date()): string {
 
 /** What is wrong with a period row, or null. */
 export function periodProblem(p: Period, today = new Date()): string | null {
-  if (!MONTH.test(p.start)) return 'Start month missing (YYYY-MM).';
-  if (p.end !== null && !MONTH.test(p.end)) return 'End month missing (YYYY-MM), or tick "Still there".';
+  if (!MONTH.test(p.start)) return t('profile.errors.startMissing');
+  if (p.end !== null && !MONTH.test(p.end)) return t('profile.errors.endMissing');
   const now = monthIndex(currentMonth(today));
-  if (monthIndex(p.start) > now) return 'The start is in the future.';
-  if (p.end !== null && monthIndex(p.end) < monthIndex(p.start)) return 'The end is before the start.';
+  if (monthIndex(p.start) > now) return t('profile.errors.future');
+  if (p.end !== null && monthIndex(p.end) < monthIndex(p.start)) return t('profile.errors.endBeforeStart');
   return null;
 }
 
@@ -191,22 +192,35 @@ export function yearsOf(periods: Period[], today = new Date()): number | null {
   return merged.length ? Math.round((monthsIn(merged) / 12) * 10) / 10 : null;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const MONTH_NAMES = MONTHS;
+/**
+ * Short month names, written out rather than taken from Intl: the month
+ * picker lays them out in a grid, and Intl's forms vary by browser
+ * ("Sep" or "Sept", "juil." or "juill.").
+ */
+const MONTHS: Record<Lang, readonly string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+};
 
-/** 'YYYY-MM' -> 'Mar 2021'. */
-export function monthLabel(label: string): string {
-  const [year, month] = label.split('-').map(Number);
-  return `${MONTHS[month - 1]} ${year}`;
+/** The twelve short month names in the interface language. */
+export function monthNames(): readonly string[] {
+  return MONTHS[activeLang()];
 }
 
-/** A number of months in words: '8 months', '1 year', '2 years 3 months'. */
+/** 'YYYY-MM' -> 'Mar 2021' or 'mars 2021'. */
+export function monthLabel(label: string): string {
+  const [year, month] = label.split('-').map(Number);
+  return `${monthNames()[month - 1]} ${year}`;
+}
+
+/** A number of months in words: '8 months', '1 year', '2 years 3 months' (or in French). */
 export function durationLabel(months: number): string {
   const y = Math.floor(months / 12);
   const m = months % 12;
-  const part = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
-  if (!y) return part(m, 'month');
-  return m ? `${part(y, 'year')} ${part(m, 'month')}` : part(y, 'year');
+  const years = t('common.years', { count: y });
+  const rest = t('common.months', { count: m });
+  if (!y) return rest;
+  return m ? `${years} ${rest}` : years;
 }
 
 // ---------------------------------------------------------------- whole form
@@ -228,20 +242,19 @@ export interface FormProblems {
  * the vectors, so such a profile can never become empty.
  */
 export function problemsOf(f: ProfileForm, hasCvText: boolean, today = new Date()): FormProblems {
-  const tooLong = (v: string) => (squash(v).length > LIMITS.text ? `At most ${LIMITS.text} characters.` : null);
+  const tooLong = (v: string) => (squash(v).length > LIMITS.text ? t('profile.errors.tooLong', { max: LIMITS.text }) : null);
   return {
     title: tooLong(f.title),
     location: tooLong(f.location),
     experiences: f.experiences.map((e) =>
       !squash(e.title)
-        ? e.start ? 'Add the job title these dates belong to, or remove the position.'
-          : 'A job title is needed, or remove the position.'
+        ? e.start ? t('profile.errors.titleForDates') : t('profile.errors.titleNeeded')
         : tooLong(e.title) ?? tooLong(e.company ?? '')),
     dates: f.experiences.map((e) => datesProblem(e, today)),
     // backend/ml/fields.py builds the "full" text from the title, the skills
     // and the CV's own text; with none of them the API answers 422.
     empty: !hasCvText && !squash(f.title) && !f.skills.length
-      ? 'Add at least a job title or a skill: we need something to match.'
+      ? t('profile.errors.empty')
       : null,
   };
 }
@@ -279,28 +292,37 @@ export function isDirty(f: ProfileForm, saved: CandidateDetail): boolean {
  * What each section changes in the matching (backend/ml/fields.py, rules.py
  * and recommend.py). Shown next to each section, so the candidate knows which
  * corrections matter for their matches and which only tidy the profile.
+ * Values are translation keys.
  */
 export const USED_FOR: Record<keyof ProfileUpdate, string> = {
-  title: 'Compared with offer titles',
-  skills: 'Compared with the skills each offer asks for',
-  experiences: 'The dates give your years of experience, checked against what offers ask for',
-  education: 'Your highest degree is checked against the level offers ask for',
-  languages: 'Offers that require a language you do not speak are hidden',
-  location: 'Shown on your profile; choose cities with the filters on your matches',
+  title: 'profile.usedFor.title',
+  skills: 'profile.usedFor.skills',
+  experiences: 'profile.usedFor.experiences',
+  education: 'profile.usedFor.education',
+  languages: 'profile.usedFor.languages',
+  location: 'profile.usedFor.location',
 };
 
+/** The parts changedParts() can name; each has its words under profile.parts. */
+export type ProfilePart = 'title' | 'skills' | 'positions' | 'dates' | 'education' | 'languages' | 'location';
+
+/** A list of changed parts in words, e.g. "skills, years of experience". */
+export function partsLabel(parts: ProfilePart[]): string {
+  return parts.map((p) => t(`profile.parts.${p}`)).join(', ');
+}
+
 /** Which parts of the profile an edit changes, to tell the candidate what to expect. */
-export function changedParts(f: ProfileForm, saved: CandidateDetail): string[] {
+export function changedParts(f: ProfileForm, saved: CandidateDetail): ProfilePart[] {
   const a = toUpdate(f);
   const b = toUpdate(formOf(saved));
   const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
   const names = (u: ProfileUpdate) => u.experiences.map((e) => [e.title, e.company]);
   const dates = (u: ProfileUpdate) => u.experiences.map((e) => [e.start, e.end]);
-  const parts: string[] = [];
-  if (!same(a.title, b.title)) parts.push('job title');
+  const parts: ProfilePart[] = [];
+  if (!same(a.title, b.title)) parts.push('title');
   if (!same(a.skills, b.skills)) parts.push('skills');
   if (!same(names(a), names(b))) parts.push('positions');
-  if (!same(dates(a), dates(b))) parts.push('years of experience');
+  if (!same(dates(a), dates(b))) parts.push('dates');
   if (!same(a.education, b.education)) parts.push('education');
   if (!same(a.languages, b.languages)) parts.push('languages');
   if (!same(a.location, b.location)) parts.push('location');

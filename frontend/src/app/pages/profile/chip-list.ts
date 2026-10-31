@@ -3,7 +3,9 @@ import { ChangeDetectionStrategy, Component, input, model, signal } from '@angul
 import { MatChipEditedEvent, MatChipInputEvent, MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
+import { t } from '../../core/i18n/language';
 import { LIMITS, addItems, squash } from './profile-form';
 
 /**
@@ -18,21 +20,21 @@ import { LIMITS, addItems, squash } from './profile-form';
   selector: 'km-chip-list',
   // Long items (a degree with its school) wrap inside their chip: see styles.scss.
   host: { class: 'km-chip-list' },
-  imports: [MatChipsModule, MatFormFieldModule, MatIconModule],
+  imports: [MatChipsModule, MatFormFieldModule, MatIconModule, TranslocoPipe],
   template: `
     <mat-form-field appearance="outline" class="field" subscriptSizing="dynamic">
       <mat-label>{{ label() }}</mat-label>
       <mat-chip-grid #grid [attr.aria-label]="label()">
         @for (item of items(); track item) {
           <mat-chip-row [editable]="true" (edited)="edit(item, $event)" (removed)="remove(item)"
-                        [class.is-new]="added().has(item)" [aria-description]="'press Enter to edit'">
+                        [class.is-new]="added().has(item)" [aria-description]="'chips.editHint' | transloco">
             {{ item }}
-            <button matChipRemove type="button" [attr.aria-label]="'Remove ' + item">
+            <button matChipRemove type="button" [attr.aria-label]="'chips.remove' | transloco: { item }">
               <mat-icon>cancel</mat-icon>
             </button>
           </mat-chip-row>
         }
-        <input [placeholder]="items().length >= max() ? 'Limit reached' : placeholder()"
+        <input [placeholder]="items().length >= max() ? ('chips.limit' | transloco) : (placeholder() ?? ('chips.placeholder' | transloco))"
                [disabled]="items().length >= max()"
                [matChipInputFor]="grid" [matChipInputSeparatorKeyCodes]="separators"
                [matChipInputAddOnBlur]="true" (matChipInputTokenEnd)="add($event)"
@@ -59,7 +61,8 @@ import { LIMITS, addItems, squash } from './profile-form';
 export class ChipList {
   readonly items = model.required<string[]>();
   readonly label = input.required<string>();
-  readonly placeholder = input('Type and press Enter');
+  /** By default "Type and press Enter" in the interface language. */
+  readonly placeholder = input<string | null>(null);
   readonly hint = input('');
   readonly max = input<number>(LIMITS.skills);
 
@@ -122,9 +125,9 @@ export class ChipList {
 
   private refusal(r: ReturnType<typeof addItems>): string | null {
     const parts: string[] = [];
-    if (r.duplicates.length) parts.push(`already listed: ${r.duplicates.join(', ')}`);
-    if (r.tooLong.length) parts.push(`over ${LIMITS.item} characters: ${r.tooLong.join(', ')}`);
-    if (r.overflow.length) parts.push(`limit of ${this.max()} reached: ${r.overflow.join(', ')} not added`);
+    if (r.duplicates.length) parts.push(t('chips.duplicates', { items: r.duplicates.join(', ') }));
+    if (r.tooLong.length) parts.push(t('chips.tooLong', { max: LIMITS.item, items: r.tooLong.join(', ') }));
+    if (r.overflow.length) parts.push(t('chips.overflow', { max: this.max(), items: r.overflow.join(', ') }));
     if (!parts.length) return null;
     const text = parts.join('; ');
     return text[0].toUpperCase() + text.slice(1) + '.';

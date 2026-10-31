@@ -121,7 +121,7 @@ describe('Whole form', () => {
     const f = formOf(c);
     f.skills = ['Python'];
     f.experiences[0].start = '';
-    expect(changedParts(f, c)).toEqual(['skills', 'years of experience']);
+    expect(changedParts(f, c)).toEqual(['skills', 'dates']);
     f.experiences[0].company = 'Acme SA';
     expect(changedParts(f, c)).toContain('positions');
   });

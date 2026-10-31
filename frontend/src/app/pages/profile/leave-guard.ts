@@ -1,5 +1,6 @@
 import { CanDeactivateFn } from '@angular/router';
 
+import { t } from '../../core/i18n/language';
 import type { Profile } from './profile';
 
 /**
@@ -7,4 +8,4 @@ import type { Profile } from './profile';
  * confirm() is enough here: it is rare, blocking on purpose, and accessible.
  */
 export const confirmLeave: CanDeactivateFn<Profile> = (page) =>
-  page.canLeave() || confirm('You have unsaved corrections to your profile. Leave without saving?');
+  page.canLeave() || confirm(t('profile.leave'));
