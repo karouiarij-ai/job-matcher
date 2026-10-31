@@ -8,9 +8,11 @@
 # The web interface is on http://localhost:8080, the API docs on http://localhost:8000/docs.
 name: job-matcher
 
+# api, models and scheduler build the same Dockerfile. Each keeps its own image
+# name (job-matcher-api...): BuildKit builds the layers once and the three
+# images share them, while one shared name made the parallel exports collide.
 x-backend: &backend
   build: ./backend
-  image: job-matcher-backend
   environment:
     DATABASE_URL: postgresql://jobmatcher:${POSTGRES_PASSWORD}@db:5432/jobmatcher
     OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/api/chat}
