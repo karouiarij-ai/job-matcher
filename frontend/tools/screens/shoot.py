@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import os
 import sys
+import uuid
 
 from playwright.async_api import async_playwright
 
@@ -40,7 +41,9 @@ async def open_filters(p):
 
 
 async def bad_sign_in(p):
-    await p.fill("input[type=email]", "someone@example.com")
+    # A new unknown address each time: the API throttles 5 failures per address
+    # per 15 minutes, and one run fails 4 times per language.
+    await p.fill("input[type=email]", f"nobody-{uuid.uuid4().hex[:8]}@example.com")
     await p.fill("input[type=password]", "wrongpass1")
     await p.keyboard.press("Enter")
     await p.wait_for_timeout(600)
