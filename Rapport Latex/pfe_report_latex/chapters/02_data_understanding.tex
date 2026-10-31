@@ -14,18 +14,27 @@ modeling phases (Chapters~\ref{ch:data-preparation} and~\ref{ch:modeling}).
 \section{Data sources}
 
 \subsection{Job offers}
-Several Tunisian job boards were considered in the business understanding phase
-(Chapter~\ref{ch:business}). Their terms of use and \texttt{robots.txt} files were
-checked before any collection. LinkedIn was excluded from the start, because its
-terms of use forbid automated collection. Tanitjobs, the largest Tunisian board,
-was the intended primary source, but its pages are protected by an anti-bot
-service that rejects automated requests; bypassing such a protection would go
-against the site's explicit choice, so this source was abandoned. Rekrute was
-excluded because its \texttt{robots.txt} file forbids automated collection, and
-emploi.nat.tn could not be reached reliably during the project. Keejob, which is
-strong on young graduates and junior profiles, became the single source of the
-project. Tuniemploi, which accepts automated access, remains a possible second
-source.
+The source of the catalog was selected among the main job boards used in
+Tunisia (Chapter~\ref{ch:business}), with one rule: collect only what a site explicitly
+allows. The terms of use and \texttt{robots.txt} file of each candidate were
+checked, and an automated request was tested, before any collection.
+\begin{itemize}
+  \item \textbf{LinkedIn} forbids automated collection in its terms of use.
+  \item \textbf{Tanitjobs}, the largest Tunisian board, and \textbf{emploitunisie}
+  protect their pages with an anti-bot challenge that rejects automated requests.
+  Such a protection expresses the site's choice, so working around it was ruled out.
+  \item \textbf{Rekrute} forbids automated collection in its \texttt{robots.txt}
+  file, and \textbf{emploi.nat.tn}, which only covers public-sector offers, could
+  not be reached reliably.
+  \item \textbf{Keejob} allows automated access and suits the project on every
+  other criterion: it publishes a sitemap listing every open offer, embeds in each
+  page a structured description of the offer (schema.org \texttt{JobPosting}),
+  gives the required experience and education level as standardized categories,
+  and covers all sectors and regions, with about a thousand open offers at a time.
+\end{itemize}
+Keejob is therefore the source of the catalog. Tuniemploi, which also accepts
+automated access, is a possible second source; the cleaning step already accepts
+several input files.
 
 The Keejob collector discovers offers through the site's sitemap, then downloads
 each offer page at a low request rate. From each page it extracts the structured

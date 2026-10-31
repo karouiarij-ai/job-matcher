@@ -2,7 +2,7 @@
 \label{ch:deployment}
 
 \section*{Introduction}
-The previous chapters produced a catalogue of job offers, structured candidate
+The previous chapters produced a catalog of job offers, structured candidate
 profiles and a ranking configuration chosen on a labeled test set. The
 deployment phase turns them into an application that a candidate can use: a
 web interface where a CV is uploaded, reviewed and matched against offers that
@@ -81,13 +81,12 @@ the page and the API share one origin: the session cookie needs no
 cross-origin configuration, and the browser never talks to the API port
 directly.
 
-\paragraph{API.} A single FastAPI service, as decided in the specification,
-exposes the application and runs the machine-learning modules of
+\paragraph{API.} A single FastAPI service exposes the application and runs the machine-learning modules of
 Chapters~\ref{ch:data-preparation} and~\ref{ch:modeling} in the same
 process. The embedding models are loaded once at start-up and kept in
-memory, so ranking the catalogue for a CV costs about 27~ms
-(Section~\ref{sec:final-config}). Parsing an uploaded CV takes about a
-minute on the CPU, so it runs as a background task and the upload request
+memory, so ranking the catalog for a CV costs about 27~ms
+(Section~\ref{sec:final-config}). Parsing an uploaded CV takes close to a
+minute on the CPU (Table~\ref{tab:cv-parsing}), so it runs as a background task and the upload request
 returns at once (Section~\ref{sec:api}).
 
 \paragraph{Database.} PostgreSQL stores the offers, candidates, accounts,
@@ -176,8 +175,8 @@ the contract between the backend and the Angular client.
     POST  & /\{id\}/feedback/\{event\}/\allowbreak undo & Undo the last reaction \\
     GET   & /\{id\}/saved, /\{id\}/liked & Saved and liked offers \\
     \midrule
-    \multicolumn{3}{@{}l}{\emph{Catalogue} \texttt{/offers} \emph{(public)}} \\
-    GET   & /stats, /facets & Catalogue size; filter values with their counts \\
+    \multicolumn{3}{@{}l}{\emph{Catalog} \texttt{/offers} \emph{(public)}} \\
+    GET   & /stats, /facets & Catalog size; filter values with their counts \\
     \midrule
     \multicolumn{3}{@{}l}{\emph{Administrator laboratory} \texttt{/admin} \emph{(admin role)}} \\
     GET   & /candidates/\{id\}/\allowbreak recommendations & Ranking with any model, fusion,
@@ -232,7 +231,7 @@ the offers ranked for it with the configuration chosen in
 Section~\ref{sec:final-config}, and the \emph{administrator}, who gets a
 laboratory to compare every configuration of Chapter~\ref{ch:modeling} on any
 CV. The screenshots in this section were taken by a script (Playwright) on
-the running application with the real catalogue and the author's own
+the running application with the real catalog and the author's own
 account, at phone (390~px) and desktop (1440~px) widths.
 
 Four principles guided the design:
@@ -334,7 +333,10 @@ dialog on desktop and as a bottom sheet on phones:
         skills), the experience and education requirements with the penalty
         they apply, and the score broken down by field. This breakdown is the
         weighted sum of Equation~\eqref{eq:late-fusion}, which only late
-        fusion can provide.
+        fusion can provide. In the final configuration, the contribution of the
+        skills is the cosine of the two skill lists; the matched and missing
+        skills listed next to it detail that comparison skill by skill, with
+        the matching rules of Section~\ref{sec:skill-matching}.
 \end{itemize}
 
 \begin{figure}[H]
@@ -359,15 +361,16 @@ In the example of Figure~\ref{fig:ui-why}, the first offer for the author's
 Full Stack Java profile is an infrastructure and security position with a
 score of only 46/100: the candidate has 2 of its 9 required skills and less
 experience than requested. The explanation makes such a weak first match
-understandable instead of misleading: it reflects the few Java offers in the
-live catalogue at that moment, not an error of the ranking.
+understandable instead of misleading: the live catalog held few Java
+offers at that moment, and the card shows it rather than hiding it behind a
+high score.
 
 \subsection{Filters and saved offers}
 
 The filters (Figure~\ref{fig:ui-filters}) restrict the deck by city,
 contract type and minimum score, the hard filters and threshold of
 Section~\ref{sec:filtering}. Each choice shows the number of offers it
-keeps in the catalogue, so a candidate never builds a filter that returns
+keeps in the catalog, so a candidate never builds a filter that returns
 nothing. The saved offers page (Figure~\ref{fig:ui-saved}) gathers the
 offers kept for later and the liked ones, each with a link to the original
 listing, where the candidate applies.
@@ -435,7 +438,7 @@ side. One-click presets each change a single setting from the final
 configuration (fusion, model, skill scoring, rules), so any difference
 between the two columns comes from that setting alone. On a test-set CV,
 each offer carries its label from the ground truth, the page computes
-NDCG@10, P@10, R@10 and MRR for both columns on the frozen catalogue, and
+NDCG@10, P@10, R@10 and MRR for both columns on the frozen catalog, and
 arrows show how far each offer moved between the two rankings.
 
 \begin{figure}[H]
@@ -455,8 +458,8 @@ Section~\ref{sec:experiments}.
 The \emph{Reactions} page (Figure~\ref{fig:ui-reactions}) aggregates the
 logged reactions per ranking configuration: the shares of liked, passed and
 saved cards, each with a 95\,\% Wilson confidence interval, and the average
-rank of the liked offers. It is the online signal planned in the
-specification. With only a few testers so far, the intervals overlap widely,
+rank of the liked offers. It is the online signal planned from the start of
+the project. With only a few testers so far, the intervals overlap widely,
 and the page says so instead of declaring a winner.
 
 \begin{figure}[H]
@@ -529,7 +532,7 @@ hash is enough to protect it at rest; the slow Argon2id hash is only needed
 for passwords, which people choose and attackers can guess.
 
 \paragraph{Not found rather than forbidden.} Candidate identifiers are
-sequential, so a user could try the neighbouring numbers. Answering
+sequential, so a user could try the neighboring numbers. Answering
 \texttt{404} for a CV that exists but belongs to someone else, exactly as for
 a CV that does not exist, reveals nothing about other users. The test-set CVs
 have no owner and are reachable only from the laboratory. A verification
@@ -621,7 +624,7 @@ The main choices are the following:
 The data are moved between machines with a PostgreSQL dump: the offers,
 embeddings, candidates and accounts of the development machine are restored
 into the \texttt{db} container, so the deployed application ranks the same
-catalogue with the same vectors.
+catalog with the same vectors.
 
 The setup was tested on a second machine that had never run the project: a
 personal laptop with an Intel Core i3-8130U (2 cores, 4 threads), 8~GB of
@@ -654,8 +657,9 @@ instance of the host.
 \end{table}
 
 The build is paid once: later code changes reuse the cached layers, and the
-models stay in their volume. The API dominates memory because it keeps the
-two embedding models of the candidate interface loaded; the whole
+models stay in their volume. The API dominates memory because it keeps two
+embedding models loaded, the main model and the English baseline, so that an
+uploaded CV is embedded with both and can be compared in the laboratory; the whole
 application uses about a third of what Docker receives, which leaves room
 for the scheduler during a refresh. The interface image is small because
 only the compiled files reach it. The CPU is the limit on this laptop:
@@ -669,7 +673,7 @@ The deployment phase delivered a complete application. Candidates create an
 account, upload a CV, review what the local language model extracted, and
 receive a deck of offers ranked by the configuration selected in
 Chapter~\ref{ch:evaluation}, each with an explanation of its score. The
-catalogue refreshes itself every day, the interface works on phones and
+catalog refreshes itself every day, the interface works on phones and
 desktops, in two languages and two themes, and can be installed as an app.
 The administrator laboratory makes every experiment of the evaluation
 reproducible on any CV and collects the candidates' reactions as an online

@@ -260,8 +260,8 @@ at 5 are in Appendix~\ref{app:results} (Table~\ref{tab:results-full}).
 
 Three observations frame the detailed comparisons:
 \begin{itemize}
-  \item \textbf{All the confidence intervals overlap.} They are about $\pm 0.08$ wide on
-  NDCG@10, so only large differences can be established with 33 CVs.
+  \item \textbf{All the confidence intervals overlap.} On NDCG@10, each one extends about
+  $\pm 0.08$ around its mean, so only large differences can be established with 33 CVs.
   \item \textbf{With the main model, the configuration chosen in the modeling phase is the
   best one.} Late fusion (cosine) with the requirement penalties reaches an NDCG@10 of
   0.482, with the highest MRR@10 of the main model (0.741): it places the first relevant
@@ -341,9 +341,10 @@ one vector in pgvector (32-bit floats).
   \small
   \caption{Quality and cost of the embedding models}
   \label{tab:model-cost}
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}llccr@{}}
     \toprule
-    \textbf{Model} & \textbf{Best method} & \textbf{NDCG@10} & \textbf{s / 1{,}000 offers} & \textbf{Bytes / vector} \\
+    \textbf{Model} & \textbf{Best method} & \textbf{NDCG@10} & \textbf{\shortstack{Seconds per\\1{,}000 offers}} & \textbf{\shortstack{Bytes per\\vector}} \\
     \midrule
     Multilingual MiniLM-L12 & Late (cosine) + rules & 0.482 & 65 & 1{,}536 \\
     English MiniLM-L6       & Late (cosine) + rules & 0.463 & 45 & 1{,}536 \\
@@ -619,10 +620,10 @@ fusion, the best configuration on average, for five reasons:
   \item \textbf{The difference in quality is not established.} E5 late fusion is 0.019
   higher in NDCG@10, within the confidence intervals, and better on fewer than half of the
   CVs.
-  \item \textbf{The score must be readable.} The application shows the score as a
-  percentage and lets the candidate set a minimum score. On the compressed scale of E5,
-  an unrelated offer would show about 83\,\% and a perfect one 84\,\%, which no candidate
-  can interpret and no threshold can separate.
+  \item \textbf{The score must be readable.} The application shows the score out of 100
+  and lets the candidate set a minimum score. On the compressed scale of E5, an unrelated
+  offer would show about 83 and a perfect one 84, which no candidate can interpret and no
+  threshold can separate.
   \item \textbf{The explanations must be consistent with the score.} The penalties and the
   breakdown by field are part of the explanation of every card. They behave as designed
   with MiniLM, and they break the E5 ranking.

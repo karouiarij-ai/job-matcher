@@ -57,14 +57,10 @@ in one step never requires collecting the offers again.
 \end{figure}
 
 \subsection{Source and access policy}
-Chapter~\ref{ch:data-understanding} explained why Keejob~\cite{keejob} is the single
-source of the catalog: LinkedIn forbids automated collection in its terms of use,
-Tanitjobs and emploitunisie protect their pages with an anti-bot challenge, Rekrute
-forbids collection in its \texttt{robots.txt} file, and emploi.nat.tn could not be
-reached reliably. The same principle guided every one of these decisions: the
-project collects only what a site explicitly allows, and never works around a
-technical protection. Tuniemploi accepts automated access and remains a possible
-second source; the cleaning step already accepts several input files.
+Chapter~\ref{ch:data-understanding} explained why Keejob~\cite{keejob} is the
+source of the catalog. The same principle applies to the collector itself: it
+fetches only what the site's \texttt{robots.txt} allows, at a low rate, and never
+works around a technical protection.
 
 \subsection{Scraping}
 The collector is a Python script based on \texttt{requests} and BeautifulSoup. The
@@ -129,12 +125,12 @@ than 20 hours old, which suits a laptop that is not always on. The refresh runs 
 its own process, outside the API, so it never slows down a candidate's request
 (Section~\ref{sec:architecture}).
 
-\paragraph{Expiry.} Two independent signals take an offer out of the active catalogue
+\paragraph{Expiry.} Two independent signals take an offer out of the active catalog
 (\texttt{is\_active = false}, with the date and the reason): the offer is no longer
 listed in the Keejob sitemap, which is the source's own list of open offers, or the
 closing date published with the offer has passed. The first signal is trusted only if
 the downloaded sitemap still lists at least half of the active offers: a normal day
-changes a few percent of the catalogue, so losing half of it at once means a
+changes a few percent of the catalog, so losing half of it at once means a
 truncated download, not a wave of closures. An expired offer listed again with a
 future closing date is reactivated, because a recruiter can extend an offer instead
 of reposting it. Expired offers are never deleted, since the logged reactions, the
@@ -146,11 +142,11 @@ valid. A new offer that reposts a known one is flagged as its duplicate: the off
 first seen stays canonical. If the canonical offer expires while its repost is still
 open, the repost is promoted, so the opening stays visible to candidates.
 
-\paragraph{Frozen evaluation catalogue.} The live catalogue changes every day, while
+\paragraph{Frozen evaluation catalog.} The live catalog changes every day, while
 the experiments of Chapter~\ref{ch:evaluation} must be reproducible. The evaluation
-therefore uses a frozen catalogue: the offers up to the highest identifier recorded
+therefore uses a frozen catalog: the offers up to the highest identifier recorded
 with the ground truth, expired ones included. The refresh never changes the duplicate
-flags of these offers, and the administrator laboratory ranks this frozen catalogue,
+flags of these offers, and the administrator laboratory ranks this frozen catalog,
 so its metrics are those of the evaluation, while candidates are served the active
 offers.
 
@@ -196,8 +192,9 @@ the comparison is restricted in three ways:
   index~\cite{broder1997resemblance}. The title test prevents merging two offers that
   a company writes from the same template for different jobs.
 \end{itemize}
-Duplicates are grouped into clusters, and the most recent offer of each cluster is
-kept. Duplicates are flagged, never deleted, so that they remain countable and the
+Duplicates are grouped into clusters. In the initial collection, the most recent
+offer of each cluster is kept; offers collected afterwards follow the rule of the
+previous section, in which the offer first seen stays canonical. Duplicates are flagged, never deleted, so that they remain countable and the
 decision can be reviewed. The step flagged 19 offers and kept 906
 (Table~\ref{tab:offer-pipeline}).
 
@@ -287,9 +284,9 @@ two ways:
 \begin{enumerate}
   \item \textbf{From the CV's own identifiers.} The profile handles
   (\texttt{jane-doe}) and the local part of the email address, as in
-  \texttt{jane.doe95}, usually contain the name. The first short line made only of letters whose words, or whose letters
-  once spaces are removed, are mostly explained by these identifier words is taken
-  as the name line. Comparing letters without spaces also finds names written with
+  \texttt{jane.doe95}, usually contain the name. The name line is the first short line, made only of
+  letters, whose words are mostly found among these identifier words, either as
+  written or once the spaces between letters are removed. Comparing letters without spaces also finds names written with
   spaced letters (``J~A~N~E~~D~O~E''), a common design in CV templates.
   \item \textbf{From the layout.} Otherwise, the name is the first line among the
   first fifteen that has two to four capitalized words and no job word (a first line
@@ -335,7 +332,7 @@ set, an experience section was found in all 34 CVs, a skills section in 33 and a
 education section in 32.
 
 \subsection{Information extraction with a local language model}
-\paragraph{Choice of model.} The specification requires a free model running
+\paragraph{Choice of model.} The project requires a free model running
 locally, so that no CV text is sent to an external service. The model runs with
 Ollama on the project laptop (CPU only, 31~GB of memory). On this machine, Qwen~2.5
 with 7~billion parameters~\cite{qwen2024qwen25} generated about 5.5 tokens per
@@ -469,7 +466,7 @@ spaces collapsed and surrounding punctuation trimmed, so that ``Comptabilité'' 
 case-only comparison of Chapter~\ref{ch:data-understanding}: the offers contain
 3,713 distinct skills and the CVs 538, of which only 159 appear on both sides.
 
-The specification suggested mapping skills to the ESCO taxonomy~\cite{esco}, which
+The initial design planned to map skills to the ESCO taxonomy~\cite{esco}, which
 would give each skill a canonical identifier. This was considered and set aside:
 the extracted skills are free-text phrases, often specific French formulations
 (``recouvrement de créances'', ``chaudières industrielles''), and linking them
@@ -508,8 +505,7 @@ candidate, in this order:
 The skill is \emph{matched} by the first rule that applies and \emph{missing}
 otherwise; these matched and missing skills are the ones shown on each
 recommendation card. Every distinct skill of the offers and CVs is embedded once
-per model and stored by its normalized key: 4,092 skills. The main and baseline
-models hold two more, which come from a CV uploaded through the application.
+per model and stored by its normalized key: 4,092 skills.
 
 \subsection{Threshold calibration}
 The vector rule needs a threshold, and a fixed value cannot serve all models,
@@ -721,8 +717,8 @@ contained by keeping all CV data local.
 % =====================================================================
 \section*{Conclusion}
 At the end of the data preparation phase, the project has a clean catalog of 906
-job offers, each with its language requirements and a median of seven skills
-extracted by a local model and filtered by rules; 34 structured candidate profiles,
+job offers, each with its language requirements and a median of four required and
+two nice-to-have skills extracted by a local model and filtered by rules; 34 structured candidate profiles,
 pseudonymized, with every direct identifier removed and verified to be absent;
 4,092 distinct skills weighted by their rarity and comparable across languages
 through calibrated thresholds; and, for each of four embedding models, one vector

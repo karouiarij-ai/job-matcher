@@ -199,7 +199,7 @@ importance a recruiter would give: skills first, then experience, then the job t
   \end{tabularx}
 \end{table}
 
-Education does not appear among the fields, although the specification listed it.
+Education does not appear among the fields, although the initial design listed it.
 A degree is not a text to compare by meaning but a level to compare with a requirement:
 it is handled by a rule (Section~\ref{sec:rules}), as is the number of years of
 experience.
@@ -407,8 +407,10 @@ where the fields are combined.
 \section{A worked example}
 \label{sec:example}
 To make the computation concrete, this section follows one CV through late fusion with
-skill coverage and requirement penalties, the configuration currently shown to
-candidates. The CV is the author's own, uploaded through the application: a full-stack
+skill coverage and requirement penalties. This variant is used for the example because
+each point of its skills score can be traced back to named skills; the configuration
+deployed in the application, which scores skills by cosine, is selected in
+Chapter~\ref{ch:evaluation}. The CV is the author's own, uploaded through the application: a full-stack
 Java engineer (Spring Boot, REST APIs, Angular) written in English, with 3.2 years of
 experience computed from the dated positions and a Bac+5 level recognized among its
 education entries. The
@@ -475,7 +477,7 @@ Chapter~\ref{ch:evaluation}.
 \section{Embedding models compared}
 \label{sec:models}
 Four pretrained sentence-embedding models are compared (Table~\ref{tab:models}), all
-free and run locally on a CPU. The main model, chosen in the specification, is
+free and run locally on a CPU. The main model, chosen at the start of the project, is
 paraphrase-multilingual-MiniLM-L12-v2. The English all-MiniLM-L6-v2 is the baseline that
 measures what multilingual training brings; the two larger multilingual models measure
 whether four to five times slower embedding (Table~\ref{tab:embeddings}) buys better
@@ -521,8 +523,8 @@ that all of them rank exactly the same set $J(c)$:
   the CV itself is written, since many CVs omit French or English from their languages
   section. An offer whose language is unknown is kept.
   \item \textbf{Required languages:} an offer requiring a foreign language other than
-  English (German, Italian and Spanish in the evaluation catalogue; Portuguese, Russian,
-  Turkish, Dutch and Chinese are also recognised for the offers collected by the
+  English (German, Italian and Spanish in the evaluation catalog; Portuguese, Russian,
+  Turkish, Dutch and Chinese are also recognized for the offers collected by the
   periodic refresh) is hidden from a candidate who does not speak it: these are the
   call-center offers of Chapter~\ref{ch:data-understanding}, for which the language is
   the job. Arabic, French and English are never blocking, being near-universal in the

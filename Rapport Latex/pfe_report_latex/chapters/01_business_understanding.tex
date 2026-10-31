@@ -213,7 +213,7 @@ them.
     Cost        & Only free tools and models; no paid API
                 & Open-source models from Hugging Face; local LLM run with Ollama \\
     Hardware    & Laptop CPU, limited bandwidth
-                & Small embedding models (384 dimensions); 3B LLM as fallback \\
+                & Small embedding models (384 dimensions); a 3B-parameter LLM, twice as fast as the 7B version \\
     Data access & Job boards may forbid or block automated access
                 & robots.txt and terms checked; protections respected, never bypassed;
                   low request rate \\
@@ -323,8 +323,11 @@ the iterations, their deliverables, and the CRISP-DM phases they belong to.
   \end{tabularx}
 \end{table}
 
-Two scope cuts are prepared in case an iteration takes longer than planned: collecting offers
-from a single source, and comparing two embedding models instead of four.
+Two scope cuts were prepared in case an iteration took longer than planned: collecting offers
+from a single source, and comparing two embedding models instead of four. The first one was
+eventually imposed by data access rather than by time, since only one of the boards examined
+allows automated collection (Chapter~\ref{ch:data-understanding}); the second was not needed,
+and the four models are compared in Chapter~\ref{ch:evaluation}.
 
 \section*{Conclusion}
 This chapter defined the problem the project solves: ranking Tunisian job offers for a given CV
