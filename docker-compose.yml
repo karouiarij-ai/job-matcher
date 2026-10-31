@@ -1,4 +1,28 @@
+# Whole application on one machine.
+#
+#   docker compose up -d db                       # database only (development, API run from the venv)
+#   docker compose up -d --build                  # database, model download, API and web interface
+#   docker compose --profile scheduler up -d      # also the daily catalogue refresh
+#
+# Ollama (CV parsing, offer skills) runs on the host, outside Docker: see OLLAMA_URL.
+# The web interface is on http://localhost:8080, the API docs on http://localhost:8000/docs.
 name: job-matcher
+
+x-backend: &backend
+  build: ./backend
+  image: job-matcher-backend
+  environment:
+    DATABASE_URL: postgresql://jobmatcher:${POSTGRES_PASSWORD}@db:5432/jobmatcher
+    OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/api/chat}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    HF_HUB_OFFLINE: "1"
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - hf_models:/models
+    - appdata:/app/data
+    - ./data/annotation:/app/data/annotation:ro    # qrels.json for the admin lab (optional)
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -18,5 +42,59 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # One-shot: fills the hf_models volume, then exits (quick once the models are there).
+  models:
+    <<: *backend
+    command: ["python", "-m", "scripts.download_models"]
+    environment:
+      HF_HUB_OFFLINE: "0"
+    volumes:
+      - hf_models:/models
+    restart: "no"
+
+  api:
+    <<: *backend
+    container_name: jobmatcher-api
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      models:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      start_period: 60s
+      retries: 6
+    restart: unless-stopped
+
+  # Daily refresh: separate process, so the API never scrapes or embeds.
+  # Opt-in (profile), because a refresh keeps the CPU busy for a long time.
+  scheduler:
+    <<: *backend
+    container_name: jobmatcher-scheduler
+    command: ["python", "-m", "scripts.scheduler"]
+    depends_on:
+      db:
+        condition: service_healthy
+      models:
+        condition: service_completed_successfully
+    profiles: ["scheduler"]
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    container_name: jobmatcher-web
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   jobmatcher_pgdata:
+  hf_models:
+  appdata:

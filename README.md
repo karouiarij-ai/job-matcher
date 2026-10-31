@@ -29,6 +29,33 @@ docker exec -it jobmatch-db psql -U jobmatch -d jobmatch -c \
 Schema changes: init scripts only run on an empty volume.
 To reset: `docker compose down -v && docker compose up -d db`.
 
+## Run everything with Docker Compose
+
+Ollama runs on the host (not in Docker), with the parsing model pulled once:
+`ollama pull qwen2.5:3b`. Then, from the repository root:
+
+```bash
+cp .env.example .env                  # set POSTGRES_PASSWORD
+docker compose up -d --build          # db, model download (once), api, web
+docker compose ps                     # api "healthy", models "exited (0)"
+```
+
+- Web interface: http://localhost:8080 (nginx serves the Angular build and forwards `/api` to the API)
+- API documentation: http://localhost:8000/docs
+- Daily refresh, opt-in: `docker compose --profile scheduler up -d`
+- Admin lab ground truth: put `qrels.json` in `data/annotation/` (mounted read-only)
+
+Restore a database dump made with
+`docker exec jobmatcher-db pg_dump -U jobmatcher -d jobmatcher -Fc -f /tmp/jobmatcher.dump`:
+
+```bash
+docker compose up -d db
+docker compose cp jobmatcher.dump db:/tmp/jobmatcher.dump
+docker compose exec db dropdb -U jobmatcher --maintenance-db=postgres jobmatcher
+docker compose exec db createdb -U jobmatcher jobmatcher
+docker compose exec db pg_restore -U jobmatcher -d jobmatcher --no-owner /tmp/jobmatcher.dump
+```
+
 ## Catalogue refresh
 
 The job catalogue is collected again every day. One run scrapes the offers

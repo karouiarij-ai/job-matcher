@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import statistics
 import time
@@ -38,7 +39,8 @@ from processing.clean_offers import detect_language
 from processing.cv_dates import experience_summary
 from processing.cv_sections import heading_key
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# Ollama runs on the host; in Docker Compose OLLAMA_URL points at host.docker.internal.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 DEFAULT_MODEL = "qwen2.5:3b"
 MAX_CHARS = 7000          # about 2,000 tokens: fits num_ctx with room for the answer
 MAX_SKILLS = 60

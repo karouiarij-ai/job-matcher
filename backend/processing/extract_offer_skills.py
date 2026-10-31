@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 import argparse
 import json
+import os
 import logging
 import random
 import time
@@ -30,7 +31,8 @@ OFFERS_DIR = ROOT / "data" / "offers"
 INPUT = OFFERS_DIR / "offers_clean.jsonl"
 OUTPUT = OFFERS_DIR / "offer_skills.jsonl"
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# Ollama runs on the host; in Docker Compose OLLAMA_URL points at host.docker.internal.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 DEFAULT_MODEL = "qwen2.5:3b"
 MAX_CHARS = 3000   # about 750 tokens: bounds prompt-reading time on a CPU
 MAX_SKILLS = 15
@@ -296,7 +298,7 @@ def main() -> None:
     try:
         extract_pending(args.input, args.output, args.model, args.limit)
     except requests.ConnectionError:
-        raise SystemExit("Cannot reach Ollama on localhost:11434. Is it running?")
+        raise SystemExit(f"Cannot reach Ollama at {OLLAMA_URL}. Is it running?")
 
 
 if __name__ == "__main__":

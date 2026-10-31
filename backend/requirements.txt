@@ -13,3 +13,11 @@ python-multipart==0.0.32
 scikit-learn>=1.5
 numpy>=2.0
 scipy>=1.13
+# CV reading, offer cleaning, embeddings and the daily refresh. In the Docker
+# image, torch is installed first from the CPU-only index (backend/Dockerfile),
+# so sentence-transformers does not pull the much larger CUDA build.
+sentence-transformers>=3.0
+pymupdf>=1.24
+python-docx>=1.1
+langdetect>=1.0.9
+apscheduler>=3.10,<4
