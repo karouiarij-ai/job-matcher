@@ -28,6 +28,15 @@ python tools/screens/shoot.py --real --base http://localhost:4200 --out shots/re
 
 The states that need a special server answer are skipped in this mode.
 
+## In French and English
+
+Add `--lang fr,en` to either mode: every page is shot in each language, and
+the file names end in `-fr` or `-en` (`sheet.py` makes one sheet per
+language). Guest pages follow the browser's language; once signed in, the
+account's language decides, so in `--real` mode the script sets it with
+`PATCH /auth/me` before each language and leaves the account on the last
+one (switch it back from the account menu).
+
 Needs `pip install playwright` and `python -m playwright install chromium`
 (about 150 MB), or `PW_CHROMIUM` pointing at a Chromium already installed.
 `shots/` is ignored by Git.

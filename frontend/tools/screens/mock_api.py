@@ -233,7 +233,10 @@ class H(SimpleHTTPRequestHandler):
         if path == "/auth/me":
             if scn == "guest":
                 return self.send_json(401, {"detail": "Not signed in"})
-            return self.send_json(200, dict(USER, role="admin" if scn == "admin" else "candidate"))
+            # The account's language comes from the X-Lang header (shoot.py --lang),
+            # as a real account that picked it; PATCH answers with the new one.
+            lang = self.body.get("language") if method == "PATCH" else self.headers.get("X-Lang")
+            return self.send_json(200, dict(USER, role="admin" if scn == "admin" else "candidate", language=lang))
         if path in ("/auth/login", "/auth/register"):
             return self.send_json(401, {"detail": "Wrong email or password"})
         if path == "/candidates":
@@ -291,12 +294,19 @@ class H(SimpleHTTPRequestHandler):
             self.path = "/index.html"
         return super().do_GET()
 
-    def do_POST(self):
+    def do_POST(self, method="POST"):
         n = int(self.headers.get("Content-Length") or 0)
-        if n:
-            self.rfile.read(n)
-        return self.api("POST")
+        raw = self.rfile.read(n) if n else b""
+        try:
+            self.body = json.loads(raw or b"{}")
+        except ValueError:
+            self.body = {}
+        return self.api(method)
 
-    do_PUT = do_POST
+    def do_PUT(self):
+        return self.do_POST("PUT")
+
+    def do_PATCH(self):
+        return self.do_POST("PATCH")
 
 ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

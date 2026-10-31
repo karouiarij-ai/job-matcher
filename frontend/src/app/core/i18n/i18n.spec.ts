@@ -129,3 +129,37 @@ describe('choosing the language while signed in', () => {
     TestBed.inject(HttpTestingController).expectNone('/api/auth/me');
   });
 });
+
+describe('French wording of computed text', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.inject(LanguageService).choose('fr');
+  });
+
+  it('words salaries, dates and work modes the French way', async () => {
+    const { salaryLabel, workModeLabel, closingLine, postedLine } = await import('../../pages/matches/offer-facts');
+    const today = new Date(2026, 9, 26);
+    expect(salaryLabel('800 - 1000 TND / Mois')).toBe('800–1 000 TND / mois');
+    expect(workModeLabel('Télétravail')).toBe('À distance');
+    expect(closingLine('2026-10-29', today)?.text).toBe('Clôture dans 3 jours');
+    expect(postedLine('2026-10-25', today)?.text).toBe('Publiée hier');
+  });
+
+  it('explains requirements and coverage in French, with French plurals and decimals', async () => {
+    const { experienceLine, coverageSentence, rangeText } = await import('../../pages/matches/match-explain');
+    expect(rangeText(1, null)).toBe('au moins 1 an');
+    expect(rangeText(3, 5)).toBe('3 à 5 ans');
+    expect(experienceLine({ min_years: 5, max_years: null, candidate_years: 3.2, fit: 0.6, penalty: 0.05 }).text)
+      .toBe('Demande : au moins 5 ans. Vous avez : 3,2.');
+    const skill = (s: string) => ({ skill: s, via: 'list' as const, cv_skill: s });
+    expect(coverageSentence({ coverage: 1, matched: [skill('A'), skill('B')], missing: [], matched_nice: [], missing_nice: [] }))
+      .toBe('Vous avez les deux compétences requises');
+  });
+
+  it('names months and durations in French on the profile', async () => {
+    const { monthLabel, durationLabel } = await import('../../pages/profile/profile-form');
+    expect(monthLabel('2023-08')).toBe('août 2023');
+    expect(durationLabel(27)).toBe('2 ans 3 mois');
+    expect(durationLabel(1)).toBe('1 mois');
+  });
+});

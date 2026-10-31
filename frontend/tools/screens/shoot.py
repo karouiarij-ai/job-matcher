@@ -13,6 +13,8 @@ Two ways to run it (see README.md in this folder):
           python tools/screens/shoot.py --real --base http://localhost:4200 --out shots/real
 
 --only 09,10 keeps the pages whose name starts with one of the prefixes.
+--lang fr,en shoots each page in each language (file names end in -fr, -en):
+the browser's language for guest pages, the account's language once signed in.
 """
 import argparse
 import asyncio
@@ -88,13 +90,15 @@ PAGES = [
 SIZES = {"phone": dict(width=390, height=844), "desk": dict(width=1440, height=900)}
 
 
-async def shot(browser, args, page_def, size, scheme, errors, storage):
+async def shot(browser, args, page_def, size, scheme, errors, storage, lang):
     name, scn, url, action, wait, _ = page_def
     guest = scn == "guest"
+    headers = None if args.real else {"X-Mock": scn, **({"X-Lang": lang} if lang else {})}
     ctx = await browser.new_context(
         viewport=SIZES[size], color_scheme=scheme, device_scale_factor=args.scale,
         is_mobile=size == "phone", has_touch=size == "phone",
-        extra_http_headers=None if args.real else {"X-Mock": scn},
+        locale={"fr": "fr-FR", "en": "en-GB"}.get(lang, "en-US"),
+        extra_http_headers=headers,
         storage_state=None if (guest or not args.real) else storage,
     )
     page = await ctx.new_page()
@@ -107,8 +111,18 @@ async def shot(browser, args, page_def, size, scheme, errors, storage):
             await action(page)
         except Exception as e:  # a missing button is reported, the shot is still taken
             errors.append(f"{name}/{size}: action failed {e!s:.120}")
-    await page.screenshot(path=os.path.join(args.out, f"{name}--{size}-{scheme}.png"), full_page=True)
+    suffix = f"-{lang}" if lang else ""
+    await page.screenshot(path=os.path.join(args.out, f"{name}--{size}-{scheme}{suffix}.png"), full_page=True)
     await ctx.close()
+
+
+async def set_account_language(browser, args, storage, lang):
+    """Real mode: the account's language decides the pages once signed in (PATCH /auth/me)."""
+    ctx = await browser.new_context(storage_state=storage)
+    res = await ctx.request.patch(f"{args.base}/api/auth/me", data={"language": lang})
+    await ctx.close()
+    if not res.ok:
+        sys.exit(f"Could not set the account language: HTTP {res.status}")
 
 
 async def sign_in(browser, args):
@@ -132,23 +146,30 @@ async def main():
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--only", default="")
     ap.add_argument("--scale", type=float, default=1)
+    ap.add_argument("--lang", default="", help="fr, en or fr,en; default: the browser's English, no suffix")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     only = [o for o in args.only.split(",") if o]
+    langs = [lang for lang in args.lang.split(",") if lang] or [None]
+    if any(lang not in (None, "fr", "en") for lang in langs):
+        sys.exit("--lang takes fr, en or fr,en")
 
     errors = []
     async with async_playwright() as pw:
         exe = os.environ.get("PW_CHROMIUM")  # optional: a Chromium already on disk
         browser = await pw.chromium.launch(executable_path=exe) if exe else await pw.chromium.launch()
         storage = await sign_in(browser, args) if args.real else None
-        for page_def in PAGES:
-            if only and not any(page_def[0].startswith(o) for o in only):
-                continue
-            if args.real and not page_def[5]:
-                continue
-            await asyncio.gather(*[shot(browser, args, page_def, size, scheme, errors, storage)
-                                   for size in SIZES for scheme in ("light", "dark")])
-            print("done", page_def[0], flush=True)
+        for lang in langs:
+            if args.real and lang:
+                await set_account_language(browser, args, storage, lang)
+            for page_def in PAGES:
+                if only and not any(page_def[0].startswith(o) for o in only):
+                    continue
+                if args.real and not page_def[5]:
+                    continue
+                await asyncio.gather(*[shot(browser, args, page_def, size, scheme, errors, storage, lang)
+                                       for size in SIZES for scheme in ("light", "dark")])
+                print("done", page_def[0], lang or "", flush=True)
         await browser.close()
     expected = ("401", "500 (Internal", "25-offline")  # guest pages, the error and offline scenarios
     left = sorted({e for e in errors if not any(x in e for x in expected)})

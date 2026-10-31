@@ -118,7 +118,7 @@
       <ul class="bars">
         @for (row of rows(); track row.field) {
           <li class="bar">
-            <span class="bar__label">{{ row.label }}<span class="bar__weight"> · {{ row.weightPct }}%</span></span>
+            <span class="bar__label">{{ row.label }}<span class="bar__weight"> · {{ 'card.pct' | transloco: { pct: row.weightPct } }}</span></span>
             <span class="bar__track" aria-hidden="true"><span class="bar__fill bar__fill--{{ row.field }}" [style.width.%]="row.value"></span></span>
             <span class="bar__value">{{ row.value }}<span class="sr"> {{ 'card.outOf100' | transloco }}</span></span>
           </li>

@@ -52,16 +52,16 @@
       "checking": "Vérification de l’API",
       "tooltip": "PostgreSQL {{postgres}}, pgvector {{pgvector}}, {count, plural, one {# modèle d’embedding chargé} other {# modèles d’embedding chargés}}",
       "missing": "absent",
-      "offlineTooltip": "FastAPI ne répond pas : lancez-le avec uvicorn app.main:app",
+      "offlineTooltip": "FastAPI ne répond pas : lancez-le avec uvicorn app.main:app",
       "checkingTooltip": "Vérification de l’API"
     },
     "theme": {
-      "system": "Thème : système",
-      "light": "Thème : clair",
-      "dark": "Thème : sombre"
+      "system": "Thème : système",
+      "light": "Thème : clair",
+      "dark": "Thème : sombre"
     },
     "account": {
-      "button": "Compte : {{email}}",
+      "button": "Compte : {{email}}",
       "signedInAs": "Connecté en tant que",
       "backToMatches": "Retour à mes offres",
       "openLab": "Ouvrir le labo",
@@ -69,7 +69,7 @@
     },
     "language": {
       "label": "Langue",
-      "current": "Langue : {{name}}"
+      "current": "Langue : {{name}}"
     },
     "install": "Installer l’application",
     "signIn": "Se connecter",
@@ -88,8 +88,8 @@
     },
     "headingSignUp": "Créer votre compte",
     "headingSignIn": "Se connecter",
-    "haveAccount": "Vous avez déjà un compte ?",
-    "newHere": "Nouveau sur Khedma ?",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "newHere": "Nouveau sur Khedma ?",
     "createAccount": "Créer un compte",
     "email": "E-mail",
     "password": "Mot de passe",
@@ -117,9 +117,9 @@
   },
   "home": {
     "kickerReturning": "Bon retour",
-    "kickerNew": "Plus qu’une étape : votre CV",
+    "kickerNew": "Plus qu’une étape : votre CV",
     "title": "Envoyez votre CV une fois. Voyez les offres qui lui correspondent, et pourquoi.",
-    "ledeReturning": "De nouvelles offres Keejob arrivent chaque jour, et vos offres sont classées à nouveau pour votre profil. Corrigez votre profil quand vous voulez : le classement suit.",
+    "ledeReturning": "De nouvelles offres Keejob arrivent chaque jour, et vos offres sont classées à nouveau pour votre profil. Corrigez votre profil quand vous voulez : le classement suit.",
     "ledeGuest": "Khedma lit votre CV en français ou en anglais et le compare aux offres d’emploi publiées en Tunisie ce mois-ci. Chaque offre montre les compétences que vous avez déjà et celles que l’employeur recherche encore.",
     "createAccount": "Créer mon compte",
     "haveAccount": "J’ai déjà un compte",
@@ -164,7 +164,7 @@
       "embeddingDetail": "Votre profil devient des vecteurs comparables à chaque offre"
     },
     "ready": "Votre profil est prêt",
-    "reused": "Vous aviez déjà envoyé ce fichier : son profil a été réutilisé.",
+    "reused": "Vous aviez déjà envoyé ce fichier : son profil a été réutilisé.",
     "found": "Voici ce que nous avons trouvé. Vérifiez-le avant de consulter vos offres.",
     "fields": {
       "title": "Poste",
@@ -186,7 +186,7 @@
       "unreadable": "Votre CV n’a pas pu être lu. Essayez un autre fichier.",
       "parserDown": "Le service qui lit les CV n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
       "interrupted": "Le serveur a redémarré pendant la lecture de votre CV. Envoyez-le à nouveau.",
-      "nothing": "Aucun poste, aucune compétence ni expérience n’a été trouvé dans ce fichier. S’agit-il d’une image scannée ? Essayez un PDF texte.",
+      "nothing": "Aucun poste, aucune compétence ni expérience n’a été trouvé dans ce fichier. S’agit-il d’une image scannée ? Essayez un PDF texte.",
       "unreadableHint": "Votre CV n’a pas pu être lu. Essayez un autre fichier, idéalement un PDF exporté depuis Word.",
       "lostContact": "Le contact avec le serveur a été perdu pendant la lecture de votre CV. Rechargez la page."
     }
@@ -195,7 +195,7 @@
     "loading": "Chargement de votre profil…",
     "noCv": {
       "heading": "Pas encore de profil",
-      "body": "Envoyez d’abord votre CV : nous le lisons et construisons le profil que vous vérifiez ici."
+      "body": "Envoyez d’abord votre CV : nous le lisons et construisons le profil que vous vérifiez ici."
     },
     "processing": {
       "heading": "Votre CV est encore en cours de lecture",
@@ -204,7 +204,7 @@
     },
     "loadFailed": "Votre profil n’a pas pu être chargé",
     "title": "Vérifiez votre profil",
-    "lede": "Voici ce que nous avons lu dans votre CV. Corrigez ce qui est faux ou manquant : vos offres sont calculées à partir de ce profil.",
+    "lede": "Voici ce que nous avons lu dans votre CV. Corrigez ce qui est faux ou manquant : vos offres sont calculées à partir de ce profil.",
     "sections": {
       "target": "Poste visé",
       "skills": "Compétences",
@@ -232,12 +232,12 @@
       "experiences": "Les dates donnent vos années d’expérience, comparées à ce que demandent les offres",
       "education": "Votre diplôme le plus élevé est comparé au niveau demandé par les offres",
       "languages": "Les offres qui exigent une langue que vous ne parlez pas sont masquées",
-      "location": "Affichée sur votre profil ; choisissez les villes avec les filtres de vos offres"
+      "location": "Affichée sur votre profil ; choisissez les villes avec les filtres de vos offres"
     },
     "skillsNote": "Les compétences correspondantes et manquantes sont affichées sur chaque offre.",
     "overlapNote": "Les postes occupés en même temps ne comptent qu’une fois.",
     "yearsUnit": "{count, plural, one {an} other {ans}}",
-    "was": "Avant : {{value}}",
+    "was": "Avant : {{value}}",
     "unknown": "inconnue",
     "saveLabel": "Enregistrer votre profil",
     "noTarget": "Pas encore de poste visé",
@@ -246,16 +246,16 @@
       "noYears": "expérience inconnue",
       "languages": "{count, plural, one {# langue} other {# langues}}"
     },
-    "notSaved": "Pas encore enregistré : {{parts}}",
+    "notSaved": "Pas encore enregistré : {{parts}}",
     "saved": "Enregistré. Vos offres utilisent ce profil.",
     "saving": "Enregistrement…",
     "saveAndSee": "Enregistrer et voir mes offres",
     "undo": "Annuler les modifications",
     "asideNote": "Le texte d’origine de votre CV est conservé tel quel et toujours utilisé pour le rapprochement.",
     "uploadOther": "Envoyer un autre CV",
-    "savedSnack": "Enregistré : {{parts}}. Vos offres utilisent désormais le profil corrigé.",
+    "savedSnack": "Enregistré : {{parts}}. Vos offres utilisent désormais le profil corrigé.",
     "seeMatchesShort": "Voir les offres",
-    "leave": "Vous avez des corrections non enregistrées sur votre profil. Quitter sans enregistrer ?",
+    "leave": "Vous avez des corrections non enregistrées sur votre profil. Quitter sans enregistrer ?",
     "parts": {
       "title": "poste visé",
       "skills": "compétences",
@@ -266,33 +266,33 @@
       "location": "ville"
     },
     "errors": {
-      "startOrCurrent": "Mois de début manquant, ou désactivez « J’occupe toujours ce poste ».",
+      "startOrCurrent": "Mois de début manquant, ou désactivez « J’occupe toujours ce poste ».",
       "startMissing": "Mois de début manquant (AAAA-MM).",
-      "endMissing": "Mois de fin manquant (AAAA-MM), ou cochez « Toujours en poste ».",
+      "endMissing": "Mois de fin manquant (AAAA-MM), ou cochez « Toujours en poste ».",
       "future": "Le début est dans le futur.",
       "endBeforeStart": "La fin est avant le début.",
       "tooLong": "{{max}} caractères au maximum.",
       "titleForDates": "Indiquez le poste auquel correspondent ces dates, ou supprimez-le.",
       "titleNeeded": "Un intitulé de poste est nécessaire, ou supprimez ce poste.",
-      "empty": "Ajoutez au moins un poste visé ou une compétence : il nous faut de quoi comparer.",
-      "fixFirst": "Certains champs sont à corriger avant d’enregistrer : ils sont signalés en rouge.",
-      "noAnswer": "Le serveur ne répond pas. Vos corrections sont conservées : réessayez dans un instant.",
+      "empty": "Ajoutez au moins un poste visé ou une compétence : il nous faut de quoi comparer.",
+      "fixFirst": "Certains champs sont à corriger avant d’enregistrer : ils sont signalés en rouge.",
+      "noAnswer": "Le serveur ne répond pas. Vos corrections sont conservées : réessayez dans un instant.",
       "gone": "Ce profil n’existe plus sur le serveur. Envoyez à nouveau votre CV.",
       "stillReading": "Votre CV est encore en cours de lecture. Attendez qu’il soit prêt, puis enregistrez.",
-      "refusedEmpty": "Le serveur a refusé le profil : il faut un poste, des compétences ou une section expérience.",
+      "refusedEmpty": "Le serveur a refusé le profil : il faut un poste, des compétences ou une section expérience.",
       "refused": "Le serveur a refusé l’une des valeurs. Vérifiez les champs signalés en rouge.",
-      "failed": "L’enregistrement a échoué (erreur {{status}}). Vos corrections sont conservées : réessayez."
+      "failed": "L’enregistrement a échoué (erreur {{status}}). Vos corrections sont conservées : réessayez."
     }
   },
   "positions": {
     "timeline": "Vos postes sur une frise",
     "editDates": "Modifier les dates de {{name}}, {{dates}}",
     "counted": "Compté",
-    "countedLabel": "Compté :",
+    "countedLabel": "Compté :",
     "overlap": "{count, plural, one {# mois se chevauche et compte une seule fois.} other {# mois se chevauchent et comptent une seule fois.}}",
-    "untitled": "Ces dates figurent dans votre CV, mais pas à côté d’un intitulé de poste. À quel poste correspondent-elles ?",
+    "untitled": "Ces dates figurent dans votre CV, mais pas à côté d’un intitulé de poste. À quel poste correspondent-elles ?",
     "untitledName": "Poste sans intitulé",
-    "whichJob": "À quel poste correspondent ces dates ?",
+    "whichJob": "À quel poste correspondent ces dates ?",
     "company": "Entreprise",
     "remove": "Supprimer {{name}}",
     "closeDates": "Fermer les dates de {{name}}",
@@ -320,9 +320,9 @@
     "remove": "Supprimer {{item}}",
     "limit": "Limite atteinte",
     "placeholder": "Saisissez puis appuyez sur Entrée",
-    "duplicates": "déjà dans la liste : {{items}}",
-    "tooLong": "plus de {{max}} caractères : {{items}}",
-    "overflow": "limite de {{max}} atteinte : {{items}} non ajouté(s)"
+    "duplicates": "déjà dans la liste : {{items}}",
+    "tooLong": "plus de {{max}} caractères : {{items}}",
+    "overflow": "limite de {{max}} atteinte : {{items}} non ajouté(s)"
   },
   "offers": {
     "languages": {
@@ -372,9 +372,9 @@
       "inDays": "Dans {count, plural, one {# jour} other {# jours}}"
     },
     "glance": {
-      "salary": "Salaire : ",
-      "asksFor": "Demande : {{language}}",
-      "notInCv": "Absente de votre CV : "
+      "salary": "Salaire : ",
+      "asksFor": "Demande : {{language}}",
+      "notInCv": "Absente de votre CV : "
     }
   },
   "explain": {
@@ -396,14 +396,14 @@
       "between": "{{min}} à {count, plural, one {# an} other {# ans}}"
     },
     "rules": {
-      "asks": "Demande : {{what}}.",
-      "youHave": "Vous avez : {{value}}.",
+      "asks": "Demande : {{what}}.",
+      "youHave": "Vous avez : {{value}}.",
       "overqualified": "Avec {{value}}, vous êtes peut-être surqualifié."
     },
     "how": {
       "list": "Dans vos compétences",
       "text": "Trouvée dans votre CV",
-      "closeTo": "Proche de votre compétence « {{skill}} »",
+      "closeTo": "Proche de votre compétence « {{skill}} »",
       "closeToOne": "Proche d’une de vos compétences"
     },
     "coverage": {
@@ -416,9 +416,9 @@
     "rank": "N° {{rank}} pour vous",
     "scoreLabel": "Score de correspondance {{value}} sur 100",
     "sr": {
-      "city": "Ville : ",
-      "contract": "Contrat : ",
-      "workMode": "Mode de travail : ",
+      "city": "Ville : ",
+      "contract": "Contrat : ",
+      "workMode": "Mode de travail : ",
       "writtenIn": "Offre rédigée en "
     },
     "glance": "En bref",
@@ -435,14 +435,15 @@
     "education": "Formation",
     "scoreByPart": "Score par partie",
     "outOf100": "sur 100",
-    "why": "Pourquoi ce score"
+    "why": "Pourquoi ce score",
+    "pct": "{{pct}} %"
   },
   "why": {
     "more": "+{{count}} de plus",
-    "niceLegend": "Contour en pointillé : souhaitée",
+    "niceLegend": "Contour en pointillé : souhaitée",
     "lowers": "Cela baisse le score.",
     "howMade": "Comment le score est calculé",
-    "weight": "{{pct}} % du score",
+    "weight": "{{pct}} % du score",
     "before": "{{value}} avant les vérifications d’expérience et de formation",
     "total": "Score de correspondance"
   },
@@ -474,16 +475,16 @@
     "closeNoChange": "Fermer sans modifier les filtres",
     "selected": "{count, plural, one {# sélectionnée} other {# sélectionnées}}",
     "searchCity": "Rechercher une ville",
-    "noCity": "Aucune ville ne correspond à « {{query}} ».",
+    "noCity": "Aucune ville ne correspond à « {{query}} ».",
     "showAll": "Afficher toutes les villes ({{count}} de plus)",
-    "cityNote": "Aucune ville choisie : offres de toutes les villes. Les nombres sont les offres du catalogue.",
+    "cityNote": "Aucune ville choisie : offres de toutes les villes. Les nombres sont les offres du catalogue.",
     "contract": "Type de contrat",
     "minScore": "Score minimum",
     "any": "Tous",
     "anyScore": "Tous les scores",
     "atLeast": "Au moins {{value}} / 100",
     "chipMin": "Score ≥ {{value}}",
-    "scoreNote": "Le même score que sur les cartes, sur 100. Une très bonne offre obtient souvent environ 60 : un minimum élevé peut laisser peu d’offres.",
+    "scoreNote": "Le même score que sur les cartes, sur 100. Une très bonne offre obtient souvent environ 60 : un minimum élevé peut laisser peu d’offres.",
     "clear": "Tout effacer",
     "apply": "Afficher les offres"
   },
@@ -496,7 +497,7 @@
     "loading": "Chargement de vos offres…",
     "noCv": {
       "heading": "Pas encore d’offres",
-      "body": "Envoyez d’abord votre CV : vos offres sont classées à partir du profil que nous en tirons."
+      "body": "Envoyez d’abord votre CV : vos offres sont classées à partir du profil que nous en tirons."
     },
     "processing": "Vos offres apparaissent ici dès la fin de la lecture, en général en moins d’une minute.",
     "loadFailed": "Vos offres n’ont pas pu être chargées",
@@ -536,11 +537,11 @@
     "saveLater": "Enregistrer pour plus tard",
     "saveLaterTitle": "Enregistrer pour plus tard (↑)",
     "past": {
-      "like": "Aimée : {{offer}}.",
-      "dismiss": "Passée : {{offer}}.",
-      "save": "Enregistrée : {{offer}}."
+      "like": "Aimée : {{offer}}.",
+      "dismiss": "Passée : {{offer}}.",
+      "save": "Enregistrée : {{offer}}."
     },
-    "next": "Suivante : {{offer}}.",
+    "next": "Suivante : {{offer}}.",
     "tally": {
       "like": "{count, plural, one {# aimée} other {# aimées}}",
       "save": "{count, plural, one {# enregistrée} other {# enregistrées}}",
@@ -552,15 +553,15 @@
     "filtersApplied": "{count, plural, one {# filtre appliqué.} other {# filtres appliqués.}} Nouveau classement des offres.",
     "filtersCleared": "Filtres effacés. Nouveau classement des offres.",
     "savedSnack": "Enregistrée pour plus tard. Retrouvez-la dans Enregistrées.",
-    "reactionFailed": "Votre réaction n’a pas été enregistrée : Khedma n’a pas répondu. L’offre revient en haut.",
+    "reactionFailed": "Votre réaction n’a pas été enregistrée : Khedma n’a pas répondu. L’offre revient en haut.",
     "undone": "Annulé. {{offer}} revient en haut.",
-    "undoFailed": "L’annulation n’a pas été enregistrée : Khedma n’a pas répondu. Votre réaction est maintenue."
+    "undoFailed": "L’annulation n’a pas été enregistrée : Khedma n’a pas répondu. Votre réaction est maintenue."
   },
   "saved": {
     "loading": "Chargement de vos offres enregistrées…",
     "noCv": {
       "heading": "Rien d’enregistré pour l’instant",
-      "body": "Envoyez d’abord votre CV : vous enregistrez des offres parmi celles classées pour votre profil."
+      "body": "Envoyez d’abord votre CV : vous enregistrez des offres parmi celles classées pour votre profil."
     },
     "loadFailed": "Vos offres enregistrées n’ont pas pu être chargées",
     "lede": "Les offres que vous avez gardées. Ouvrez-en une pour postuler sur le site qui l’a publiée.",
@@ -577,9 +578,9 @@
     "noLiked": "Aucune offre aimée pour l’instant.",
     "gone": "Plus publiée",
     "view": "Voir l’offre",
-    "removedSnack": "« {{title}} » retirée des enregistrées.",
-    "removeFailed": "L’offre n’a pas pu être retirée : Khedma n’a pas répondu. Réessayez dans un instant.",
-    "restoreFailed": "L’offre n’a pas pu être enregistrée à nouveau : Khedma n’a pas répondu. Réessayez dans un instant."
+    "removedSnack": "« {{title}} » retirée des enregistrées.",
+    "removeFailed": "L’offre n’a pas pu être retirée : Khedma n’a pas répondu. Réessayez dans un instant.",
+    "restoreFailed": "L’offre n’a pas pu être enregistrée à nouveau : Khedma n’a pas répondu. Réessayez dans un instant."
   },
   "lab": {
     "models": {
@@ -646,30 +647,30 @@
       "liked": "Aimées",
       "dismissed": "Passées",
       "saved": "Enregistrées",
-      "rank": "Rang des « J’aime »",
-      "rankHelp": "Rang moyen des cartes aimées au moment où elles ont été montrées : plus il est bas, plus les « J’aime » arrivent tôt",
+      "rank": "Rang des « J’aime »",
+      "rankHelp": "Rang moyen des cartes aimées au moment où elles ont été montrées : plus il est bas, plus les « J’aime » arrivent tôt",
       "now": "Candidats actuellement",
       "rowCandidates": "{count, plural, one {# candidat} other {# candidats}}, {{opens}} ouvertes",
-      "interval": "Intervalle à 95 % : {{low}}–{{high}} %",
-      "note": "Les taux sont des parts des cartes traitées ; une offre ouverte avant de décider n’est pas une décision et est comptée à part. Les réactions annulées sont exclues. La bande derrière chaque taux est son intervalle à 95 % : quand deux bandes se chevauchent, les réactions des testeurs ne départagent pas les deux configurations."
+      "interval": "Intervalle à 95 % : {{low}}–{{high}} %",
+      "note": "Les taux sont des parts des cartes traitées ; une offre ouverte avant de décider n’est pas une décision et est comptée à part. Les réactions annulées sont exclues. La bande derrière chaque taux est son intervalle à 95 % : quand deux bandes se chevauchent, les réactions des testeurs ne départagent pas les deux configurations."
     },
     "catalogue": {
-      "lede": "Les offres d’emploi sont collectées à nouveau chaque jour : les nouvelles offres sont récupérées, les offres closes quittent la pile, et les nouvelles sont nettoyées, dotées de leurs compétences et vectorisées avant d’être montrées aux candidats.",
+      "lede": "Les offres d’emploi sont collectées à nouveau chaque jour : les nouvelles offres sont récupérées, les offres closes quittent la pile, et les nouvelles sont nettoyées, dotées de leurs compétences et vectorisées avant d’être montrées aux candidats.",
       "reload": "Recharger",
       "loading": "Chargement des exécutions…",
       "summary": "Résumé",
       "shown": "offres ouvertes montrées aux candidats",
       "waiting": "{{n}} en attente",
-      "waitingHelp": "Offres ouvertes sans compétences ou sans embeddings ; la prochaine exécution les complète",
+      "waitingHelp": "Offres ouvertes sans compétences ou sans embeddings ; la prochaine exécution les complète",
       "last": "dernière mise à jour",
       "never": "jamais",
       "neverRest": "mis à jour",
-      "interval": "Intervalle à 95 % : {{low}}–{{high}}",
+      "interval": "Intervalle à 95 % : {{low}}–{{high}}",
       "pages": "pages d’offres récupérées ({{fetched}} sur {{total}})",
       "median": "exécution médiane",
       "everyDay": "Chaque jour à",
       "embedding": "vectorisation avec {{models}}.",
-      "runsWhile": "S’exécute tant que cette commande tourne :",
+      "runsWhile": "S’exécute tant que cette commande tourne :",
       "emptyTitle": "Pas encore de mise à jour",
       "emptyStart": "Lancez-en une depuis le dossier backend avec",
       "emptyOr": "ou lancez le planificateur avec",
@@ -704,10 +705,10 @@
       "stepStatus": {
         "ok": "terminée",
         "failed": "échouée",
-        "skipped": "sautée : une étape précédente a échoué"
+        "skipped": "sautée : une étape précédente a échoué"
       },
       "in": "en {{duration}}",
-      "colon": " : ",
+      "colon": " : ",
       "ago": {
         "now": "à l’instant",
         "minutes": "il y a {{n}} min",
@@ -724,25 +725,25 @@
     "presets": {
       "fusion": {
         "label": "Fusion précoce ou tardive",
-        "question": "Un vecteur par document, ou une similarité par champ combinée avec des poids ?"
+        "question": "Un vecteur par document, ou une similarité par champ combinée avec des poids ?"
       },
       "model": {
         "label": "Modèle anglais ou multilingue",
-        "question": "Un modèle entraîné sur le français et l’anglais trouve-t-il de meilleures offres pour les CV en français ?"
+        "question": "Un modèle entraîné sur le français et l’anglais trouve-t-il de meilleures offres pour les CV en français ?"
       },
       "skills": {
         "label": "Cosinus ou couverture des compétences",
-        "question": "Comparer les listes de compétences en un seul vecteur, ou vérifier les compétences de l’offre une par une ?"
+        "question": "Comparer les listes de compétences en un seul vecteur, ou vérifier les compétences de l’offre une par une ?"
       },
       "rules": {
         "label": "Sans ou avec règles",
-        "question": "Les pénalités d’expérience et de formation font-elles descendre les offres hors de portée ?"
+        "question": "Les pénalités d’expérience et de formation font-elles descendre les offres hors de portée ?"
       }
     },
     "metrics": {
       "ndcg": {
         "label": "NDCG@10",
-        "help": "Les meilleures offres sont-elles en haut ? Utilise les notes de 0 à 3."
+        "help": "Les meilleures offres sont-elles en haut ? Utilise les notes de 0 à 3."
       },
       "p": {
         "label": "P@10",
@@ -754,11 +755,11 @@
       },
       "mrr": {
         "label": "MRR@10",
-        "help": "Rang de la première offre pertinente : 1 au rang 1, 0,5 au rang 2…"
+        "help": "Rang de la première offre pertinente : 1 au rang 1, 0,5 au rang 2…"
       },
       "judged": {
         "label": "Jugées",
-        "help": "Part du top 10 annotée. Sous 100 %, les scores sont des bornes inférieures."
+        "help": "Part du top 10 annotée. Sous 100 %, les scores sont des bornes inférieures."
       }
     },
     "column": {
@@ -770,13 +771,13 @@
       "ranking": "Classement {{side}}",
       "noOffer": "Aucune offre ne passe les filtres stricts pour ce CV.",
       "score": "Score {{value}}",
-      "truth": "Vérité terrain : {{grade}}",
+      "truth": "Vérité terrain : {{grade}}",
       "neverSeen": "Les annotateurs n’ont jamais vu cette paire",
       "notJudged": "Non jugée",
-      "earlyNote": "Fusion précoce : une seule similarité cosinus entre le CV entier et l’offre entière.",
+      "earlyNote": "Fusion précoce : une seule similarité cosinus entre le CV entier et l’offre entière.",
       "noRequired": "L’offre ne cite aucune compétence requise.",
-      "experience": "Expérience : {{have}} ans pour {{asked}} demandés.",
-      "education": "Formation : {{have}} pour {{asked}} demandé.",
+      "experience": "Expérience : {{have}} ans pour {{asked}} demandés.",
+      "education": "Formation : {{have}} pour {{asked}} demandé.",
       "openKeejob": "Ouvrir l’offre sur Keejob",
       "noMeta": "Ni entreprise ni ville indiquée",
       "onlyHere": "Seulement ici",
@@ -797,24 +798,24 @@
       "yearsUnknown": "années inconnues",
       "offersToRank": "Offres à classer",
       "judged": "Catalogue annoté",
-      "judgedHelp": "Les offres jugées par les annotateurs : les métriques correspondent à l’évaluation",
+      "judgedHelp": "Les offres jugées par les annotateurs : les métriques correspondent à l’évaluation",
       "live": "Offres en ligne",
       "liveHelp": "Les offres actives aujourd’hui, telles que les voient les candidats",
       "cvIn": "CV en {{language}}.",
       "unknownLanguage": "langue inconnue",
-      "noTruth": "Pas de vérité terrain sur le serveur (data/annotation/qrels.json) : étiquettes et métriques désactivées.",
+      "noTruth": "Pas de vérité terrain sur le serveur (data/annotation/qrels.json) : étiquettes et métriques désactivées.",
       "noLabels": "Ce CV n’a pas d’étiquettes dans la vérité terrain figée.",
-      "uploadNoLabels": "Un CV envoyé n’a pas d’étiquettes : classements seulement.",
+      "uploadNoLabels": "Un CV envoyé n’a pas d’étiquettes : classements seulement.",
       "comparisons": "Comparaisons",
       "readyMade": "Comparaisons prêtes à l’emploi",
       "swap": "Inverser A et B",
       "swapHelp": "Échanger les deux configurations",
-      "identical": "A et B utilisent la même configuration : modifiez un côté pour comparer.",
+      "identical": "A et B utilisent la même configuration : modifiez un côté pour comparer.",
       "scores": "Scores",
       "against": "Par rapport à la vérité terrain",
-      "liveCaveat": "Offres en ligne : les offres publiées après l’annotation n’ont jamais été jugées et comptent comme non pertinentes.",
+      "liveCaveat": "Offres en ligne : les offres publiées après l’annotation n’ont jamais été jugées et comptent comme non pertinentes.",
       "metric": "Métrique",
-      "noRelevant": "Les annotateurs n’ont trouvé aucune offre pertinente pour ce CV : il est exclu des métriques de classement.",
+      "noRelevant": "Les annotateurs n’ont trouvé aucune offre pertinente pour ce CV : il est exclu des métriques de classement.",
       "overlap": "des {{n}} offres dans les deux top {{n}}"
     }
   }

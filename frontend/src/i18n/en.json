@@ -435,7 +435,8 @@
     "education": "Education",
     "scoreByPart": "Score by part",
     "outOf100": "out of 100",
-    "why": "Why this score"
+    "why": "Why this score",
+    "pct": "{{pct}}%"
   },
   "why": {
     "more": "+{{count}} more",
