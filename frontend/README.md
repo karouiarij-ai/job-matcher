@@ -1,16 +1,38 @@
-# Frontend
+# Khedma web interface
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.1.
+Angular 22 single-page application with Angular Material, served in production by
+nginx (`Dockerfile`, `nginx.conf`). The backend is the FastAPI service in
+`../backend`; every API call goes through `/api`.
+
+## Structure
+
+```
+src/app/
+  core/      API client and models, authentication, theme, PWA, i18n helpers,
+             shared empty, loading and error states
+  pages/     candidate pages: home, sign-in/sign-up (account), upload, profile,
+             matches (swipe deck, match card, explanation, filters), saved
+  lab/       administrator laboratory: overview, compare, reactions, catalogue
+src/i18n/    en.json and fr.json (Transloco); tests check both have the same keys
+tools/       screenshots (screens/), icons (icons/), serving a build (serve.py)
+```
 
 ## Development server
 
-To start a local development server, run:
-
 ```bash
-ng serve
+npm ci
+npx ng serve          # http://localhost:4200
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+`proxy.conf.json` forwards `/api` to the API on `http://127.0.0.1:8000`, so start
+the backend first (`uvicorn app.main:app --reload` in `../backend`).
+
+## Tests and build
+
+```bash
+npx ng test --watch=false     # unit tests (Vitest)
+npx ng build                  # production build in dist/frontend/browser
+```
 
 ## Installable app (PWA)
 
@@ -38,48 +60,8 @@ In Chrome or Edge, the install button appears in the address bar, and
 The icons in `public/icons/` and `public/favicon.ico` are drawn by
 `python tools/icons/make_icons.py` (Playwright and Pillow).
 
-## Code scaffolding
+## Screenshots
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+`tools/screens/` takes the screenshots used in the report, at phone and desktop
+widths, in both themes and both languages, against a mock API or the running
+application; see `tools/screens/README.md`.
