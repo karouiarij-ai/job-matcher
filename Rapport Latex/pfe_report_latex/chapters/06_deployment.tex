@@ -38,7 +38,253 @@ scheduled scraper, local LLM via Ollama.}
 \todo{Main endpoints (CV upload, profile, recommendations, feedback).}
 
 \section{User interface}
-\todo{Screenshots: CV upload, profile review, match cards with explanations, filters.}
+\label{sec:ui}
+
+The interface is an Angular single-page application built with Angular
+Material. It has two audiences: \emph{candidates}, who upload a CV and browse
+the offers ranked for it with the configuration chosen in
+Section~\ref{sec:final-config}, and the \emph{administrator}, who gets a
+laboratory to compare every configuration of Chapter~\ref{ch:modeling} on any
+CV. The screenshots in this section were taken by a script (Playwright) on
+the running application with the real catalogue and the author's own
+account, at phone (390~px) and desktop (1440~px) widths.
+
+Four principles guided the design:
+\begin{itemize}
+  \item \textbf{Explain every recommendation.} A score alone does not tell a
+        candidate whether to apply. Every card shows the skills the candidate
+        already has, the skills still missing, and how the score was built
+        (Section~\ref{sec:explainability}).
+  \item \textbf{One decision at a time.} Offers are shown as a deck of cards,
+        as in swipe-based job apps, instead of a long result list: the
+        candidate judges one offer, reacts, and the next one comes up. Each
+        reaction is also logged as an implicit relevance signal.
+  \item \textbf{The candidate stays in control of the profile.} What the
+        local LLM extracted from the CV is shown for review and correction
+        before it is used for matching.
+  \item \textbf{Same product on every device.} The layout adapts to phones
+        and desktops, supports light and dark themes, and runs in French or
+        English.
+\end{itemize}
+
+\subsection{Home page and accounts}
+
+The home page (Figure~\ref{fig:ui-home}) states what the service does in
+three steps and shows an example match card, drawn by the same component as
+the real cards, so a visitor sees exactly what a candidate gets before
+signing up. The example uses the real weights of the final configuration.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{ui/ui_home.png}
+  \caption{Home page for a visitor, with an example match card}
+  \label{fig:ui-home}
+\end{figure}
+
+An account is required before uploading a CV, because a CV is personal
+data: each CV belongs to one account, and the API answers ``not found'' to
+anyone else who asks for it. Failed sign-ins show one generic message
+(Figure~\ref{fig:ui-sign-in}), which does not reveal whether the address has
+an account, and repeated failures on one address are throttled. The security
+measures behind these screens are detailed in Section~\ref{sec:security}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{ui/ui_sign_in_error.png}
+  \caption{Sign-in page after a failed attempt: one message whether the
+           address or the password is wrong}
+  \label{fig:ui-sign-in}
+\end{figure}
+
+\subsection{Profile review}
+
+After the upload, the page follows the real stages of the background task
+(reading the file, understanding it with the local LLM, computing the
+embeddings), reported by the API as the work progresses, then opens the profile review (Figure~\ref{fig:ui-profile}). Skills,
+degrees and languages are editable chips. Each position carries its own
+start and end dates, and a timeline shows how the years of
+experience are counted: overlapping positions count only once, with the
+same interval merging as the parser (Section~\ref{sec:cv-parsing}). Saving
+the profile re-embeds only the fields whose text changed, so the next
+ranking uses the corrected profile at a small cost; the original text of the CV is kept unchanged.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{ui/ui_profile.png}
+  \caption{Profile review: editable skills, positions with their dates and
+           the experience timeline}
+  \label{fig:ui-profile}
+\end{figure}
+
+\subsection{Match cards}
+
+The deck (Figure~\ref{fig:ui-matches}) shows one offer per card, ranked by
+the final configuration: late fusion with cosine similarity of the skill
+lists, the experience and education penalties, and the hand-set weights on
+the multilingual MiniLM. The front of the card answers the first questions
+a candidate has: the score out of 100 as a ring, the rank, the offer's
+title, company, city, contract and work mode, then a summary of the skills
+the candidate has and the skills to build. The candidate likes, passes or
+saves the offer by swiping the card (right, left, up), with the buttons
+under it, or with the keyboard arrows; the last reaction can be undone.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{ui/ui_matches_desktop.png}
+  \caption{The deck of match cards on a desktop screen}
+  \label{fig:ui-matches}
+\end{figure}
+
+The card never scrolls inside itself, which would conflict with the swipe
+gesture. The full information is one tap away, in a panel that opens as a
+dialog on desktop and as a bottom sheet on phones:
+\begin{itemize}
+  \item \textbf{The offer} (Figure~\ref{fig:ui-details}): sector, city,
+        contract, work mode, salary when disclosed, publication and closing
+        dates, the languages the offer requires compared with the CV, and the
+        full description. A link opens the original listing on Keejob.
+  \item \textbf{Why this offer} (Figure~\ref{fig:ui-why}): every required
+        skill, matched or missing (dashed outlines mark nice-to-have
+        skills), the experience and education requirements with the penalty
+        they apply, and the score broken down by field. This breakdown is the
+        weighted sum of Equation~\eqref{eq:late-fusion}, which only late
+        fusion can provide.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ui/ui_offer_details.png}
+    \caption{The offer}
+    \label{fig:ui-details}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ui/ui_match_why.png}
+    \caption{Why this offer}
+    \label{fig:ui-why}
+  \end{subfigure}
+  \caption{The details panel of a match card}
+  \label{fig:ui-panel}
+\end{figure}
+
+In the example of Figure~\ref{fig:ui-why}, the first offer for the author's
+Full Stack Java profile is an infrastructure and security position with a
+score of only 46/100: the candidate has 2 of its 9 required skills and less
+experience than requested. The explanation makes such a weak first match
+understandable instead of misleading: it reflects the few Java offers in the
+live catalogue at that moment, not an error of the ranking.
+
+\subsection{Filters and saved offers}
+
+The filters (Figure~\ref{fig:ui-filters}) restrict the deck by city,
+contract type and minimum score, the hard filters and threshold of
+Section~\ref{sec:filtering}. Each choice shows the number of offers it
+keeps in the catalogue, so a candidate never builds a filter that returns
+nothing. The saved offers page (Figure~\ref{fig:ui-saved}) gathers the
+offers kept for later and the liked ones, each with a link to the original
+listing, where the candidate applies.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.27\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ui/ui_filters_phone.png}
+    \caption{Filters (phone)}
+    \label{fig:ui-filters}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.70\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ui/ui_saved.png}
+    \caption{Saved and liked offers (desktop)}
+    \label{fig:ui-saved}
+  \end{subfigure}
+  \caption{Filters and saved offers}
+\end{figure}
+
+\subsection{Phones, themes and languages}
+
+On phones, the navigation moves to a tab bar at the bottom of the screen,
+within reach of the thumb, and the card fills the width
+(Figure~\ref{fig:ui-phone}). The application can be installed on the home
+screen as a progressive web app, and it detects when the connection is lost.
+Light and dark themes follow the system setting and can be switched by hand.
+
+The interface is available in French and English (Transloco). It opens in
+the browser's language, and a signed-in user's choice is saved with the
+account. Offers and CVs are deliberately \emph{not} translated: a translated
+offer would no longer be the text the recruiter published, and the
+multilingual embedding model already matches a French CV with an English
+offer and the reverse.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.31\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ui/ui_matches_phone_light.png}
+    \caption{Light theme, English}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.31\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ui/ui_matches_phone_dark.png}
+    \caption{Dark theme, English}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.31\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ui/ui_matches_phone_fr.png}
+    \caption{Light theme, French}
+  \end{subfigure}
+  \caption{The deck on a phone, in both themes and both languages}
+  \label{fig:ui-phone}
+\end{figure}
+
+\subsection{Administrator laboratory}
+
+The laboratory, reserved to accounts with the administrator role, turns the
+experiments of Chapter~\ref{ch:evaluation} into an interactive tool for
+analysis and for the defense. The \emph{Compare} page
+(Figure~\ref{fig:ui-compare}) ranks one CV with two configurations side by
+side. One-click presets each change a single setting from the final
+configuration (fusion, model, skill scoring, rules), so any difference
+between the two columns comes from that setting alone. On a test-set CV,
+each offer carries its label from the ground truth, the page computes
+NDCG@10, P@10, R@10 and MRR for both columns on the frozen catalogue, and
+arrows show how far each offer moved between the two rankings.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{ui/ui_lab_compare.png}
+  \caption{Laboratory: one test CV ranked by early fusion (A) and by the
+           final configuration (B), with the ground-truth labels and metrics}
+  \label{fig:ui-compare}
+\end{figure}
+
+In Figure~\ref{fig:ui-compare}, for a full-stack engineer's CV, late fusion
+raises NDCG@10 from 0.40 to 0.52 and puts a relevant offer first (MRR from
+0.33 to 1.00), while early fusion ranks a non-relevant offer first. This is
+the per-CV view of the aggregate comparison of
+Section~\ref{sec:experiments}.
+
+The \emph{Reactions} page (Figure~\ref{fig:ui-reactions}) aggregates the
+logged reactions per ranking configuration: the shares of liked, passed and
+saved cards, each with a 95\,\% Wilson confidence interval, and the average
+rank of the liked offers. It is the online signal planned in the
+specification. With only a few testers so far, the intervals overlap widely,
+and the page says so instead of declaring a winner.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{ui/ui_lab_reactions.png}
+  \caption{Laboratory: candidates' reactions per ranking configuration}
+  \label{fig:ui-reactions}
+\end{figure}
+
+\section{Account security}
+\label{sec:security}
+\todo{Argon2id password hashing, HttpOnly SameSite session cookies with only
+their SHA-256 stored, sign-in throttle (5 failures per address per 15 minutes),
+CV ownership (404 for non-owners), admin role for the laboratory.}
 
 \section{Containerization}
 \todo{Docker Compose services.}
