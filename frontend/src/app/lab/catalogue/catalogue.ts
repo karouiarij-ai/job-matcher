@@ -4,32 +4,21 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import { AdminApi } from '../../core/api/admin-api';
 import { RefreshRunOut, RefreshRunsOut, RefreshStatus, RefreshStepOut } from '../../core/api/models';
-import { MODEL_LABEL } from '../overview/overview';
+import { formatDate, formatNumber, t } from '../../core/i18n/language';
+import { labError, modelLabel } from '../lab-text';
 
 type State =
   | { state: 'loading' }
   | { state: 'error'; message: string }
   | { state: 'ready'; data: RefreshRunsOut };
 
-const STATUS_LABEL: Record<RefreshStatus, string> = {
-  ok: 'Complete',
-  partial: 'Partial',
-  failed: 'Failed',
-  running: 'Running',
-};
-
-const STEP_LABEL: Record<string, string> = {
-  scrape: 'Scrape new offers',
-  expire: 'Expire closed offers',
-  clean: 'Clean and deduplicate',
-  load: 'Load into the database',
-  skills: 'Extract skills (LLM)',
-  load_skills: 'Load the skills',
-};
+/** Steps of scripts/refresh_offers.py with a name in the translation files (lab.catalogue.steps.<name>). */
+const STEPS = ['scrape', 'expire', 'clean', 'load', 'skills', 'load_skills'];
 
 /**
  * The daily refresh of the job catalogue (scripts/refresh_offers.py, run by
@@ -43,7 +32,7 @@ const STEP_LABEL: Record<string, string> = {
  */
 @Component({
   selector: 'km-lab-catalogue',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, TranslocoPipe],
   templateUrl: './catalogue.html',
   styleUrl: './catalogue.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,25 +62,26 @@ export class LabCatalogue {
   }
 
   protected statusLabel(s: RefreshStatus): string {
-    return STATUS_LABEL[s];
+    return t(`lab.catalogue.status.${s}`);
   }
 
   protected stepLabel(step: RefreshStepOut): string {
     if (step.name.startsWith('embed:')) {
       const alias = step.name.slice('embed:'.length);
-      return `Embed with ${MODEL_LABEL[alias] ?? alias}`;
+      return t('lab.catalogue.steps.embed', { model: modelLabel(alias) });
     }
-    return STEP_LABEL[step.name] ?? step.name;
+    return STEPS.includes(step.name) ? t(`lab.catalogue.steps.${step.name}`) : step.name;
   }
 
   protected stepTooltip(step: RefreshStepOut): string {
-    const what = { ok: 'done', failed: 'failed', skipped: 'skipped: an earlier step failed' }[step.status];
-    const time = step.seconds !== null && step.status !== 'skipped' ? ` in ${this.duration(step.seconds)}` : '';
-    return `${this.stepLabel(step)}: ${what}${time}`;
+    const what = t(`lab.catalogue.stepStatus.${step.status}`);
+    const time = step.seconds !== null && step.status !== 'skipped'
+      ? ` ${t('lab.catalogue.in', { duration: this.duration(step.seconds) })}` : '';
+    return `${this.stepLabel(step)}${t('lab.catalogue.colon')}${what}${time}`;
   }
 
   protected modelNames(models: string[]): string {
-    return models.map((m) => MODEL_LABEL[m] ?? m).join(', ');
+    return models.map(modelLabel).join(', ');
   }
 
   protected time(hour: number, minute: number): string {
@@ -102,7 +92,7 @@ export class LabCatalogue {
   protected when(iso: string): string {
     const d = new Date(iso);
     const sameYear = d.getFullYear() === new Date().getFullYear();
-    return d.toLocaleString('en-GB', {
+    return formatDate(d, {
       day: 'numeric',
       month: 'short',
       ...(sameYear ? {} : { year: 'numeric' }),
@@ -114,12 +104,12 @@ export class LabCatalogue {
   /** "3 h ago", "yesterday"…, for the last successful run. */
   protected ago(iso: string): string {
     const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-    if (minutes < 1) return 'just now';
-    if (minutes < 60) return `${minutes} min ago`;
+    if (minutes < 1) return t('lab.catalogue.ago.now');
+    if (minutes < 60) return t('lab.catalogue.ago.minutes', { n: minutes });
     const hours = Math.round(minutes / 60);
-    if (hours < 24) return `${hours} h ago`;
+    if (hours < 24) return t('lab.catalogue.ago.hours', { n: hours });
     const days = Math.round(hours / 24);
-    return days === 1 ? 'yesterday' : `${days} days ago`;
+    return days === 1 ? t('lab.catalogue.ago.yesterday') : t('offers.relative.daysAgo', { count: days });
   }
 
   protected duration(seconds: number | null): string {
@@ -131,11 +121,11 @@ export class LabCatalogue {
   }
 
   protected num(value: number | null): string {
-    return value === null ? '–' : value.toLocaleString('en-GB');
+    return value === null ? '–' : formatNumber(value);
   }
 
   protected pct(value: number): string {
-    return `${(value * 100).toFixed(value >= 0.995 && value < 1 ? 1 : 0)} %`;
+    return `${formatNumber(value * 100, { maximumFractionDigits: value >= 0.995 && value < 1 ? 1 : 0, minimumFractionDigits: value >= 0.995 && value < 1 ? 1 : 0 })} %`;
   }
 
   /** Open offers not shown to candidates yet (not embedded with the main model). */
@@ -144,12 +134,7 @@ export class LabCatalogue {
   }
 
   private message(err: HttpErrorResponse): string {
-    if (err.status === 401 || err.status === 403) {
-      // sessionExpiredInterceptor already sends a signed-out person to sign in.
-      return err.status === 401 ? 'Your session ended. Sign in again.' : 'This account cannot open the lab.';
-    }
-    return err.status === 0
-      ? 'The API does not answer. Start it with uvicorn app.main:app.'
-      : `The API answered ${err.status}.`;
+    // On a 401, sessionExpiredInterceptor already sends a signed-out person to sign in.
+    return labError(err);
   }
 }

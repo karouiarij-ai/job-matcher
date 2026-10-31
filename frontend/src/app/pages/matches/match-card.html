@@ -3,7 +3,7 @@
 <header class="head">
   <km-score-ring [rec]="r" />
   <div class="who">
-    <span class="rank">#{{ rank() }} for you</span>
+    <span class="rank">{{ 'card.rank' | transloco: { rank: rank() } }}</span>
     <h2 class="title">{{ r.title }}</h2>
     @if (r.company) {
       <p class="company">{{ r.company }}</p>
@@ -12,20 +12,20 @@
   <div class="meta">
     <ul class="facts">
       @if (r.city) {
-        <li><mat-icon aria-hidden="true">location_on</mat-icon><span class="sr">City: </span>{{ r.city }}</li>
+        <li><mat-icon aria-hidden="true">location_on</mat-icon><span class="sr">{{ 'card.sr.city' | transloco }}</span>{{ r.city }}</li>
       }
       @if (r.contract_type) {
-        <li><mat-icon aria-hidden="true">work</mat-icon><span class="sr">Contract: </span>{{ r.contract_type }}</li>
+        <li><mat-icon aria-hidden="true">work</mat-icon><span class="sr">{{ 'card.sr.contract' | transloco }}</span>{{ r.contract_type }}</li>
       }
       @if (workMode()) {
-        <li><mat-icon aria-hidden="true">apartment</mat-icon><span class="sr">Work mode: </span>{{ workMode() }}</li>
+        <li><mat-icon aria-hidden="true">apartment</mat-icon><span class="sr">{{ 'card.sr.workMode' | transloco }}</span>{{ workMode() }}</li>
       }
       @if (languageName()) {
-        <li><mat-icon aria-hidden="true">translate</mat-icon><span class="sr">Offer written in </span>{{ languageName() }}</li>
+        <li><mat-icon aria-hidden="true">translate</mat-icon><span class="sr">{{ 'card.sr.writtenIn' | transloco }}</span>{{ languageName() }}</li>
       }
     </ul>
     @if (glance().length) {
-      <ul class="glance" aria-label="At a glance">
+      <ul class="glance" [attr.aria-label]="'card.glance' | transloco">
         @for (c of glance(); track c.text) {
           <li class="glance__chip glance__chip--{{ c.tone }}">
             <mat-icon aria-hidden="true">{{ c.icon }}</mat-icon><span class="sr">{{ c.label }}</span>{{ c.text }}
@@ -36,12 +36,12 @@
     <div class="links">
       @if (r.details) {
         <button type="button" class="details-btn" (click)="moreDetails.emit('offer')">
-          <mat-icon aria-hidden="true">article</mat-icon>More details
+          <mat-icon aria-hidden="true">article</mat-icon>{{ 'card.moreDetails' | transloco }}
         </button>
       }
       @if (r.url) {
         <a class="view" [href]="r.url" target="_blank" rel="noopener noreferrer" (click)="opened.emit()">
-          View the original offer<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> (opens in a new tab)</span>
+          {{ 'card.viewOriginal' | transloco }}<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> {{ 'card.newTab' | transloco }}</span>
         </a>
       }
     </div>
@@ -56,7 +56,7 @@
 -->
 <section class="summary" aria-labelledby="skills-{{ r.offer_id }}">
   <div class="summary__head">
-    <h3 id="skills-{{ r.offer_id }}">Skills</h3>
+    <h3 id="skills-{{ r.offer_id }}">{{ 'explain.fields.skills' | transloco }}</h3>
     @if (coverage()) {
       <p class="summary__note">{{ coverage() }}</p>
     }
@@ -71,11 +71,11 @@
 
   @if (matched().length) {
     <div class="row row--match">
-      <span class="row__label">You have</span>
-      <ul class="row__chips" aria-label="Skills you have">
+      <span class="row__label">{{ 'card.youHave' | transloco }}</span>
+      <ul class="row__chips" [attr.aria-label]="'card.skillsYouHave' | transloco">
         @for (c of matched(); track c.skill) {
           <li class="chip chip--match" [class.chip--nice]="c.nice">
-            <mat-icon aria-hidden="true">{{ c.close ? 'join_inner' : 'check' }}</mat-icon>{{ c.skill }}<span class="sr">{{ c.nice ? ', nice to have' : '' }}</span>
+            <mat-icon aria-hidden="true">{{ c.close ? 'join_inner' : 'check' }}</mat-icon>{{ c.skill }}<span class="sr">{{ c.nice ? ('card.niceSr' | transloco) : '' }}</span>
           </li>
         }
       </ul>
@@ -84,11 +84,11 @@
 
   @if (missing().length) {
     <div class="row row--missing">
-      <span class="row__label">To build</span>
-      <ul class="row__chips" aria-label="Skills to build">
+      <span class="row__label">{{ 'card.toBuild' | transloco }}</span>
+      <ul class="row__chips" [attr.aria-label]="'card.skillsToBuild' | transloco">
         @for (c of missing(); track c.skill) {
           <li class="chip chip--missing" [class.chip--nice]="c.nice">
-            {{ c.skill }}<span class="sr">{{ c.nice ? ', nice to have' : '' }}</span>
+            {{ c.skill }}<span class="sr">{{ c.nice ? ('card.niceSr' | transloco) : '' }}</span>
           </li>
         }
       </ul>
@@ -96,13 +96,13 @@
   }
 
   @if (!matched().length && !missing().length && r.skills) {
-    <p class="summary__note">The offer lists no specific skills.</p>
+    <p class="summary__note">{{ 'card.noSkills' | transloco }}</p>
   }
 
   <!-- The one part that may shrink: it gives up its last lines, never "Why this score". -->
   <div class="extra">
   @if (flags().length) {
-    <ul class="flags" aria-label="Requirements">
+    <ul class="flags" [attr.aria-label]="'card.requirements' | transloco">
       @for (line of flags(); track line.kind) {
         <li class="flag" [class.flag--meets]="line.meets">
           <mat-icon aria-hidden="true">{{ line.meets ? 'check_circle' : 'error' }}</mat-icon>
@@ -114,18 +114,18 @@
 
   @if (rows().length) {
     <div class="score">
-      <h3 class="score__title">Score by part</h3>
+      <h3 class="score__title">{{ 'card.scoreByPart' | transloco }}</h3>
       <ul class="bars">
         @for (row of rows(); track row.field) {
           <li class="bar">
             <span class="bar__label">{{ row.label }}<span class="bar__weight"> · {{ row.weightPct }}%</span></span>
             <span class="bar__track" aria-hidden="true"><span class="bar__fill bar__fill--{{ row.field }}" [style.width.%]="row.value"></span></span>
-            <span class="bar__value">{{ row.value }}<span class="sr"> out of 100</span></span>
+            <span class="bar__value">{{ row.value }}<span class="sr"> {{ 'card.outOf100' | transloco }}</span></span>
           </li>
         }
         @if (removed() > 0) {
           <li class="bar bar--minus">
-            <span class="bar__label">Requirements</span>
+            <span class="bar__label">{{ 'card.requirements' | transloco }}</span>
             <span class="bar__track" aria-hidden="true"></span>
             <span class="bar__value">−{{ removed() }}</span>
           </li>
@@ -136,6 +136,6 @@
   </div>
 
   <button type="button" class="why" (click)="moreDetails.emit('why')">
-    Why this score<mat-icon aria-hidden="true">arrow_forward</mat-icon>
+    {{ 'card.why' | transloco }}<mat-icon aria-hidden="true">arrow_forward</mat-icon>
   </button>
 </section>

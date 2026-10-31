@@ -1,28 +1,28 @@
 <header class="head">
-  <h1 class="km-page-title">Compare two rankings</h1>
-  <p class="km-page-lede">The same CV, ranked by two configurations. Point at an offer to find it on the other side.</p>
+  <h1 class="km-page-title">{{ 'lab.compare.title' | transloco }}</h1>
+  <p class="km-page-lede">{{ 'lab.compare.lede' | transloco }}</p>
 </header>
 
 @let s = setup();
 @if (s.state === 'loading') {
-  <p class="muted">Loading the CVs and models…</p>
+  <p class="muted">{{ 'lab.compare.loading' | transloco }}</p>
 } @else if (s.state === 'error') {
   <p class="error" role="alert">{{ s.message }}</p>
 } @else if (!groups().length) {
-  <p class="muted">No CV is ready to rank yet. Load the test set or upload a CV first.</p>
+  <p class="muted">{{ 'lab.compare.noCv' | transloco }}</p>
 } @else {
-  <section class="toolbar" aria-label="CV and catalogue">
+  <section class="toolbar" [attr.aria-label]="'lab.compare.toolbar' | transloco">
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cv">
       <mat-label>CV</mat-label>
       <mat-select [value]="candidate()?.id" (valueChange)="pick($event)" panelWidth="">
-        <mat-select-trigger>{{ candidate()?.title || 'No job title' }}
+        <mat-select-trigger>{{ candidate()?.title || ('lab.compare.noTitle' | transloco) }}
           <span class="trigger-key">{{ candidate()?.cv_key }}</span></mat-select-trigger>
         @for (g of groups(); track g.label) {
           <mat-optgroup [label]="g.label">
             @for (c of g.items; track c.id) {
               <mat-option [value]="c.id">
                 <span class="opt">
-                  <span class="opt__title">{{ c.title || 'No job title' }}</span>
+                  <span class="opt__title">{{ c.title || ('lab.compare.noTitle' | transloco) }}</span>
                   <span class="opt__meta">{{ c.cv_key }}, {{ years(c) }}</span>
                 </span>
               </mat-option>
@@ -34,13 +34,13 @@
 
     <div class="catalog">
       <mat-button-toggle-group hideSingleSelectionIndicator [value]="catalog()"
-                               (change)="setCatalog($event.value)" aria-label="Offers to rank">
+                               (change)="setCatalog($event.value)" [attr.aria-label]="'lab.compare.offersToRank' | transloco">
         <mat-button-toggle value="frozen" [disabled]="!judged()"
-                           matTooltip="The offers the annotators judged: the metrics match the evaluation">
-          Judged catalogue
+                           [matTooltip]="'lab.compare.judgedHelp' | transloco">
+          {{ 'lab.compare.judged' | transloco }}
         </mat-button-toggle>
-        <mat-button-toggle value="live" matTooltip="The offers active today, as candidates see them">
-          Live offers
+        <mat-button-toggle value="live" [matTooltip]="'lab.compare.liveHelp' | transloco">
+          {{ 'lab.compare.live' | transloco }}
         </mat-button-toggle>
       </mat-button-toggle-group>
     </div>
@@ -48,49 +48,49 @@
 
   @if (candidate(); as c) {
     <p class="cv-line">
-      <strong>{{ c.title || 'No job title' }}</strong>,
+      <strong>{{ c.title || ('lab.compare.noTitle' | transloco) }}</strong>,
       {{ years(c) }}{{ c.location ? ', ' + c.location : '' }},
-      CV in {{ c.language === 'fr' ? 'French' : c.language === 'en' ? 'English' : (c.language || 'an unknown language') }}.
+      {{ 'lab.compare.cvIn' | transloco: { language: c.language === 'fr' || c.language === 'en' ? ('offers.languages.' + c.language | transloco) : (c.language || ('lab.compare.unknownLanguage' | transloco)) } }}
       @if (!judged()) {
         <span class="muted">
-          @if (!groundTruth()) { No ground truth on the server (data/annotation/qrels.json): labels and metrics are off. }
-          @else if (c.source === 'test_set') { This CV has no labels in the frozen ground truth. }
-          @else { An uploaded CV has no labels: rankings only. }
+          @if (!groundTruth()) { {{ 'lab.compare.noTruth' | transloco }} }
+          @else if (c.source === 'test_set') { {{ 'lab.compare.noLabels' | transloco }} }
+          @else { {{ 'lab.compare.uploadNoLabels' | transloco }} }
         </span>
       }
     </p>
   }
 
-  <section class="presets" aria-label="Comparisons">
-    <div class="presets__list" role="group" aria-label="Ready-made comparisons">
+  <section class="presets" [attr.aria-label]="'lab.compare.comparisons' | transloco">
+    <div class="presets__list" role="group" [attr.aria-label]="'lab.compare.readyMade' | transloco">
       @for (p of presets; track p.id) {
         <button type="button" class="preset" [class.is-on]="activePreset()?.id === p.id"
-                [attr.aria-pressed]="activePreset()?.id === p.id" [matTooltip]="p.question" (click)="apply(p)">
-          {{ p.label }}
+                [attr.aria-pressed]="activePreset()?.id === p.id" [matTooltip]="p.question | transloco" (click)="apply(p)">
+          {{ p.label | transloco }}
         </button>
       }
     </div>
-    <button mat-button type="button" (click)="swap()" matTooltip="Exchange the two configurations">
-      <mat-icon>swap_horiz</mat-icon> Swap A and B
+    <button mat-button type="button" (click)="swap()" [matTooltip]="'lab.compare.swapHelp' | transloco">
+      <mat-icon>swap_horiz</mat-icon> {{ 'lab.compare.swap' | transloco }}
     </button>
   </section>
 
   @if (identical()) {
-    <p class="notice">A and B use the same configuration: change one side to compare.</p>
+    <p class="notice">{{ 'lab.compare.identical' | transloco }}</p>
   }
 
-  <section class="summary" aria-label="Scores">
+  <section class="summary" [attr.aria-label]="'lab.compare.scores' | transloco">
     @if (metrics().length) {
       <table class="scores">
         <caption>
-          Against the ground truth
+          {{ 'lab.compare.against' | transloco }}
           @if (catalog() === 'live') {
-            <span class="caveat">Live offers: offers published after the annotation were never judged and count as not relevant.</span>
+            <span class="caveat">{{ 'lab.compare.liveCaveat' | transloco }}</span>
           }
         </caption>
         <thead>
           <tr>
-            <th scope="col">Metric</th>
+            <th scope="col">{{ 'lab.compare.metric' | transloco }}</th>
             <th scope="col"><span class="key key--a">A</span></th>
             <th scope="col"><span class="key key--b">B</span></th>
             <th scope="col">B &minus; A</th>
@@ -110,11 +110,11 @@
         </tbody>
       </table>
     } @else if (noRelevant()) {
-      <p class="notice">The annotators found no relevant offer for this CV: it is left out of the ranking metrics.</p>
+      <p class="notice">{{ 'lab.compare.noRelevant' | transloco }}</p>
     }
     @if (overlap() !== null) {
       <p class="overlap">
-        <strong>{{ overlap() }}</strong> of {{ idsA().length }} offers in both top {{ idsA().length }}
+        <strong>{{ overlap() }}</strong> {{ 'lab.compare.overlap' | transloco: { n: idsA().length } }}
       </p>
     }
   </section>

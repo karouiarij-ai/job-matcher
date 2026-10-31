@@ -10,65 +10,65 @@
         <div class="stage"><ng-container *ngTemplateOutlet="cardSkeleton" /></div>
       </div>
     </div>
-    <p class="sr" aria-live="polite">Loading your matches…</p>
+    <p class="sr" aria-live="polite">{{ 'deck.loading' | transloco }}</p>
   }
   @case ('no-cv') {
-    <km-state icon="upload_file" heading="No matches yet" [level]="1">
-      Upload your CV first: your matches are ranked from the profile we build from it.
-      <a mat-flat-button kmStateAction routerLink="/upload">Upload my CV</a>
+    <km-state icon="upload_file" [heading]="'deck.noCv.heading' | transloco" [level]="1">
+      {{ 'deck.noCv.body' | transloco }}
+      <a mat-flat-button kmStateAction routerLink="/upload">{{ 'home.uploadCv' | transloco }}</a>
     </km-state>
   }
   @case ('processing') {
-    <km-state icon="hourglass_top" heading="Your CV is still being read" tone="wait" [level]="1">
-      Your matches appear here once the reading is done, usually within a minute.
-      <a mat-flat-button kmStateAction routerLink="/upload">Follow the progress</a>
+    <km-state icon="hourglass_top" [heading]="'profile.processing.heading' | transloco" tone="wait" [level]="1">
+      {{ 'deck.processing' | transloco }}
+      <a mat-flat-button kmStateAction routerLink="/upload">{{ 'profile.processing.follow' | transloco }}</a>
     </km-state>
   }
   @case ('failed') {
-    <km-state icon="cloud_off" heading="Your matches could not be loaded" tone="error" [level]="1">
+    <km-state icon="cloud_off" [heading]="'deck.loadFailed' | transloco" tone="error" [level]="1">
       {{ $any(load()).message }}
-      <button mat-flat-button kmStateAction type="button" (click)="retry()">Try again</button>
+      <button mat-flat-button kmStateAction type="button" (click)="retry()">{{ 'common.tryAgain' | transloco }}</button>
     </km-state>
   }
   @case ('ready') {
     <div class="layout">
       <header class="intro">
-        <h1 class="km-page-title">Your matches</h1>
+        <h1 class="km-page-title">{{ 'titles.matches' | transloco }}</h1>
         <p class="lede km-page-lede">
-          Ranked for your profile{{ profileTitle() ? ' as ' + profileTitle() : '' }}.
-          <a routerLink="/profile">Edit profile</a>
+          {{ (profileTitle() ? 'deck.rankedAs' : 'deck.ranked') | transloco: { title: profileTitle() } }}
+          <a routerLink="/profile">{{ 'deck.editProfile' | transloco }}</a>
         </p>
-        <div class="filters" role="group" aria-label="Filters">
+        <div class="filters" role="group" [attr.aria-label]="'deck.filters' | transloco">
           <button mat-stroked-button type="button" class="filters__open" (click)="openFilters()"
                   [disabled]="openingFilters()" aria-haspopup="dialog">
             <mat-icon aria-hidden="true">tune</mat-icon>
-            Filters
+            {{ 'deck.filters' | transloco }}
             @if (filterCount()) {
-              <span class="filters__badge" [attr.aria-label]="filterCount() + ' active'">{{ filterCount() }}</span>
+              <span class="filters__badge" [attr.aria-label]="'deck.activeCount' | transloco: { count: filterCount() }">{{ filterCount() }}</span>
             }
           </button>
           @if (filterChips().length) {
-            <ul class="filters__chips" aria-label="Active filters">
+            <ul class="filters__chips" [attr.aria-label]="'deck.activeFilters' | transloco">
               @for (chip of filterChips(); track chip.kind + chip.value) {
                 <li>
                   <button type="button" class="fchip" (click)="removeFilter(chip)"
-                          [attr.aria-label]="'Remove filter ' + chip.label">
+                          [attr.aria-label]="'deck.removeFilter' | transloco: { label: chip.label }">
                     {{ chip.label }}<mat-icon aria-hidden="true">close</mat-icon>
                   </button>
                 </li>
               }
               @if (filterChips().length > 1) {
-                <li><button type="button" class="link link--quiet" (click)="clearFilters()">Clear all</button></li>
+                <li><button type="button" class="link link--quiet" (click)="clearFilters()">{{ 'filters.clear' | transloco }}</button></li>
               }
             </ul>
           }
         </div>
-        <p class="how">Drag a card right to like it, left to pass. Save keeps it for later without deciding.</p>
+        <p class="how">{{ 'deck.how' | transloco }}</p>
         <dl class="keys km-keys">
-          <div><dt><kbd>→</kbd></dt><dd>Like</dd></div>
-          <div><dt><kbd>←</kbd></dt><dd>Pass</dd></div>
-          <div><dt><kbd>↑</kbd></dt><dd>Save</dd></div>
-          <div><dt><kbd>Backspace</kbd></dt><dd>Undo</dd></div>
+          <div><dt><kbd>→</kbd></dt><dd>{{ 'actions.like' | transloco }}</dd></div>
+          <div><dt><kbd>←</kbd></dt><dd>{{ 'actions.pass' | transloco }}</dd></div>
+          <div><dt><kbd>↑</kbd></dt><dd>{{ 'actions.save' | transloco }}</dd></div>
+          <div><dt><kbd>{{ 'deck.backspace' | transloco }}</kbd></dt><dd>{{ 'deck.undo' | transloco }}</dd></div>
         </dl>
         @if (tally()) {
           <p class="tally" aria-live="off">{{ tally() }}</p>
@@ -94,61 +94,55 @@
               <km-match-card [rec]="item.rec" [rank]="item.rank" [skillsMode]="skillsMode()" (opened)="opened(item)" (moreDetails)="openDetails(item, $event)" />
               @if (i === 0) {
                 <span class="stamp stamp--like" aria-hidden="true"
-                      [style.opacity]="leaving()?.dir === 'like' ? 1 : likeLean()">Like</span>
+                      [style.opacity]="leaving()?.dir === 'like' ? 1 : likeLean()">{{ 'actions.like' | transloco }}</span>
                 <span class="stamp stamp--pass" aria-hidden="true"
-                      [style.opacity]="leaving()?.dir === 'dismiss' ? 1 : passLean()">Pass</span>
+                      [style.opacity]="leaving()?.dir === 'dismiss' ? 1 : passLean()">{{ 'actions.pass' | transloco }}</span>
                 <span class="stamp stamp--save" aria-hidden="true"
-                      [style.opacity]="leaving()?.dir === 'save' ? 1 : 0">Saved</span>
+                      [style.opacity]="leaving()?.dir === 'save' ? 1 : 0">{{ 'deck.stampSaved' | transloco }}</span>
               }
             </div>
           }
 
           @if (filteredOut()) {
-            <km-state icon="filter_alt_off" heading="No offer matches these filters" [framed]="true">
+            <km-state icon="filter_alt_off" [heading]="'deck.filteredOut.heading' | transloco" [framed]="true">
               @if (filters().minScore > 0) {
-                No offer for your profile reaches {{ filters().minScore }} / 100 here. Try a lower minimum score or
-                more cities.
+                {{ 'deck.filteredOut.score' | transloco: { value: filters().minScore } }}
               } @else {
-                None of the offers for your profile fit these cities and contract types. Try adding more.
+                {{ 'deck.filteredOut.other' | transloco }}
               }
-              <button mat-flat-button kmStateAction type="button" (click)="openFilters()">Change filters</button>
-              <button mat-stroked-button kmStateAction type="button" (click)="clearFilters()">Clear filters</button>
+              <button mat-flat-button kmStateAction type="button" (click)="openFilters()">{{ 'deck.changeFilters' | transloco }}</button>
+              <button mat-stroked-button kmStateAction type="button" (click)="clearFilters()">{{ 'deck.clearFilters' | transloco }}</button>
             </km-state>
           } @else if (done() && dealt() === 0) {
-            <km-state icon="travel_explore" heading="No offer close to your profile yet" [framed]="true">
-              The catalogue has no open offer near your profile right now. New offers arrive every day, and
-              adding skills to your profile can bring more.
-              <a mat-stroked-button kmStateAction routerLink="/profile">Review my profile</a>
+            <km-state icon="travel_explore" [heading]="'deck.empty.heading' | transloco" [framed]="true">
+              {{ 'deck.empty.body' | transloco }}
+              <a mat-stroked-button kmStateAction routerLink="/profile">{{ 'home.reviewProfile' | transloco }}</a>
             </km-state>
           } @else if (done()) {
             <km-state icon="task_alt" tone="done" [framed]="true"
-                      [heading]="filterCount() ? 'You have seen every match for these filters' : 'You have seen all your matches'">
-              @if (filterCount()) {
-                Widening the filters brings more offers. New offers also join the catalogue every day.
-              } @else {
-                New offers join the catalogue every day. Correcting your profile also changes the ranking.
-              }
+                      [heading]="(filterCount() ? 'deck.done.headingFiltered' : 'deck.done.heading') | transloco">
+              {{ (filterCount() ? 'deck.done.bodyFiltered' : 'deck.done.body') | transloco }}
               @if (filterCount()) {
                 <ng-container ngProjectAs="[kmStateAction]">
-                  <button mat-flat-button type="button" (click)="openFilters()">Change filters</button>
-                  <button mat-stroked-button type="button" (click)="clearFilters()">Clear filters</button>
+                  <button mat-flat-button type="button" (click)="openFilters()">{{ 'deck.changeFilters' | transloco }}</button>
+                  <button mat-stroked-button type="button" (click)="clearFilters()">{{ 'deck.clearFilters' | transloco }}</button>
                 </ng-container>
               } @else {
                 <ng-container ngProjectAs="[kmStateAction]">
-                  <a mat-stroked-button routerLink="/saved">See what you kept</a>
-                  <a mat-button routerLink="/profile">Review my profile</a>
+                  <a mat-stroked-button routerLink="/saved">{{ 'deck.done.seeKept' | transloco }}</a>
+                  <a mat-button routerLink="/profile">{{ 'home.reviewProfile' | transloco }}</a>
                 </ng-container>
               }
             </km-state>
           } @else if (!front()) {
             @if (fetchError()) {
-              <km-state icon="cloud_off" heading="New matches could not be loaded" tone="error" [framed]="true">
+              <km-state icon="cloud_off" [heading]="'deck.refillFailed' | transloco" tone="error" [framed]="true">
                 {{ fetchError() }}
-                <button mat-flat-button kmStateAction type="button" (click)="refill()">Try again</button>
+                <button mat-flat-button kmStateAction type="button" (click)="refill()">{{ 'common.tryAgain' | transloco }}</button>
               </km-state>
             } @else {
               <ng-container *ngTemplateOutlet="cardSkeleton" />
-              <p class="sr" aria-live="polite">Ranking the offers for your profile…</p>
+              <p class="sr" aria-live="polite">{{ 'deck.ranking' | transloco }}</p>
             }
           }
         </div>
@@ -156,28 +150,28 @@
         @if (front() || canUndo()) {
           <div class="actions">
             <button type="button" class="act act--small" (click)="undo()" [disabled]="!canUndo() || busy()"
-                    aria-keyshortcuts="Backspace" aria-label="Undo the last reaction" title="Undo (Backspace)">
+                    aria-keyshortcuts="Backspace" [attr.aria-label]="'deck.undoLast' | transloco" [title]="'deck.undoTitle' | transloco">
               <mat-icon aria-hidden="true">undo</mat-icon>
             </button>
             <button type="button" class="act act--pass" (click)="react('dismiss')" [disabled]="!front() || busy()"
                     aria-keyshortcuts="ArrowLeft">
               <mat-icon aria-hidden="true">close</mat-icon>
-              <span>Pass</span>
+              <span>{{ 'actions.pass' | transloco }}</span>
             </button>
             <button type="button" class="act act--like" (click)="react('like')" [disabled]="!front() || busy()"
                     aria-keyshortcuts="ArrowRight">
               <mat-icon aria-hidden="true">favorite</mat-icon>
-              <span>Like</span>
+              <span>{{ 'actions.like' | transloco }}</span>
             </button>
             <button type="button" class="act act--small" (click)="react('save')" [disabled]="!front() || busy()"
-                    aria-keyshortcuts="ArrowUp" aria-label="Save for later" title="Save for later (↑)">
+                    aria-keyshortcuts="ArrowUp" [attr.aria-label]="'deck.saveLater' | transloco" [title]="'deck.saveLaterTitle' | transloco">
               <mat-icon aria-hidden="true">bookmark</mat-icon>
             </button>
           </div>
         }
         @if (front() && fetchError()) {
           <p class="problem problem--small" role="alert">{{ fetchError() }}
-            <button type="button" class="link" (click)="refill()">Try again</button></p>
+            <button type="button" class="link" (click)="refill()">{{ 'common.tryAgain' | transloco }}</button></p>
         }
       </div>
     </div>

@@ -2,11 +2,11 @@
   <div class="cfg__title">
     <span class="side" [attr.data-side]="side()">{{ side() }}</span>
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cfg__model">
-      <mat-label>Model</mat-label>
+      <mat-label>{{ 'lab.config.model' | transloco }}</mat-label>
       <mat-select [value]="config().model" (valueChange)="set({ model: $event })">
         @for (m of models(); track m.alias) {
           <mat-option [value]="m.alias" [disabled]="!m.embedded">
-            {{ m.label }}@if (!m.embedded) { <span class="opt-note"> (no CV embeddings)</span> }
+            {{ m.label }}@if (!m.embedded) { <span class="opt-note"> {{ 'lab.column.noEmbeddings' | transloco }}</span> }
           </mat-option>
         }
       </mat-select>
@@ -15,23 +15,23 @@
 
   <div class="cfg__row">
     <mat-button-toggle-group hideSingleSelectionIndicator [value]="config().fusion"
-                             (change)="setFusion($event.value)" [attr.aria-label]="'Fusion of ' + side()">
-      <mat-button-toggle value="early">Early fusion</mat-button-toggle>
-      <mat-button-toggle value="late">Late fusion</mat-button-toggle>
+                             (change)="setFusion($event.value)" [attr.aria-label]="'lab.column.fusionOf' | transloco: { side: side() }">
+      <mat-button-toggle value="early">{{ 'lab.config.early' | transloco }}</mat-button-toggle>
+      <mat-button-toggle value="late">{{ 'lab.config.late' | transloco }}</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 
   <div class="cfg__row cfg__late" [class.is-off]="config().fusion === 'early'">
     <mat-button-toggle-group hideSingleSelectionIndicator [value]="config().skills"
                              [disabled]="config().fusion === 'early'"
-                             (change)="setSkills($event.value)" [attr.aria-label]="'Skill scoring of ' + side()">
-      <mat-button-toggle value="coverage">Skill coverage</mat-button-toggle>
-      <mat-button-toggle value="cosine">Cosine</mat-button-toggle>
+                             (change)="setSkills($event.value)" [attr.aria-label]="'lab.column.skillsOf' | transloco: { side: side() }">
+      <mat-button-toggle value="coverage">{{ 'lab.config.coverage' | transloco }}</mat-button-toggle>
+      <mat-button-toggle value="cosine">{{ 'lab.config.cosine' | transloco }}</mat-button-toggle>
     </mat-button-toggle-group>
     <mat-slide-toggle [checked]="config().rules" [disabled]="config().fusion === 'early'"
-                      (change)="set({ rules: $event.checked })">Rules</mat-slide-toggle>
+                      (change)="set({ rules: $event.checked })">{{ 'lab.config.rulesShort' | transloco }}</mat-slide-toggle>
     @if (config().fusion === 'early') {
-      <span class="hint">Skill scoring and rules apply to late fusion only.</span>
+      <span class="hint">{{ 'lab.column.lateOnly' | transloco }}</span>
     }
   </div>
 </header>
@@ -39,10 +39,10 @@
 @let c = column();
 @switch (c.state) {
   @case ('idle') {
-    <p class="note">Pick a CV to rank.</p>
+    <p class="note">{{ 'lab.column.pick' | transloco }}</p>
   }
   @case ('loading') {
-    <ol class="list" aria-busy="true" aria-label="Ranking">
+    <ol class="list" aria-busy="true" [attr.aria-label]="'lab.column.ranking' | transloco: { side: '' }">
       @for (i of skeleton; track i) {
         <li class="row row--ghost"><span class="rank">{{ i + 1 }}</span><span class="ghost"></span></li>
       }
@@ -53,9 +53,9 @@
   }
   @case ('ready') {
     @if (c.result.items.length === 0) {
-      <p class="note">No offer passes the hard filters for this CV.</p>
+      <p class="note">{{ 'lab.column.noOffer' | transloco }}</p>
     } @else {
-      <ol class="list" [attr.aria-label]="'Ranking ' + side()">
+      <ol class="list" [attr.aria-label]="'lab.column.ranking' | transloco: { side: side() }">
         @for (r of c.result.items; track r.offer_id; let i = $index) {
           @let m = moves().get(r.offer_id);
           @let b = badge(m);
@@ -71,16 +71,16 @@
                 <span class="title">{{ r.title }}</span>
                 <span class="meta">{{ meta(r) }}</span>
               </span>
-              <span class="score" [matTooltip]="'Score ' + r.score.toFixed(3)">{{ points(r.score) }}</span>
+              <span class="score" [matTooltip]="'lab.column.score' | transloco: { value: r.score.toFixed(3) }">{{ points(r.score) }}</span>
               <span class="tags">
                 @if (showLabels()) {
                   @if (grade !== null) {
-                    <span class="grade" [attr.data-grade]="grade" [matTooltip]="'Ground truth: ' + labelText[grade]">
+                    <span class="grade" [attr.data-grade]="grade" [matTooltip]="'lab.column.truth' | transloco: { grade: (labelText[grade] | transloco) }">
                       <span class="pip"></span><span class="pip"></span><span class="pip"></span>
-                      <span class="grade__txt">{{ labelText[grade] }}</span>
+                      <span class="grade__txt">{{ labelText[grade] | transloco }}</span>
                     </span>
                   } @else {
-                    <span class="grade grade--none" matTooltip="The annotators never saw this pair">Not judged</span>
+                    <span class="grade grade--none" [matTooltip]="'lab.column.neverSeen' | transloco">{{ 'lab.column.notJudged' | transloco }}</span>
                   }
                 }
                 @if (b) {
@@ -95,20 +95,20 @@
                   <div class="fields">
                     @for (f of r.breakdown!; track f.field) {
                       <span class="field">
-                        <span class="field__name">{{ fieldLabel[f.field] }}</span>
+                        <span class="field__name">{{ fieldLabel[f.field] | transloco }}</span>
                         {{ f.similarity.toFixed(2) }} &times; {{ f.weight.toFixed(2) }}
                         <span class="bar"><span [style.width.%]="f.contribution * 100"></span></span>
                       </span>
                     }
                     @if (r.base_score !== null && r.base_score > r.score) {
                       <span class="field field--penalty">
-                        <span class="field__name">Rules</span>
+                        <span class="field__name">{{ 'lab.config.rulesShort' | transloco }}</span>
                         &minus;{{ (r.base_score - r.score).toFixed(3) }}
                       </span>
                     }
                   </div>
                 } @else {
-                  <p class="small">Early fusion: one cosine similarity between the whole CV and the whole offer.</p>
+                  <p class="small">{{ 'lab.column.earlyNote' | transloco }}</p>
                 }
 
                 @if (r.skills; as s) {
@@ -120,7 +120,7 @@
                       <span class="chip chip--miss">{{ k.skill }}</span>
                     }
                     @if (!s.matched.length && !s.missing.length) {
-                      <span class="small">The offer lists no required skill.</span>
+                      <span class="small">{{ 'lab.column.noRequired' | transloco }}</span>
                     }
                   </div>
                 }
@@ -128,17 +128,17 @@
                 @if (r.requirements; as q) {
                   <p class="small">
                     @if (q.experience; as e) {
-                      Experience: {{ e.candidate_years.toFixed(1) }} years for
-                      {{ e.max_years === null ? e.min_years + '+' : e.min_years + '–' + e.max_years }} asked.
+                      {{ 'lab.column.experience' | transloco: { have: e.candidate_years.toFixed(1),
+                        asked: e.max_years === null ? e.min_years + '+' : e.min_years + '–' + e.max_years } }}
                     }
                     @if (q.education; as d) {
-                      Education: {{ d.candidate_level }} for {{ d.required_level }} asked.
+                      {{ 'lab.column.education' | transloco: { have: d.candidate_level, asked: d.required_level } }}
                     }
                   </p>
                 }
 
                 @if (r.url) {
-                  <a class="small" [href]="r.url" target="_blank" rel="noopener">Open the offer on Keejob</a>
+                  <a class="small" [href]="r.url" target="_blank" rel="noopener">{{ 'lab.column.openKeejob' | transloco }}</a>
                 }
               </div>
             }

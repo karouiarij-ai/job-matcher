@@ -2,15 +2,17 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, computed
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { RecommendationOut, SkillsMode } from '../../core/api/models';
+import { t } from '../../core/i18n/language';
 import { points } from './match-explain';
 import { MatchWhy } from './match-why';
 import {
   closingLine,
   languageName,
   paragraphs,
-  postedLine,
+  relativeDay,
   salaryLabel,
   shortDate,
   workModeLabel,
@@ -58,7 +60,7 @@ interface FactRow {
  */
 @Component({
   selector: 'km-offer-panel',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, MatchWhy],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, MatchWhy, TranslocoPipe],
   templateUrl: './offer-panel.html',
   styleUrl: './offer-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,25 +78,24 @@ export class OfferPanel implements AfterViewInit {
     const r = this.rec;
     const d = r.details;
     const rows: FactRow[] = [];
-    if (d?.sector) rows.push({ icon: 'category', label: 'Sector', value: d.sector });
-    if (r.city) rows.push({ icon: 'location_on', label: 'City', value: r.city });
-    if (r.contract_type) rows.push({ icon: 'work', label: 'Contract', value: r.contract_type });
+    if (d?.sector) rows.push({ icon: 'category', label: t('panel.facts.sector'), value: d.sector });
+    if (r.city) rows.push({ icon: 'location_on', label: t('panel.facts.city'), value: r.city });
+    if (r.contract_type) rows.push({ icon: 'work', label: t('panel.facts.contract'), value: r.contract_type });
     const mode = workModeLabel(d?.work_mode);
-    if (mode) rows.push({ icon: 'apartment', label: 'Work mode', value: mode });
+    if (mode) rows.push({ icon: 'apartment', label: t('panel.facts.workMode'), value: mode });
     const salary = salaryLabel(d?.salary);
     rows.push(salary
-      ? { icon: 'payments', label: 'Salary', value: salary }
-      : { icon: 'payments', label: 'Salary', value: 'Not disclosed', missing: true });
+      ? { icon: 'payments', label: t('panel.facts.salary'), value: salary }
+      : { icon: 'payments', label: t('panel.facts.salary'), value: t('panel.notDisclosed'), missing: true });
     if (d?.published_at) {
-      const posted = postedLine(d.published_at, this.today)!;
-      rows.push({ icon: 'calendar_today', label: 'Posted', value: withDate(posted.text, d.published_at, this.today) });
+      rows.push({ icon: 'calendar_today', label: t('panel.facts.posted'), value: withDate('posted', d.published_at, this.today) });
     }
     if (d?.closes_at) {
       const closing = closingLine(d.closes_at, this.today)!;
-      rows.push({ icon: 'event_busy', label: 'Closes', value: withDate(closing.text, d.closes_at, this.today),
+      rows.push({ icon: 'event_busy', label: t('panel.facts.closes'), value: withDate('closing', d.closes_at, this.today),
                   flag: closing.flag });
     }
-    if (r.language) rows.push({ icon: 'translate', label: 'Written in', value: languageName(r.language) });
+    if (r.language) rows.push({ icon: 'translate', label: t('panel.facts.writtenIn'), value: languageName(r.language) });
     return rows;
   });
 
@@ -102,7 +103,7 @@ export class OfferPanel implements AfterViewInit {
     (this.rec.details?.languages ?? []).map((n) => ({
       name: languageName(n.code),
       reads: n.candidate_reads,
-      note: n.candidate_reads ? 'In your CV' : 'Not in your CV',
+      note: t(n.candidate_reads ? 'panel.inCv' : 'panel.notInCv'),
     })),
   );
 
@@ -129,12 +130,11 @@ export class OfferPanel implements AfterViewInit {
 
 /**
  * The value of the Posted and Closes rows: the label already says which
- * date it is, so "Posted 3 days ago" becomes "3 days ago · 23 Oct", and
- * "Closes 3 Nov" just "3 Nov".
+ * date it is, so the value is "3 days ago · 23 Oct", or just "3 Nov" when
+ * the date is a week or more away.
  */
-export function withDate(text: string, iso: string, today: Date): string {
+export function withDate(kind: 'posted' | 'closing', iso: string, today: Date): string {
   const date = shortDate(iso, today);
-  const rest = text.replace(/^(Posted|Closes)\s+/, '');
-  const value = rest.charAt(0).toUpperCase() + rest.slice(1);
-  return rest.includes(date) ? value : `${value} · ${date}`;
+  const relative = relativeDay(kind, iso, today);
+  return relative ? `${relative} · ${date}` : date;
 }

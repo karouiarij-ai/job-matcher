@@ -19,9 +19,9 @@ describe('translation files', () => {
     expect(keys(fr).sort()).toEqual(keys(en).sort());
   });
 
-  it('keep every {{ param }} of the English text in the French one', () => {
-    const params = (s: string) => (s.match(/\{\{\s*\w+\s*\}\}|\{\s*\w+\s*,\s*plural/g) ?? [])
-      .map((p) => p.replace(/\s/g, '')).sort();
+  it('use the same parameters in French and English (a plural may replace a plain {{ count }})', () => {
+    const params = (s: string) => [...new Set([...s.matchAll(/\{\{\s*(\w+)\s*\}\}|\{\s*(\w+)\s*,\s*plural/g)]
+      .map((m) => m[1] ?? m[2]))].sort();
     for (const key of keys(en)) {
       const get = (d: unknown) => key.split('.').reduce<unknown>((n, p) => (n as Record<string, unknown>)[p], d) as string;
       expect(params(get(fr)), key).toEqual(params(get(en)));

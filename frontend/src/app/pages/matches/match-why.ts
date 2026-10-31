@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { RecommendationOut, SkillsMode } from '../../core/api/models';
 import {
@@ -27,7 +28,7 @@ export const CHIP_LIMIT = 8;
  */
 @Component({
   selector: 'km-match-why',
-  imports: [MatIconModule, MatTooltipModule],
+  imports: [MatIconModule, MatTooltipModule, TranslocoPipe],
   templateUrl: './match-why.html',
   styleUrl: './match-why.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

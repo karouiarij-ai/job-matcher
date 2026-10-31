@@ -12,6 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import {
   Fusion,
@@ -19,6 +20,7 @@ import {
   RecommendationOut,
   SkillsMode,
 } from '../../core/api/models';
+import { t } from '../../core/i18n/language';
 import { points } from '../../pages/matches/match-explain';
 import { LABEL_TEXT, LabConfig, Move, moves } from './lab-compare';
 
@@ -34,10 +36,11 @@ export type ColumnState =
   | { state: 'error'; message: string }
   | { state: 'ready'; result: LabRecommendationsOut };
 
+/** Field names (translation keys), as on the candidate's match card. */
 const FIELD_LABEL: Record<string, string> = {
-  skills: 'Skills',
-  description: 'Experience',
-  title: 'Job title',
+  skills: 'explain.fields.skills',
+  description: 'explain.fields.description',
+  title: 'explain.fields.title',
 };
 
 /**
@@ -57,6 +60,7 @@ const FIELD_LABEL: Record<string, string> = {
     MatSelectModule,
     MatSlideToggleModule,
     MatTooltipModule,
+    TranslocoPipe,
   ],
   templateUrl: './ranking-column.html',
   styleUrl: './ranking-column.scss',
@@ -121,7 +125,7 @@ export class RankingColumn {
   protected meta(r: RecommendationOut): string {
     return (
       [r.company, r.city, r.contract_type].filter((v) => !!v).join(', ') ||
-      'No company or city given'
+      t('lab.column.noMeta')
     );
   }
 
@@ -134,8 +138,8 @@ export class RankingColumn {
     m: Move | undefined,
   ): { text: string; kind: 'up' | 'down' | 'same' | 'only' } | null {
     if (!m || this.otherIds().length === 0) return null;
-    if (m.delta === null) return { text: 'Only here', kind: 'only' };
-    if (m.delta === 0) return { text: 'Same rank', kind: 'same' };
+    if (m.delta === null) return { text: t('lab.column.onlyHere'), kind: 'only' };
+    if (m.delta === 0) return { text: t('lab.column.sameRank'), kind: 'same' };
     return m.delta > 0
       ? { text: `↑ ${m.delta}`, kind: 'up' }
       : { text: `↓ ${-m.delta}`, kind: 'down' };
@@ -144,7 +148,7 @@ export class RankingColumn {
   protected badgeTip(m: Move | undefined): string {
     const other = this.side() === 'A' ? 'B' : 'A';
     if (!m || m.otherRank === null)
-      return `${other} does not rank this offer in its top ${this.otherIds().length}`;
-    return `Rank ${m.otherRank} in ${other}`;
+      return t('lab.column.notInTop', { side: other, n: this.otherIds().length });
+    return t('lab.column.rankIn', { rank: m.otherRank, side: other });
   }
 }

@@ -1,17 +1,16 @@
 <header class="head">
   <div class="head__text">
-    <h1 class="km-page-title">Catalogue refresh</h1>
-    <p class="km-page-lede">The job offers are collected again every day: new offers are scraped, closed ones leave the deck, and the new
-      ones are cleaned, given their skills and embedded before candidates see them.</p>
+    <h1 class="km-page-title">{{ 'titles.catalogue' | transloco }}</h1>
+    <p class="km-page-lede">{{ 'lab.catalogue.lede' | transloco }}</p>
   </div>
   <button mat-stroked-button type="button" (click)="refresh()" [disabled]="view().state === 'loading'">
-    <mat-icon aria-hidden="true">refresh</mat-icon> Reload
+    <mat-icon aria-hidden="true">refresh</mat-icon> {{ 'lab.catalogue.reload' | transloco }}
   </button>
 </header>
 
 @let v = view();
 @if (v.state === 'loading') {
-  <p class="muted">Loading the runs…</p>
+  <p class="muted">{{ 'lab.catalogue.loading' | transloco }}</p>
 } @else if (v.state === 'error') {
   <p class="error" role="alert">{{ v.message }}</p>
 } @else {
@@ -20,62 +19,64 @@
   @let t = d.totals;
   @let latest = d.runs[0];
 
-  <section class="totals" aria-label="Summary">
+  <section class="totals" [attr.aria-label]="'lab.catalogue.summary' | transloco">
     @if (latest && latest.open_offers !== null) {
       <p>
-        <strong>{{ num(latest.open_embedded) }}</strong> open offers shown to candidates
+        <strong>{{ num(latest.open_embedded) }}</strong> {{ 'lab.catalogue.shown' | transloco }}
         @if (hidden(latest) > 0) {
-          <span class="note" matTooltip="Open offers whose skills or embeddings are missing; the next run completes them">
-            {{ hidden(latest) }} waiting
+          <span class="note" [matTooltip]="'lab.catalogue.waitingHelp' | transloco">
+            {{ 'lab.catalogue.waiting' | transloco: { n: hidden(latest) } }}
           </span>
         }
       </p>
     }
     <p>
       @if (t.last_success_at; as last) {
-        <strong>{{ ago(last) }}</strong> last refresh
+        <strong>{{ ago(last) }}</strong> {{ 'lab.catalogue.last' | transloco }}
       } @else {
-        <strong>never</strong> refreshed yet
+        <strong>{{ 'lab.catalogue.never' | transloco }}</strong> {{ 'lab.catalogue.neverRest' | transloco }}
       }
     </p>
     @if (t.page_success_rate; as r) {
-      <p [matTooltip]="'95 % interval: ' + pct(r.low) + '–' + pct(r.high)">
-        <strong>{{ pct(r.value) }}</strong> offer pages fetched ({{ num(t.fetched) }} of {{ num(t.fetched + t.fetch_errors) }})
+      <p [matTooltip]="'lab.catalogue.interval' | transloco: { low: pct(r.low), high: pct(r.high) }">
+        <strong>{{ pct(r.value) }}</strong> {{ 'lab.catalogue.pages' | transloco: { fetched: num(t.fetched), total: num(t.fetched + t.fetch_errors) } }}
       </p>
     }
     @if (t.median_seconds !== null) {
-      <p><strong>{{ duration(t.median_seconds) }}</strong> median run</p>
+      <p><strong>{{ duration(t.median_seconds) }}</strong> {{ 'lab.catalogue.median' | transloco }}</p>
     }
   </section>
 
   <p class="schedule">
     <mat-icon aria-hidden="true">schedule</mat-icon>
-    <span>Every day at <strong>{{ time(s.hour, s.minute) }}</strong> ({{ s.timezone }}), embedding with
-      {{ modelNames(s.models) }}. Runs while <code>python -m scripts.scheduler</code> is running.</span>
+    <span>{{ 'lab.catalogue.everyDay' | transloco }} <strong>{{ time(s.hour, s.minute) }}</strong> ({{ s.timezone }}),
+      {{ 'lab.catalogue.embedding' | transloco: { models: modelNames(s.models) } }}
+      {{ 'lab.catalogue.runsWhile' | transloco }} <code>python -m scripts.scheduler</code>.</span>
   </p>
 
   @if (d.runs.length === 0) {
     <section class="empty">
-      <h2>No refresh yet</h2>
-      <p>Start one from the <code>backend</code> folder with <code>python -m scripts.refresh_offers</code>, or start the
-        scheduler with <code>python -m scripts.scheduler</code>. Each run appears here with what every step did.</p>
+      <h2>{{ 'lab.catalogue.emptyTitle' | transloco }}</h2>
+      <p>{{ 'lab.catalogue.emptyStart' | transloco }} <code>python -m scripts.refresh_offers</code>
+        {{ 'lab.catalogue.emptyOr' | transloco }} <code>python -m scripts.scheduler</code>.
+        {{ 'lab.catalogue.emptyEach' | transloco }}</p>
     </section>
   } @else {
     <section class="block">
-      <h2>Runs</h2>
+      <h2>{{ 'lab.catalogue.runs' | transloco }}</h2>
       <ol class="runs">
         @for (run of d.runs; track run.id) {
           <li class="run" [attr.data-status]="run.status">
             <div class="run__head">
               <span class="status" [attr.data-status]="run.status">{{ statusLabel(run.status) }}</span>
               <span class="run__when">{{ when(run.started_at) }}</span>
-              <span class="muted">· {{ run.trigger === 'schedule' ? 'scheduled' : 'manual' }}</span>
-              <span class="muted">· {{ run.status === 'running' ? 'in progress' : duration(run.seconds) }}</span>
+              <span class="muted">· {{ (run.trigger === 'schedule' ? 'lab.catalogue.scheduled' : 'lab.catalogue.manual') | transloco }}</span>
+              <span class="muted">· {{ run.status === 'running' ? ('lab.catalogue.inProgress' | transloco) : duration(run.seconds) }}</span>
               <span class="run__id muted">#{{ run.id }}</span>
             </div>
 
             @if (run.steps.length) {
-              <ol class="steps" aria-label="Steps">
+              <ol class="steps" [attr.aria-label]="'lab.catalogue.stepsLabel' | transloco">
                 @for (step of run.steps; track step.name) {
                   <li class="step" [attr.data-status]="step.status" [matTooltip]="stepTooltip(step)" tabindex="0">
                     <span class="step__dot" aria-hidden="true"></span>
@@ -86,24 +87,24 @@
             }
 
             <dl class="figures">
-              <div><dt>New offers</dt><dd>{{ num(run.new_offers) }}</dd></div>
-              <div><dt>Closed</dt><dd>{{ num(run.expired) }}</dd></div>
+              <div><dt>{{ 'lab.catalogue.newOffers' | transloco }}</dt><dd>{{ num(run.new_offers) }}</dd></div>
+              <div><dt>{{ 'lab.catalogue.closed' | transloco }}</dt><dd>{{ num(run.expired) }}</dd></div>
               <div>
-                <dt>Pages fetched</dt>
+                <dt>{{ 'lab.catalogue.pagesFetched' | transloco }}</dt>
                 <dd>
                   {{ num(run.fetched) }}
-                  @if (run.fetch_errors) { <span class="bad">· {{ run.fetch_errors }} errors</span> }
+                  @if (run.fetch_errors) { <span class="bad">· {{ 'lab.catalogue.errors' | transloco: { n: run.fetch_errors } }}</span> }
                 </dd>
               </div>
               <div>
-                <dt>Open offers</dt>
+                <dt>{{ 'lab.catalogue.openOffers' | transloco }}</dt>
                 <dd>
                   {{ num(run.open_offers) }}
-                  @if (hidden(run) > 0) { <span class="muted">· {{ hidden(run) }} waiting</span> }
+                  @if (hidden(run) > 0) { <span class="muted">· {{ 'lab.catalogue.waiting' | transloco: { n: hidden(run) } }}</span> }
                 </dd>
               </div>
               @if (run.left_for_next_run) {
-                <div><dt>Left for next run</dt><dd>{{ num(run.left_for_next_run) }}</dd></div>
+                <div><dt>{{ 'lab.catalogue.leftNext' | transloco }}</dt><dd>{{ num(run.left_for_next_run) }}</dd></div>
               }
             </dl>
 
@@ -114,9 +115,7 @@
         }
       </ol>
       <p class="muted small">
-        A run is <strong>partial</strong> when a step failed and the steps depending on it were skipped (for instance,
-        skill extraction while Ollama was not running). Offers it could not finish stay hidden from candidates and are
-        completed by the next run. Closed offers are kept in the database for the saved offers and the evaluation.
+        {{ 'lab.catalogue.note' | transloco }}
       </p>
     </section>
   }

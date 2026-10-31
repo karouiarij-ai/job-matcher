@@ -17,36 +17,36 @@
         }
       </ul>
     </div>
-    <p class="sr" aria-live="polite">Loading your saved offers…</p>
+    <p class="sr" aria-live="polite">{{ 'saved.loading' | transloco }}</p>
   }
   @case ('no-cv') {
-    <km-state icon="bookmarks" heading="Nothing saved yet" [level]="1">
-      Upload your CV first: you save offers from the matches ranked for your profile.
-      <a mat-flat-button kmStateAction routerLink="/upload">Upload my CV</a>
+    <km-state icon="bookmarks" [heading]="'saved.noCv.heading' | transloco" [level]="1">
+      {{ 'saved.noCv.body' | transloco }}
+      <a mat-flat-button kmStateAction routerLink="/upload">{{ 'home.uploadCv' | transloco }}</a>
     </km-state>
   }
   @case ('failed') {
-    <km-state icon="cloud_off" heading="Your saved offers could not be loaded" tone="error" [level]="1">
+    <km-state icon="cloud_off" [heading]="'saved.loadFailed' | transloco" tone="error" [level]="1">
       {{ $any(load()).message }}
-      <button mat-flat-button kmStateAction type="button" (click)="retry()">Try again</button>
+      <button mat-flat-button kmStateAction type="button" (click)="retry()">{{ 'common.tryAgain' | transloco }}</button>
     </km-state>
   }
   @case ('ready') {
     <div class="page">
       <header class="intro">
-        <h1 class="km-page-title">Saved offers</h1>
-        <p class="km-page-lede">The offers you kept from your matches. Open one to apply on the site that published it.</p>
+        <h1 class="km-page-title">{{ 'titles.saved' | transloco }}</h1>
+        <p class="km-page-lede">{{ 'saved.lede' | transloco }}</p>
       </header>
 
       <section aria-labelledby="saved-h">
-        <h2 id="saved-h">Saved for later <span class="count">{{ saved().length }}</span></h2>
+        <h2 id="saved-h">{{ 'saved.later' | transloco }} <span class="count">{{ saved().length }}</span></h2>
         @if (saved().length) {
           <ul class="list">
             @for (o of saved(); track o.offer_id) {
               <li class="row" [class.row--gone]="!o.is_active">
-                <ng-container *ngTemplateOutlet="offer; context: { $implicit: o, verb: 'Saved' }" />
+                <ng-container *ngTemplateOutlet="offer; context: { $implicit: o, verb: 'saved.savedOn' }" />
                 <button mat-icon-button type="button" class="remove" (click)="remove(o)"
-                        [attr.aria-label]="'Remove ' + o.title + ' from saved'" matTooltip="Remove from saved">
+                        [attr.aria-label]="'saved.removeLabel' | transloco: { title: o.title }" [matTooltip]="'saved.remove' | transloco">
                   <mat-icon>bookmark_remove</mat-icon>
                 </button>
               </li>
@@ -54,25 +54,25 @@
           </ul>
         } @else {
           <p class="empty">
-            Nothing saved for later. In your matches, the <mat-icon aria-label="Save">bookmark</mat-icon> button<span
-            class="km-keys"> or the <kbd>↑</kbd> key</span> keeps an offer here without deciding.
-            <a routerLink="/matches">Go to your matches</a>
+            {{ 'saved.emptyBefore' | transloco }} <mat-icon aria-hidden="true">bookmark</mat-icon><span
+            class="km-keys"> ({{ 'saved.emptyKey' | transloco }})</span> {{ 'saved.emptyAfter' | transloco }}
+            <a routerLink="/matches">{{ 'saved.goToMatches' | transloco }}</a>
           </p>
         }
       </section>
 
       <section aria-labelledby="liked-h">
-        <h2 id="liked-h">Offers you liked <span class="count">{{ liked().length }}</span></h2>
+        <h2 id="liked-h">{{ 'saved.liked' | transloco }} <span class="count">{{ liked().length }}</span></h2>
         @if (liked().length) {
           <ul class="list">
             @for (o of liked(); track o.offer_id) {
               <li class="row" [class.row--gone]="!o.is_active">
-                <ng-container *ngTemplateOutlet="offer; context: { $implicit: o, verb: 'Liked' }" />
+                <ng-container *ngTemplateOutlet="offer; context: { $implicit: o, verb: 'saved.likedOn' }" />
               </li>
             }
           </ul>
         } @else {
-          <p class="empty">No liked offers yet. <a routerLink="/matches">Go to your matches</a></p>
+          <p class="empty">{{ 'saved.noLiked' | transloco }} <a routerLink="/matches">{{ 'saved.goToMatches' | transloco }}</a></p>
         }
       </section>
     </div>
@@ -94,16 +94,16 @@
       }
     </p>
     <p class="when">
-      {{ verb }} {{ date(o.at) }}
+      {{ verb | transloco: { date: date(o.at) } }}
       @if (!o.is_active) {
-        <span class="gone">No longer published</span>
+        <span class="gone">{{ 'saved.gone' | transloco }}</span>
       }
     </p>
   </div>
   @if (o.url && o.is_active) {
     <a mat-stroked-button class="open" [href]="o.url" target="_blank" rel="noopener noreferrer" (click)="opened(o)">
-      View offer<mat-icon iconPositionEnd aria-hidden="true">open_in_new</mat-icon>
-      <span class="sr"> (opens in a new tab)</span>
+      {{ 'saved.view' | transloco }}<mat-icon iconPositionEnd aria-hidden="true">open_in_new</mat-icon>
+      <span class="sr"> {{ 'card.newTab' | transloco }}</span>
     </a>
   }
 </ng-template>

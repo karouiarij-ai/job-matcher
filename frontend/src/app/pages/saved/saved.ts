@@ -7,11 +7,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { forkJoin } from 'rxjs';
 
 import { CandidateApi } from '../../core/api/api';
 import { FeedbackAction } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import { formatDate, t } from '../../core/i18n/language';
 import { problemText } from '../../core/ui/problems';
 import { StateMessage } from '../../core/ui/state';
 
@@ -38,7 +40,7 @@ type Load =
 export function shortDate(iso: string, today = new Date()): string {
   const d = new Date(iso);
   const sameYear = d.getFullYear() === today.getFullYear();
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  return formatDate(d, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 /**
@@ -49,7 +51,7 @@ export function shortDate(iso: string, today = new Date()): string {
  */
 @Component({
   selector: 'km-saved',
-  imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, MatSnackBarModule, MatTooltipModule, RouterLink, StateMessage],
+  imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, MatSnackBarModule, MatTooltipModule, RouterLink, StateMessage, TranslocoPipe],
   templateUrl: './saved.html',
   styleUrl: './saved.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,13 +122,13 @@ export class Saved implements OnInit {
     this.log(offer.offer_id, 'unsave').subscribe({
       next: () => {
         this.snack
-          .open(`Removed “${offer.title}” from saved.`, 'Undo', { duration: 5000 })
+          .open(t('saved.removedSnack', { title: offer.title }), t('deck.undo'), { duration: 5000 })
           .onAction()
           .subscribe(() => this.restore(offer, index));
       },
       error: () => {
         this.putBack(offer, index);
-        this.snack.open('The offer could not be removed: Khedma did not answer. Try again in a moment.', 'OK', { duration: 6000 });
+        this.snack.open(t('saved.removeFailed'), t('deck.ok'), { duration: 6000 });
       },
     });
   }
@@ -136,7 +138,7 @@ export class Saved implements OnInit {
     this.log(offer.offer_id, 'save').subscribe({
       error: () => {
         this.saved.update((list) => list.filter((o) => o !== offer));
-        this.snack.open('The offer could not be saved again: Khedma did not answer. Try again in a moment.', 'OK', { duration: 6000 });
+        this.snack.open(t('saved.restoreFailed'), t('deck.ok'), { duration: 6000 });
       },
     });
   }

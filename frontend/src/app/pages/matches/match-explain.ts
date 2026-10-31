@@ -7,6 +7,7 @@ import {
   SkillsMode,
   SkillsOut,
 } from '../../core/api/models';
+import { formatNumber, t } from '../../core/i18n/language';
 
 /**
  * What a match card says about one offer, computed from the API response.
@@ -92,17 +93,17 @@ export interface BreakdownRow {
 }
 
 export function fieldLabel(field: Field): string {
-  return { skills: 'Skills', description: 'Experience', title: 'Job title' }[field];
+  return t(`explain.fields.${field}`);
 }
 
 export function fieldHint(field: Field, mode: SkillsMode | null): string {
   switch (field) {
     case 'skills':
-      return mode === 'coverage' ? "How many of the offer's skills you have" : 'How close your skills are to the offer’s';
+      return t(mode === 'coverage' ? 'explain.hints.skillsCoverage' : 'explain.hints.skillsCosine');
     case 'description':
-      return 'Your experience compared with the job description';
+      return t('explain.hints.description');
     case 'title':
-      return 'Your role compared with the job title';
+      return t('explain.hints.title');
   }
 }
 
@@ -135,38 +136,34 @@ export interface RuleLine {
   lowered: boolean;
 }
 
-/** 3 -> "3", 3.7 -> "3.7", 1 -> "1". */
+/** 3 -> "3", 3.7 -> "3.7" (or "3,7" in French), 1 -> "1". */
 function num(v: number): string {
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  return formatNumber(Number.isInteger(v) ? v : Math.round(v * 10) / 10, { maximumFractionDigits: 1 });
 }
 
-function years(v: number): string {
-  return `${num(v)} ${v === 1 ? 'year' : 'years'}`;
-}
-
-/** "at least 2 years", "up to 2 years", "3 years", "3 to 5 years". */
+/** "at least 2 years", "up to 2 years", "3 years", "3 to 5 years" (or in French). */
 export function rangeText(min: number, max: number | null): string {
-  if (max === null) return min > 0 ? `at least ${years(min)}` : 'no minimum experience';
-  if (min === max) return years(min);
-  if (min <= 0) return `up to ${years(max)}`;
-  return `${num(min)} to ${years(max)}`;
+  if (max === null) return min > 0 ? t('explain.range.atLeast', { count: min }) : t('explain.range.none');
+  if (min === max) return t('common.years', { count: min });
+  if (min <= 0) return t('explain.range.upTo', { count: max });
+  return t('explain.range.between', { min: num(min), count: max });
 }
 
 export function experienceLine(rule: ExperienceRuleOut): RuleLine {
-  const asked = `Asks for ${rangeText(rule.min_years, rule.max_years)}.`;
-  const you = rule.candidate_years;
+  const asked = t('explain.rules.asks', { what: rangeText(rule.min_years, rule.max_years) });
+  const you = num(rule.candidate_years);
   const lowered = rule.penalty > 0;
-  if (you < rule.min_years) {
-    return { state: 'below', text: `${asked} You have ${num(you)}.`, lowered };
+  if (rule.candidate_years < rule.min_years) {
+    return { state: 'below', text: `${asked} ${t('explain.rules.youHave', { value: you })}`, lowered };
   }
-  if (rule.max_years !== null && you > rule.max_years) {
-    return { state: 'above', text: `${asked} With ${num(you)}, you may be overqualified.`, lowered };
+  if (rule.max_years !== null && rule.candidate_years > rule.max_years) {
+    return { state: 'above', text: `${asked} ${t('explain.rules.overqualified', { value: you })}`, lowered };
   }
-  return { state: 'meets', text: `${asked} You have ${num(you)}.`, lowered };
+  return { state: 'meets', text: `${asked} ${t('explain.rules.youHave', { value: you })}`, lowered };
 }
 
 export function educationLine(rule: EducationRuleOut): RuleLine {
-  const text = `Asks for ${rule.required_level}. You have ${rule.candidate_level}.`;
+  const text = `${t('explain.rules.asks', { what: rule.required_level })} ${t('explain.rules.youHave', { value: rule.candidate_level })}`;
   return { state: rule.fit >= 1 ? 'meets' : 'below', text, lowered: rule.penalty > 0 };
 }
 
@@ -184,11 +181,11 @@ export interface SkillChip {
 export function howFound(s: SkillOut): string | null {
   switch (s.via) {
     case 'list':
-      return 'In your skills';
+      return t('explain.how.list');
     case 'text':
-      return 'Found in your CV';
+      return t('explain.how.text');
     case 'vector':
-      return s.cv_skill ? `Close to your skill “${s.cv_skill}”` : 'Close to one of your skills';
+      return s.cv_skill ? t('explain.how.closeTo', { skill: s.cv_skill }) : t('explain.how.closeToOne');
     default:
       return null;
   }
@@ -215,14 +212,11 @@ export function coverageSentence(skills: SkillsOut): string | null {
   const total = skills.matched.length + skills.missing.length;
   if (total === 0) return null;
   const have = skills.matched.length;
-  if (have === total) {
-    if (total === 1) return 'You have the required skill';
-    return total === 2 ? 'You have both required skills' : `You have all ${total} required skills`;
-  }
-  return `You have ${have} of the ${total} required ${total === 1 ? 'skill' : 'skills'}`;
+  if (have === total) return t('explain.coverage.all', { count: total });
+  return t('explain.coverage.some', { have, count: total });
 }
 
-/** "Interested in Comptable at Acme": used by the screen-reader announcements. */
+/** "Comptable at Acme" ("Comptable chez Acme"): used by the screen-reader announcements. */
 export function offerName(rec: Pick<RecommendationOut, 'title' | 'company'>): string {
-  return rec.company ? `${rec.title} at ${rec.company}` : rec.title;
+  return rec.company ? t('explain.offerAt', { title: rec.title, company: rec.company }) : rec.title;
 }

@@ -14,6 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   Observable,
   catchError,
@@ -27,7 +28,8 @@ import {
 
 import { AdminApi } from '../../core/api/admin-api';
 import { AdminConfigOut, CandidateSummary, LabCatalog } from '../../core/api/models';
-import { MODEL_LABEL } from '../overview/overview';
+import { formatNumber, t } from '../../core/i18n/language';
+import { labError, modelLabel } from '../lab-text';
 import {
   LabConfig,
   PRESETS,
@@ -78,6 +80,7 @@ const K = 10;
     MatSelectModule,
     MatTooltipModule,
     RankingColumn,
+    TranslocoPipe,
   ],
   templateUrl: './compare.html',
   styleUrl: './compare.scss',
@@ -113,7 +116,7 @@ export class LabCompare {
     if (s.state !== 'ready') return [];
     return Object.keys(s.config.models).map((alias) => ({
       alias,
-      label: MODEL_LABEL[alias] ?? alias,
+      label: modelLabel(alias),
       embedded: s.config.embedded_models.includes(alias),
     }));
   });
@@ -123,8 +126,8 @@ export class LabCompare {
     const s = this.setup();
     const ready = s.state === 'ready' ? s.candidates.filter((c) => c.status === 'ready') : [];
     return [
-      { label: 'Test set, labeled', items: ready.filter((c) => c.source === 'test_set') },
-      { label: 'Uploaded in the app', items: ready.filter((c) => c.source !== 'test_set') },
+      { label: t('lab.compare.groupTest'), items: ready.filter((c) => c.source === 'test_set') },
+      { label: t('lab.compare.groupUploads'), items: ready.filter((c) => c.source !== 'test_set') },
     ].filter((g) => g.items.length);
   });
 
@@ -221,13 +224,13 @@ export class LabCompare {
   }
 
   protected modelName(alias: string): string {
-    return MODEL_LABEL[alias] ?? alias;
+    return modelLabel(alias);
   }
 
   protected years(c: CandidateSummary): string {
     return c.years_of_experience === null
-      ? 'years unknown'
-      : `${c.years_of_experience.toFixed(1)} years`;
+      ? t('lab.compare.yearsUnknown')
+      : t('lab.compare.years', { value: formatNumber(c.years_of_experience, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
   }
 
   private update(params: Record<string, string | number | null>, replace = false): void {
@@ -271,13 +274,8 @@ export class LabCompare {
   }
 
   private message(err: HttpErrorResponse): string {
-    if (err.status === 401 || err.status === 403) {
-      // sessionExpiredInterceptor already sends a signed-out person to sign in.
-      return err.status === 401 ? 'Your session ended. Sign in again.' : 'This account cannot open the lab.';
-    }
-    if (err.status === 0) return 'The API does not answer. Start it with uvicorn app.main:app.';
-    const detail = typeof err.error?.detail === 'string' ? err.error.detail : null;
-    return detail ?? `The API answered ${err.status}.`;
+    // On a 401, sessionExpiredInterceptor already sends a signed-out person to sign in.
+    return labError(err, true);
   }
 }
 

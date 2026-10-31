@@ -101,9 +101,9 @@ describe('Offer panel', () => {
 
   it('words the dates without repeating the row label', () => {
     const today = new Date(2026, 9, 26);
-    expect(withDate('Posted today', '2026-10-26', today)).toBe('Today · 26 Oct');
-    expect(withDate('Closes tomorrow', '2026-10-27', today)).toBe('Tomorrow · 27 Oct');
-    expect(withDate('Closes 3 Nov', '2026-11-03', today)).toBe('3 Nov');
+    expect(withDate('posted', '2026-10-26', today)).toBe('Today · 26 Oct');
+    expect(withDate('closing', '2026-10-27', today)).toBe('Tomorrow · 27 Oct');
+    expect(withDate('closing', '2026-11-03', today)).toBe('3 Nov');
   });
 
   it('starts with why the offer matches, then the offer', () => {

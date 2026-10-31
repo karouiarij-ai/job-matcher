@@ -323,5 +323,499 @@
     "duplicates": "already listed: {{items}}",
     "tooLong": "over {{max}} characters: {{items}}",
     "overflow": "limit of {{max}} reached: {{items}} not added"
+  },
+  "offers": {
+    "languages": {
+      "fr": "French",
+      "en": "English",
+      "ar": "Arabic",
+      "de": "German",
+      "it": "Italian",
+      "es": "Spanish",
+      "pt": "Portuguese",
+      "ru": "Russian",
+      "tr": "Turkish",
+      "nl": "Dutch",
+      "zh": "Chinese"
+    },
+    "workMode": {
+      "onSite": "On site",
+      "hybrid": "Hybrid",
+      "remote": "Remote"
+    },
+    "period": {
+      "month": "month",
+      "year": "year",
+      "day": "day",
+      "hour": "hour",
+      "week": "week"
+    },
+    "closing": {
+      "passed": "Closing date passed",
+      "today": "Closes today",
+      "tomorrow": "Closes tomorrow",
+      "inDays": "Closes in {count, plural, one {# day} other {# days}}",
+      "on": "Closes {{date}}"
+    },
+    "posted": {
+      "today": "Posted today",
+      "yesterday": "Posted yesterday",
+      "daysAgo": "Posted {count, plural, one {# day} other {# days}} ago",
+      "on": "Posted {{date}}"
+    },
+    "relative": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "tomorrow": "Tomorrow",
+      "passed": "Passed",
+      "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
+      "inDays": "In {count, plural, one {# day} other {# days}}"
+    },
+    "glance": {
+      "salary": "Salary: ",
+      "asksFor": "Asks for {{language}}",
+      "notInCv": "Not in your CV: "
+    }
+  },
+  "explain": {
+    "fields": {
+      "skills": "Skills",
+      "description": "Experience",
+      "title": "Job title"
+    },
+    "hints": {
+      "skillsCoverage": "How many of the offer's skills you have",
+      "skillsCosine": "How close your skills are to the offer’s",
+      "description": "Your experience compared with the job description",
+      "title": "Your role compared with the job title"
+    },
+    "range": {
+      "atLeast": "at least {count, plural, one {# year} other {# years}}",
+      "none": "no minimum experience",
+      "upTo": "up to {count, plural, one {# year} other {# years}}",
+      "between": "{{min}} to {count, plural, one {# year} other {# years}}"
+    },
+    "rules": {
+      "asks": "Asks for {{what}}.",
+      "youHave": "You have {{value}}.",
+      "overqualified": "With {{value}}, you may be overqualified."
+    },
+    "how": {
+      "list": "In your skills",
+      "text": "Found in your CV",
+      "closeTo": "Close to your skill “{{skill}}”",
+      "closeToOne": "Close to one of your skills"
+    },
+    "coverage": {
+      "all": "{count, plural, =1 {You have the required skill} =2 {You have both required skills} other {You have all # required skills}}",
+      "some": "You have {{have}} of the {count, plural, one {# required skill} other {# required skills}}"
+    },
+    "offerAt": "{{title}} at {{company}}"
+  },
+  "card": {
+    "rank": "#{{rank}} for you",
+    "scoreLabel": "Match score {{value}} out of 100",
+    "sr": {
+      "city": "City: ",
+      "contract": "Contract: ",
+      "workMode": "Work mode: ",
+      "writtenIn": "Offer written in "
+    },
+    "glance": "At a glance",
+    "moreDetails": "More details",
+    "viewOriginal": "View the original offer",
+    "newTab": "(opens in a new tab)",
+    "youHave": "You have",
+    "skillsYouHave": "Skills you have",
+    "toBuild": "To build",
+    "skillsToBuild": "Skills to build",
+    "niceSr": ", nice to have",
+    "noSkills": "The offer lists no specific skills.",
+    "requirements": "Requirements",
+    "education": "Education",
+    "scoreByPart": "Score by part",
+    "outOf100": "out of 100",
+    "why": "Why this score"
+  },
+  "why": {
+    "more": "+{{count}} more",
+    "niceLegend": "Dashed outline: nice to have",
+    "lowers": "This lowers the score.",
+    "howMade": "How the score is made",
+    "weight": "{{pct}}% of the score",
+    "before": "{{value}} before the experience and education checks",
+    "total": "Match score"
+  },
+  "panel": {
+    "kicker": "#{{rank}} for you · match {{score}} / 100",
+    "close": "Close the offer details",
+    "why": "Why this match",
+    "offer": "The offer",
+    "facts": {
+      "sector": "Sector",
+      "city": "City",
+      "contract": "Contract",
+      "workMode": "Work mode",
+      "salary": "Salary",
+      "posted": "Posted",
+      "closes": "Closes",
+      "writtenIn": "Written in"
+    },
+    "notDisclosed": "Not disclosed",
+    "inCv": "In your CV",
+    "notInCv": "Not in your CV",
+    "languages": "Languages asked for",
+    "languagesNote": "Languages missing from your CV do not hide the offer. If you speak them, add them to your profile.",
+    "description": "Description",
+    "noDescription": "The offer has no description."
+  },
+  "filters": {
+    "title": "Filter your matches",
+    "closeNoChange": "Close without changing the filters",
+    "selected": "{{count}} selected",
+    "searchCity": "Search a city",
+    "noCity": "No city matches “{{query}}”.",
+    "showAll": "Show all cities ({{count}} more)",
+    "cityNote": "No city selected: offers from every city. The numbers are offers in the catalogue.",
+    "contract": "Contract type",
+    "minScore": "Minimum match score",
+    "any": "Any",
+    "anyScore": "Any score",
+    "atLeast": "At least {{value}} / 100",
+    "chipMin": "Score ≥ {{value}}",
+    "scoreNote": "The same score as on the cards, out of 100. A strong match often scores around 60, so a high minimum can leave few offers.",
+    "clear": "Clear all",
+    "apply": "Show matches"
+  },
+  "actions": {
+    "like": "Like",
+    "pass": "Pass",
+    "save": "Save"
+  },
+  "deck": {
+    "loading": "Loading your matches…",
+    "noCv": {
+      "heading": "No matches yet",
+      "body": "Upload your CV first: your matches are ranked from the profile we build from it."
+    },
+    "processing": "Your matches appear here once the reading is done, usually within a minute.",
+    "loadFailed": "Your matches could not be loaded",
+    "ranked": "Ranked for your profile.",
+    "rankedAs": "Ranked for your profile as {{title}}.",
+    "editProfile": "Edit profile",
+    "filters": "Filters",
+    "activeCount": "{{count}} active",
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {{label}}",
+    "how": "Drag a card right to like it, left to pass. Save keeps it for later without deciding.",
+    "backspace": "Backspace",
+    "undo": "Undo",
+    "stampSaved": "Saved",
+    "filteredOut": {
+      "heading": "No offer matches these filters",
+      "score": "No offer for your profile reaches {{value}} / 100 here. Try a lower minimum score or more cities.",
+      "other": "None of the offers for your profile fit these cities and contract types. Try adding more."
+    },
+    "changeFilters": "Change filters",
+    "clearFilters": "Clear filters",
+    "empty": {
+      "heading": "No offer close to your profile yet",
+      "body": "The catalogue has no open offer near your profile right now. New offers arrive every day, and adding skills to your profile can bring more."
+    },
+    "done": {
+      "heading": "You have seen all your matches",
+      "headingFiltered": "You have seen every match for these filters",
+      "body": "New offers join the catalogue every day. Correcting your profile also changes the ranking.",
+      "bodyFiltered": "Widening the filters brings more offers. New offers also join the catalogue every day.",
+      "seeKept": "See what you kept"
+    },
+    "refillFailed": "New matches could not be loaded",
+    "ranking": "Ranking the offers for your profile…",
+    "undoLast": "Undo the last reaction",
+    "undoTitle": "Undo (Backspace)",
+    "saveLater": "Save for later",
+    "saveLaterTitle": "Save for later (↑)",
+    "past": {
+      "like": "Liked {{offer}}.",
+      "dismiss": "Passed {{offer}}.",
+      "save": "Saved {{offer}}."
+    },
+    "next": "Next: {{offer}}.",
+    "tally": {
+      "like": "{{count}} liked",
+      "save": "{{count}} saved",
+      "dismiss": "{{count}} passed"
+    },
+    "updating": "Your profile is being updated. Try again in a moment.",
+    "filtersFailed": "The filters could not be loaded.",
+    "ok": "OK",
+    "filtersApplied": "{count, plural, one {# filter applied.} other {# filters applied.}} Ranking the offers again.",
+    "filtersCleared": "Filters cleared. Ranking the offers again.",
+    "savedSnack": "Saved for later. Find it under Saved.",
+    "reactionFailed": "Your reaction was not saved: Khedma did not answer. The offer is back on top.",
+    "undone": "Undone. {{offer}} is back on top.",
+    "undoFailed": "The undo was not saved: Khedma did not answer. Your reaction still stands."
+  },
+  "saved": {
+    "loading": "Loading your saved offers…",
+    "noCv": {
+      "heading": "Nothing saved yet",
+      "body": "Upload your CV first: you save offers from the matches ranked for your profile."
+    },
+    "loadFailed": "Your saved offers could not be loaded",
+    "lede": "The offers you kept from your matches. Open one to apply on the site that published it.",
+    "later": "Saved for later",
+    "liked": "Offers you liked",
+    "savedOn": "Saved {{date}}",
+    "likedOn": "Liked {{date}}",
+    "remove": "Remove from saved",
+    "removeLabel": "Remove {{title}} from saved",
+    "emptyBefore": "Nothing saved for later. In your matches, the Save button",
+    "emptyKey": "or the ↑ key",
+    "emptyAfter": "keeps an offer here without deciding.",
+    "goToMatches": "Go to your matches",
+    "noLiked": "No liked offers yet.",
+    "gone": "No longer published",
+    "view": "View offer",
+    "removedSnack": "Removed “{{title}}” from saved.",
+    "removeFailed": "The offer could not be removed: Khedma did not answer. Try again in a moment.",
+    "restoreFailed": "The offer could not be saved again: Khedma did not answer. Try again in a moment."
+  },
+  "lab": {
+    "models": {
+      "main": "Multilingual MiniLM",
+      "baseline": "English MiniLM",
+      "mpnet": "Multilingual mpnet",
+      "e5": "Multilingual E5"
+    },
+    "errors": {
+      "session": "Your session ended. Sign in again.",
+      "forbidden": "This account cannot open the lab.",
+      "noApi": "The API does not answer. Start it with uvicorn app.main:app.",
+      "status": "The API answered {{status}}."
+    },
+    "config": {
+      "model": "Model",
+      "fusion": "Fusion",
+      "skills": "Skills",
+      "rules": "Experience and education rules",
+      "late": "Late fusion",
+      "early": "Early fusion",
+      "coverage": "Skill coverage",
+      "cosineLists": "Cosine of skill lists",
+      "cosine": "Cosine",
+      "on": "On",
+      "off": "Off",
+      "rulesShort": "Rules",
+      "describe": "Late fusion, {{skills}}, {{rules}}",
+      "coverageLower": "skill coverage",
+      "cosineLower": "cosine of skills",
+      "rulesOn": "rules on",
+      "rulesOff": "rules off"
+    },
+    "overview": {
+      "title": "Lab overview",
+      "lede": "What candidates see, and what the lab can compare.",
+      "loading": "Loading the configuration…",
+      "candidate": "Candidate interface",
+      "candidateNote": "Every candidate is ranked with this configuration. It is set, from the evaluation results, in",
+      "models": "Embedding models",
+      "hfName": "Hugging Face name",
+      "cvEmbeddings": "CV embeddings",
+      "candidatesTag": "Candidates",
+      "inDb": "In the database",
+      "notComputed": "Not computed",
+      "cvs": "CVs",
+      "testSet": "test-set CVs, labeled for the evaluation",
+      "uploads": "uploaded through the app, {{ready}} ready"
+    },
+    "reactions": {
+      "lede": "What candidates did with the cards of their deck, for each ranking configuration they were shown.",
+      "loading": "Loading the reactions…",
+      "emptyTitle": "No reactions yet",
+      "emptyBody": "Rates appear here once candidates like, dismiss or save cards on their deck. Upload a CV, open Matches and swipe a few cards to see the first row.",
+      "all": "All configurations",
+      "swipedBy": "{count, plural, one {cards swiped by # candidate} other {cards swiped by # candidates}}",
+      "likedLower": "liked",
+      "dismissedLower": "dismissed",
+      "savedLower": "saved",
+      "opened": "offers opened",
+      "byConfig": "By configuration",
+      "config": "Configuration",
+      "swiped": "Swiped",
+      "liked": "Liked",
+      "dismissed": "Dismissed",
+      "saved": "Saved",
+      "rank": "Rank of likes",
+      "rankHelp": "Average rank of the liked cards when they were shown: lower means likes came early in the deck",
+      "now": "Candidates now",
+      "rowCandidates": "{count, plural, one {# candidate} other {# candidates}}, {{opens}} opened",
+      "interval": "95 % interval: {{low}}–{{high}} %",
+      "note": "Rates are shares of the swiped cards; an offer opened before deciding is not a decision and is counted apart. Undone reactions are left out. The band behind each rate is its 95 % interval: when two bands overlap, the testers' reactions do not separate the two configurations."
+    },
+    "catalogue": {
+      "lede": "The job offers are collected again every day: new offers are scraped, closed ones leave the deck, and the new ones are cleaned, given their skills and embedded before candidates see them.",
+      "reload": "Reload",
+      "loading": "Loading the runs…",
+      "summary": "Summary",
+      "shown": "open offers shown to candidates",
+      "waiting": "{{n}} waiting",
+      "waitingHelp": "Open offers whose skills or embeddings are missing; the next run completes them",
+      "last": "last refresh",
+      "never": "never",
+      "neverRest": "refreshed yet",
+      "interval": "95 % interval: {{low}}–{{high}}",
+      "pages": "offer pages fetched ({{fetched}} of {{total}})",
+      "median": "median run",
+      "everyDay": "Every day at",
+      "embedding": "embedding with {{models}}.",
+      "runsWhile": "Runs while this command is running:",
+      "emptyTitle": "No refresh yet",
+      "emptyStart": "Start one from the backend folder with",
+      "emptyOr": "or start the scheduler with",
+      "emptyEach": "Each run appears here with what every step did.",
+      "runs": "Runs",
+      "scheduled": "scheduled",
+      "manual": "manual",
+      "inProgress": "in progress",
+      "stepsLabel": "Steps",
+      "newOffers": "New offers",
+      "closed": "Closed",
+      "pagesFetched": "Pages fetched",
+      "errors": "{{n}} errors",
+      "openOffers": "Open offers",
+      "leftNext": "Left for next run",
+      "note": "A run is partial when a step failed and the steps depending on it were skipped (for instance, skill extraction while Ollama was not running). Offers it could not finish stay hidden from candidates and are completed by the next run. Closed offers are kept in the database for the saved offers and the evaluation.",
+      "status": {
+        "ok": "Complete",
+        "partial": "Partial",
+        "failed": "Failed",
+        "running": "Running"
+      },
+      "steps": {
+        "scrape": "Scrape new offers",
+        "expire": "Expire closed offers",
+        "clean": "Clean and deduplicate",
+        "load": "Load into the database",
+        "skills": "Extract skills (LLM)",
+        "load_skills": "Load the skills",
+        "embed": "Embed with {{model}}"
+      },
+      "stepStatus": {
+        "ok": "done",
+        "failed": "failed",
+        "skipped": "skipped: an earlier step failed"
+      },
+      "in": "in {{duration}}",
+      "colon": ": ",
+      "ago": {
+        "now": "just now",
+        "minutes": "{{n}} min ago",
+        "hours": "{{n}} h ago",
+        "yesterday": "yesterday"
+      }
+    },
+    "grades": {
+      "0": "Not relevant",
+      "1": "Marginal",
+      "2": "Relevant",
+      "3": "Highly relevant"
+    },
+    "presets": {
+      "fusion": {
+        "label": "Early vs late fusion",
+        "question": "One vector per document, or one similarity per field combined with weights?"
+      },
+      "model": {
+        "label": "English vs multilingual model",
+        "question": "Does a model trained on French and English find better offers for French CVs?"
+      },
+      "skills": {
+        "label": "Cosine vs skill coverage",
+        "question": "Compare skill lists as one vector, or check the offer’s skills one by one?"
+      },
+      "rules": {
+        "label": "Without vs with rules",
+        "question": "Do the experience and education penalties push unreachable offers down?"
+      }
+    },
+    "metrics": {
+      "ndcg": {
+        "label": "NDCG@10",
+        "help": "Are the best offers at the top? Uses the 0-3 grades."
+      },
+      "p": {
+        "label": "P@10",
+        "help": "Share of the top 10 that is relevant (grade 2 or 3)."
+      },
+      "r": {
+        "label": "R@10",
+        "help": "Share of the CV’s known relevant offers found in the top 10."
+      },
+      "mrr": {
+        "label": "MRR@10",
+        "help": "How high the first relevant offer is: 1 at rank 1, 0.5 at rank 2…"
+      },
+      "judged": {
+        "label": "Judged",
+        "help": "Share of the top 10 the annotators labeled. Below 100 %, the scores are lower bounds."
+      }
+    },
+    "column": {
+      "noEmbeddings": "(no CV embeddings)",
+      "fusionOf": "Fusion of {{side}}",
+      "skillsOf": "Skill scoring of {{side}}",
+      "lateOnly": "Skill scoring and rules apply to late fusion only.",
+      "pick": "Pick a CV to rank.",
+      "ranking": "Ranking {{side}}",
+      "noOffer": "No offer passes the hard filters for this CV.",
+      "score": "Score {{value}}",
+      "truth": "Ground truth: {{grade}}",
+      "neverSeen": "The annotators never saw this pair",
+      "notJudged": "Not judged",
+      "earlyNote": "Early fusion: one cosine similarity between the whole CV and the whole offer.",
+      "noRequired": "The offer lists no required skill.",
+      "experience": "Experience: {{have}} years for {{asked}} asked.",
+      "education": "Education: {{have}} for {{asked}} asked.",
+      "openKeejob": "Open the offer on Keejob",
+      "noMeta": "No company or city given",
+      "onlyHere": "Only here",
+      "sameRank": "Same rank",
+      "notInTop": "{{side}} does not rank this offer in its top {{n}}",
+      "rankIn": "Rank {{rank}} in {{side}}"
+    },
+    "compare": {
+      "title": "Compare two rankings",
+      "lede": "The same CV, ranked by two configurations. Point at an offer to find it on the other side.",
+      "loading": "Loading the CVs and models…",
+      "noCv": "No CV is ready to rank yet. Load the test set or upload a CV first.",
+      "toolbar": "CV and catalogue",
+      "noTitle": "No job title",
+      "groupTest": "Test set, labeled",
+      "groupUploads": "Uploaded in the app",
+      "years": "{{value}} years",
+      "yearsUnknown": "years unknown",
+      "offersToRank": "Offers to rank",
+      "judged": "Judged catalogue",
+      "judgedHelp": "The offers the annotators judged: the metrics match the evaluation",
+      "live": "Live offers",
+      "liveHelp": "The offers active today, as candidates see them",
+      "cvIn": "CV in {{language}}.",
+      "unknownLanguage": "an unknown language",
+      "noTruth": "No ground truth on the server (data/annotation/qrels.json): labels and metrics are off.",
+      "noLabels": "This CV has no labels in the frozen ground truth.",
+      "uploadNoLabels": "An uploaded CV has no labels: rankings only.",
+      "comparisons": "Comparisons",
+      "readyMade": "Ready-made comparisons",
+      "swap": "Swap A and B",
+      "swapHelp": "Exchange the two configurations",
+      "identical": "A and B use the same configuration: change one side to compare.",
+      "scores": "Scores",
+      "against": "Against the ground truth",
+      "liveCaveat": "Live offers: offers published after the annotation were never judged and count as not relevant.",
+      "metric": "Metric",
+      "noRelevant": "The annotators found no relevant offer for this CV: it is left out of the ranking metrics.",
+      "overlap": "of {{n}} offers in both top {{n}}"
+    }
   }
 }

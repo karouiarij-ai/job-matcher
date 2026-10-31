@@ -1,6 +1,6 @@
 <header class="head">
-  <h2 mat-dialog-title id="filters-title">Filter your matches</h2>
-  <button mat-icon-button mat-dialog-close type="button" aria-label="Close without changing the filters">
+  <h2 mat-dialog-title id="filters-title">{{ 'filters.title' | transloco }}</h2>
+  <button mat-icon-button mat-dialog-close type="button" [attr.aria-label]="'filters.closeNoChange' | transloco">
     <mat-icon>close</mat-icon>
   </button>
 </header>
@@ -8,15 +8,15 @@
 <mat-dialog-content class="content">
   <section class="group" aria-labelledby="f-city">
     <div class="group__head">
-      <h3 id="f-city">City</h3>
+      <h3 id="f-city">{{ 'panel.facts.city' | transloco }}</h3>
       @if (cities().length) {
-        <span class="group__count">{{ cities().length }} selected</span>
+        <span class="group__count">{{ 'filters.selected' | transloco: { count: cities().length } }}</span>
       }
     </div>
     <label class="search">
       <mat-icon aria-hidden="true">search</mat-icon>
-      <input type="search" placeholder="Search a city" autocomplete="off"
-             [value]="query()" (input)="search($event)" aria-label="Search a city" />
+      <input type="search" [placeholder]="'filters.searchCity' | transloco" autocomplete="off"
+             [value]="query()" (input)="search($event)" [attr.aria-label]="'filters.searchCity' | transloco" />
     </label>
     @if (cityOptions().length) {
       <mat-chip-listbox [multiple]="true" aria-labelledby="f-city" class="chips">
@@ -28,19 +28,19 @@
         }
       </mat-chip-listbox>
     } @else {
-      <p class="none">No city matches “{{ query() }}”.</p>
+      <p class="none">{{ 'filters.noCity' | transloco: { query: query() } }}</p>
     }
     @if (hiddenCities() > 0) {
-      <button type="button" class="more" (click)="showAll.set(true)">Show all cities ({{ hiddenCities() }} more)</button>
+      <button type="button" class="more" (click)="showAll.set(true)">{{ 'filters.showAll' | transloco: { count: hiddenCities() } }}</button>
     }
-    <p class="note">No city selected: offers from every city. The numbers are offers in the catalogue.</p>
+    <p class="note">{{ 'filters.cityNote' | transloco }}</p>
   </section>
 
   <section class="group" aria-labelledby="f-contract">
     <div class="group__head">
-      <h3 id="f-contract">Contract type</h3>
+      <h3 id="f-contract">{{ 'filters.contract' | transloco }}</h3>
       @if (picked().length) {
-        <span class="group__count">{{ picked().length }} selected</span>
+        <span class="group__count">{{ 'filters.selected' | transloco: { count: picked().length } }}</span>
       }
     </div>
     <mat-chip-listbox [multiple]="true" aria-labelledby="f-contract" class="chips">
@@ -55,7 +55,7 @@
 
   <section class="group" aria-labelledby="f-score">
     <div class="group__head">
-      <h3 id="f-score">Minimum match score</h3>
+      <h3 id="f-score">{{ 'filters.minScore' | transloco }}</h3>
       <span class="score" [class.score--any]="minScore() === 0" aria-live="polite">{{ minLabel() }}</span>
     </div>
     <mat-slider class="slider" [min]="0" [max]="minMax" [step]="minStep" [discrete]="true"
@@ -63,15 +63,14 @@
       <input matSliderThumb [value]="minScore()" (input)="slide($event)" (change)="slide($event)"
              aria-labelledby="f-score" [attr.aria-valuetext]="minLabel()" />
     </mat-slider>
-    <div class="scale" aria-hidden="true"><span>Any</span><span>{{ minMax }}</span></div>
-    <p class="note">The same score as on the cards, out of 100. A strong match often scores around 60, so a high minimum
-      can leave few offers.</p>
+    <div class="scale" aria-hidden="true"><span>{{ 'filters.any' | transloco }}</span><span>{{ minMax }}</span></div>
+    <p class="note">{{ 'filters.scoreNote' | transloco }}</p>
   </section>
 </mat-dialog-content>
 
 <mat-dialog-actions class="actions">
-  <button mat-button type="button" (click)="clear()" [disabled]="count() === 0">Clear all</button>
+  <button mat-button type="button" (click)="clear()" [disabled]="count() === 0">{{ 'filters.clear' | transloco }}</button>
   <span class="spacer"></span>
-  <button mat-button type="button" mat-dialog-close>Cancel</button>
-  <button mat-flat-button type="button" (click)="apply()">Show matches</button>
+  <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
+  <button mat-flat-button type="button" (click)="apply()">{{ 'filters.apply' | transloco }}</button>
 </mat-dialog-actions>

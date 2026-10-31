@@ -2,12 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { catchError, forkJoin, map, of, startWith } from 'rxjs';
 
 import { AdminApi } from '../../core/api/admin-api';
 import { RankConfigOut, RateOut, ReactionStatsOut, ReactionsOut } from '../../core/api/models';
+import { t } from '../../core/i18n/language';
 import { describe, sameConfig } from '../compare/lab-compare';
-import { MODEL_LABEL } from '../overview/overview';
+import { labError, modelLabel, percent } from '../lab-text';
 
 type State =
   | { state: 'loading' }
@@ -26,7 +28,7 @@ type State =
  */
 @Component({
   selector: 'km-lab-reactions',
-  imports: [MatTooltipModule],
+  imports: [MatTooltipModule, TranslocoPipe],
   templateUrl: './reactions.html',
   styleUrl: './reactions.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +52,7 @@ export class LabReactions {
   );
 
   protected modelName(c: RankConfigOut): string {
-    return MODEL_LABEL[c.model] ?? c.model;
+    return modelLabel(c.model);
   }
 
   protected describe(c: RankConfigOut): string {
@@ -62,22 +64,17 @@ export class LabReactions {
   }
 
   protected pct(rate: RateOut | null): string {
-    return rate ? `${Math.round(rate.value * 100)} %` : '–';
+    return rate ? percent(rate.value) : '–';
   }
 
   protected interval(rate: RateOut | null): string {
     return rate
-      ? `95 % interval: ${Math.round(rate.low * 100)}–${Math.round(rate.high * 100)} %`
+      ? t('lab.reactions.interval', { low: Math.round(rate.low * 100), high: Math.round(rate.high * 100) })
       : '';
   }
 
   private message(err: HttpErrorResponse): string {
-    if (err.status === 401 || err.status === 403) {
-      // sessionExpiredInterceptor already sends a signed-out person to sign in.
-      return err.status === 401 ? 'Your session ended. Sign in again.' : 'This account cannot open the lab.';
-    }
-    return err.status === 0
-      ? 'The API does not answer. Start it with uvicorn app.main:app.'
-      : `The API answered ${err.status}.`;
+    // On a 401, sessionExpiredInterceptor already sends a signed-out person to sign in.
+    return labError(err);
   }
 }

@@ -1,42 +1,41 @@
 <header class="head">
-  <h1 class="km-page-title">Lab overview</h1>
-  <p class="km-page-lede">What candidates see, and what the lab can compare.</p>
+  <h1 class="km-page-title">{{ 'lab.overview.title' | transloco }}</h1>
+  <p class="km-page-lede">{{ 'lab.overview.lede' | transloco }}</p>
 </header>
 
 @let d = data();
 @if (d.state === 'loading') {
-  <p class="muted">Loading the configuration…</p>
+  <p class="muted">{{ 'lab.overview.loading' | transloco }}</p>
 } @else if (d.state === 'error') {
   <p class="error" role="alert">{{ d.message }}</p>
 } @else {
   <section class="block">
-    <h2>Candidate interface</h2>
-    <p class="muted">Every candidate is ranked with this configuration. It changes in
-      <code>backend/app/config.py</code> once the evaluation picks the final one.</p>
+    <h2>{{ 'lab.overview.candidate' | transloco }}</h2>
+    <p class="muted">{{ 'lab.overview.candidateNote' | transloco }} <code>backend/app/config.py</code>.</p>
     <dl class="config">
-      <div><dt>Model</dt><dd>{{ label[d.config.candidate_config.model] ?? d.config.candidate_config.model }}</dd></div>
-      <div><dt>Fusion</dt><dd>{{ d.config.candidate_config.fusion === 'late' ? 'Late fusion' : 'Early fusion' }}</dd></div>
-      <div><dt>Skills</dt><dd>{{ d.config.candidate_config.skills === 'coverage' ? 'Skill coverage' : 'Cosine of skill lists' }}</dd></div>
-      <div><dt>Experience and education rules</dt><dd>{{ d.config.candidate_config.rules ? 'On' : 'Off' }}</dd></div>
+      <div><dt>{{ 'lab.config.model' | transloco }}</dt><dd>{{ modelLabel(d.config.candidate_config.model) }}</dd></div>
+      <div><dt>{{ 'lab.config.fusion' | transloco }}</dt><dd>{{ (d.config.candidate_config.fusion === 'late' ? 'lab.config.late' : 'lab.config.early') | transloco }}</dd></div>
+      <div><dt>{{ 'lab.config.skills' | transloco }}</dt><dd>{{ (d.config.candidate_config.skills === 'coverage' ? 'lab.config.coverage' : 'lab.config.cosineLists') | transloco }}</dd></div>
+      <div><dt>{{ 'lab.config.rules' | transloco }}</dt><dd>{{ (d.config.candidate_config.rules ? 'lab.config.on' : 'lab.config.off') | transloco }}</dd></div>
     </dl>
   </section>
 
   <section class="block">
-    <h2>Embedding models</h2>
+    <h2>{{ 'lab.overview.models' | transloco }}</h2>
     <div class="table-wrap km-scroll-x">
       <table>
         <thead>
-          <tr><th>Model</th><th>Hugging Face name</th><th>CV embeddings</th></tr>
+          <tr><th>{{ 'lab.config.model' | transloco }}</th><th>{{ 'lab.overview.hfName' | transloco }}</th><th>{{ 'lab.overview.cvEmbeddings' | transloco }}</th></tr>
         </thead>
         <tbody>
           @for (m of models(); track m.alias) {
             <tr>
               <td>
                 {{ m.label }}
-                @if (m.isCandidateModel) { <span class="tag">Candidates</span> }
+                @if (m.isCandidateModel) { <span class="tag">{{ 'lab.overview.candidatesTag' | transloco }}</span> }
               </td>
               <td><code>{{ m.name }}</code></td>
-              <td [class.yes]="m.embedded">{{ m.embedded ? 'In the database' : 'Not computed' }}</td>
+              <td [class.yes]="m.embedded">{{ (m.embedded ? 'lab.overview.inDb' : 'lab.overview.notComputed') | transloco }}</td>
             </tr>
           }
         </tbody>
@@ -46,10 +45,10 @@
 
   @if (counts(); as c) {
     <section class="block">
-      <h2>CVs</h2>
+      <h2>{{ 'lab.overview.cvs' | transloco }}</h2>
       <div class="counts">
-        <p><strong>{{ c.testSet }}</strong> test-set CVs, labeled for the evaluation</p>
-        <p><strong>{{ c.uploads }}</strong> uploaded through the app, {{ c.ready }} ready</p>
+        <p><strong>{{ c.testSet }}</strong> {{ 'lab.overview.testSet' | transloco }}</p>
+        <p><strong>{{ c.uploads }}</strong> {{ 'lab.overview.uploads' | transloco: { ready: c.ready } }}</p>
       </div>
     </section>
   }

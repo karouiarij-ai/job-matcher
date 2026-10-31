@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { RecommendationOut } from '../../core/api/models';
 import { points, ringSegments } from './match-explain';
+import { t } from '../../core/i18n/language';
 
 const R = 42;
 const C = 2 * Math.PI * R;
@@ -70,7 +71,7 @@ export class ScoreRing {
   protected readonly hatchId = `km-hatch-${nextId++}`;
 
   protected readonly value = computed(() => points(this.rec().score));
-  protected readonly label = computed(() => `Match score ${this.value()} out of 100`);
+  protected readonly label = computed(() => t('card.scoreLabel', { value: this.value() }));
 
   /**
    * One dash per arc. A dash of length L starting at fraction f of the

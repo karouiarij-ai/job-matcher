@@ -1,4 +1,5 @@
 import { Fusion, LabEvaluationOut, RankConfigOut, SkillsMode } from '../../core/api/models';
+import { t } from '../../core/i18n/language';
 
 /**
  * What the comparison page computes from two lab rankings: pure functions,
@@ -10,18 +11,19 @@ import { Fusion, LabEvaluationOut, RankConfigOut, SkillsMode } from '../../core/
 
 export type LabConfig = RankConfigOut;
 
-/** Ground-truth grades of the annotation guide. */
+/** Ground-truth grades of the annotation guide (translation keys). */
 export const LABEL_TEXT: Record<number, string> = {
-  0: 'Not relevant',
-  1: 'Marginal',
-  2: 'Relevant',
-  3: 'Highly relevant',
+  0: 'lab.grades.0',
+  1: 'lab.grades.1',
+  2: 'lab.grades.2',
+  3: 'lab.grades.3',
 };
 
 export interface Preset {
   id: string;
+  /** Translation key. */
   label: string;
-  /** What the comparison isolates, shown as the preset's tooltip. */
+  /** What the comparison isolates, shown as the preset's tooltip (translation key). */
   question: string;
   a: LabConfig;
   b: LabConfig;
@@ -37,29 +39,29 @@ const LATE: LabConfig = { model: 'main', fusion: 'late', skills: 'coverage', rul
 export const PRESETS: Preset[] = [
   {
     id: 'fusion',
-    label: 'Early vs late fusion',
-    question: 'One vector per document, or one similarity per field combined with weights?',
+    label: 'lab.presets.fusion.label',
+    question: 'lab.presets.fusion.question',
     a: { ...LATE, fusion: 'early' },
     b: LATE,
   },
   {
     id: 'model',
-    label: 'English vs multilingual model',
-    question: 'Does a model trained on French and English find better offers for French CVs?',
+    label: 'lab.presets.model.label',
+    question: 'lab.presets.model.question',
     a: { ...LATE, model: 'baseline' },
     b: LATE,
   },
   {
     id: 'skills',
-    label: 'Cosine vs skill coverage',
-    question: 'Compare skill lists as one vector, or check the offer’s skills one by one?',
+    label: 'lab.presets.skills.label',
+    question: 'lab.presets.skills.question',
     a: { ...LATE, skills: 'cosine' },
     b: LATE,
   },
   {
     id: 'rules',
-    label: 'Without vs with rules',
-    question: 'Do the experience and education penalties push unreachable offers down?',
+    label: 'lab.presets.rules.label',
+    question: 'lab.presets.rules.question',
     a: { ...LATE, rules: false },
     b: LATE,
   },
@@ -87,8 +89,11 @@ export function presetOf(a: LabConfig, b: LabConfig): Preset | undefined {
 
 /** A configuration in plain words, without the model: "Late fusion, skill coverage, rules on". */
 export function describe(c: LabConfig): string {
-  if (c.fusion === 'early') return 'Early fusion';
-  return `Late fusion, ${c.skills === 'coverage' ? 'skill coverage' : 'cosine of skills'}, rules ${c.rules ? 'on' : 'off'}`;
+  if (c.fusion === 'early') return t('lab.config.early');
+  return t('lab.config.describe', {
+    skills: t(c.skills === 'coverage' ? 'lab.config.coverageLower' : 'lab.config.cosineLower'),
+    rules: t(c.rules ? 'lab.config.rulesOn' : 'lab.config.rulesOff'),
+  });
 }
 
 // ---------------------------------------------------------------- the page address
@@ -161,29 +166,13 @@ export interface MetricRow {
   delta: number | null;
 }
 
-/** The metrics of the main results table, in its order. */
+/** The metrics of the main results table, in its order; label and help are translation keys. */
 const METRICS: Omit<MetricRow, 'a' | 'b' | 'delta'>[] = [
-  {
-    key: 'NDCG@10',
-    label: 'NDCG@10',
-    help: 'Are the best offers at the top? Uses the 0-3 grades.',
-  },
-  { key: 'P@10', label: 'P@10', help: 'Share of the top 10 that is relevant (grade 2 or 3).' },
-  {
-    key: 'R@10',
-    label: 'R@10',
-    help: 'Share of the CV’s known relevant offers found in the top 10.',
-  },
-  {
-    key: 'MRR@10',
-    label: 'MRR@10',
-    help: 'How high the first relevant offer is: 1 at rank 1, 0.5 at rank 2…',
-  },
-  {
-    key: 'judged@10',
-    label: 'Judged',
-    help: 'Share of the top 10 the annotators labeled. Below 100 %, the scores are lower bounds.',
-  },
+  { key: 'NDCG@10', label: 'lab.metrics.ndcg.label', help: 'lab.metrics.ndcg.help' },
+  { key: 'P@10', label: 'lab.metrics.p.label', help: 'lab.metrics.p.help' },
+  { key: 'R@10', label: 'lab.metrics.r.label', help: 'lab.metrics.r.help' },
+  { key: 'MRR@10', label: 'lab.metrics.mrr.label', help: 'lab.metrics.mrr.help' },
+  { key: 'judged@10', label: 'lab.metrics.judged.label', help: 'lab.metrics.judged.help' },
 ];
 
 export function metricRows(a: LabEvaluationOut | null, b: LabEvaluationOut | null): MetricRow[] {
@@ -193,7 +182,7 @@ export function metricRows(a: LabEvaluationOut | null, b: LabEvaluationOut | nul
   return METRICS.filter((m) => (ma && m.key in ma) || (mb && m.key in mb)).map((m) => {
     const va = ma?.[m.key] ?? null;
     const vb = mb?.[m.key] ?? null;
-    return { ...m, a: va, b: vb, delta: va !== null && vb !== null ? vb - va : null };
+    return { ...m, label: t(m.label), help: t(m.help), a: va, b: vb, delta: va !== null && vb !== null ? vb - va : null };
   });
 }
 

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { RecommendationOut, SkillsMode } from '../../core/api/models';
+import { t } from '../../core/i18n/language';
 import {
   breakdownRows,
   coverageSentence,
@@ -33,7 +35,7 @@ export const SUMMARY_CHIPS = 8;
  */
 @Component({
   selector: 'km-match-card',
-  imports: [MatIconModule, ScoreRing],
+  imports: [MatIconModule, ScoreRing, TranslocoPipe],
   templateUrl: './match-card.html',
   styleUrl: './match-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,9 +89,9 @@ export class MatchCard {
     const req = this.rec().requirements;
     const lines: { kind: string; text: string; meets: boolean }[] = [];
     const exp = req?.experience ? experienceLine(req.experience) : null;
-    if (exp) lines.push({ kind: 'Experience', text: exp.text, meets: exp.state === 'meets' });
+    if (exp) lines.push({ kind: t('explain.fields.description'), text: exp.text, meets: exp.state === 'meets' });
     const edu = req?.education ? educationLine(req.education) : null;
-    if (edu) lines.push({ kind: 'Education', text: edu.text, meets: edu.state === 'meets' });
+    if (edu) lines.push({ kind: t('card.education'), text: edu.text, meets: edu.state === 'meets' });
     return lines.sort((a, b) => Number(a.meets) - Number(b.meets));
   });
 }

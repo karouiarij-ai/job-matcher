@@ -4,8 +4,10 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { FacetValue, FacetsOut } from '../../core/api/models';
+import { t } from '../../core/i18n/language';
 import { DeckFilters, MIN_SCORE_MAX, MIN_SCORE_STEP, NO_FILTERS, activeCount, clampScore } from './deck-filters';
 
 export interface FilterPanelData {
@@ -27,7 +29,7 @@ export const TOP_CITIES = 12;
  */
 @Component({
   selector: 'km-filter-panel',
-  imports: [MatButtonModule, MatChipsModule, MatDialogModule, MatIconModule, MatSliderModule],
+  imports: [MatButtonModule, MatChipsModule, MatDialogModule, MatIconModule, MatSliderModule, TranslocoPipe],
   templateUrl: './filter-panel.html',
   styleUrl: './filter-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,7 +71,7 @@ export class FilterPanel {
   );
 
   protected readonly minLabel = computed(() =>
-    this.minScore() > 0 ? `At least ${this.minScore()} / 100` : 'Any score',
+    this.minScore() > 0 ? t('filters.atLeast', { value: this.minScore() }) : t('filters.anyScore'),
   );
 
   protected hasCity(value: string): boolean {
@@ -99,7 +101,7 @@ export class FilterPanel {
     this.minScore.set(clampScore((event.target as HTMLInputElement).valueAsNumber));
   }
 
-  protected readonly sliderLabel = (value: number) => (value > 0 ? `${value}` : 'Any');
+  protected readonly sliderLabel = (value: number) => (value > 0 ? `${value}` : t('filters.any'));
 
   protected clear(): void {
     this.cities.set([...NO_FILTERS.cities]);

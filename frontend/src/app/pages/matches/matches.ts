@@ -19,11 +19,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription } from 'rxjs';
 
 import { CandidateApi } from '../../core/api/api';
 import { FacetsOut, RecommendationOut, SkillsMode } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import { t } from '../../core/i18n/language';
 import { problemText } from '../../core/ui/problems';
 import { StateMessage } from '../../core/ui/state';
 import {
@@ -62,7 +64,8 @@ const PHONE = '(max-width: 600px)';
 /** Deck messages open at the top: at the bottom they would cover Undo and the reaction buttons. */
 const TOP = { verticalPosition: 'top' } as const;
 
-const PAST: Record<Reaction, string> = { like: 'Liked', dismiss: 'Passed', save: 'Saved' };
+/** What the screen reader says after a reaction (translation keys). */
+const PAST: Record<Reaction, string> = { like: 'deck.past.like', dismiss: 'deck.past.dismiss', save: 'deck.past.save' };
 
 const KEYS: Record<string, Reaction | 'undo'> = {
   ArrowRight: 'like',
@@ -123,7 +126,7 @@ interface Drag {
  */
 @Component({
   selector: 'km-matches',
-  imports: [MatButtonModule, MatIconModule, MatSnackBarModule, MatchCard, NgTemplateOutlet, RouterLink, StateMessage],
+  imports: [MatButtonModule, MatIconModule, MatSnackBarModule, MatchCard, NgTemplateOutlet, RouterLink, StateMessage, TranslocoPipe],
   templateUrl: './matches.html',
   styleUrl: './matches.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -181,7 +184,8 @@ export class Matches implements OnInit {
   protected readonly canUndo = computed(() => this.history().length > 0);
   protected readonly tally = computed(() => {
     const c = this.counts();
-    const parts = [c.like && `${c.like} liked`, c.save && `${c.save} saved`, c.dismiss && `${c.dismiss} passed`];
+    const parts = [c.like && t('deck.tally.like', { count: c.like }), c.save && t('deck.tally.save', { count: c.save }),
+      c.dismiss && t('deck.tally.dismiss', { count: c.dismiss })];
     return parts.filter(Boolean).join(', ');
   });
 
@@ -276,7 +280,7 @@ export class Matches implements OnInit {
           this.fetching.set(false);
           this.fetchError.set(
             err.status === 409
-              ? 'Your profile is being updated. Try again in a moment.'
+              ? t('deck.updating')
               : problemText(err),
           );
         },
@@ -304,7 +308,7 @@ export class Matches implements OnInit {
         },
         error: (err: unknown) => {
           this.openingFilters.set(false);
-          this.snack.open(`The filters could not be loaded. ${problemText(err)}`, 'OK', { ...TOP, duration: 5000 });
+          this.snack.open(`${t('deck.filtersFailed')} ${problemText(err)}`, t('deck.ok'), { ...TOP, duration: 5000 });
         },
       });
   }
@@ -395,7 +399,7 @@ export class Matches implements OnInit {
     this.dealt.set(0);
     this.nextRank = 1;
     const n = this.filterCount();
-    this.announce.set(n ? `${n} filter${n > 1 ? 's' : ''} applied. Ranking the offers again.` : 'Filters cleared. Ranking the offers again.');
+    this.announce.set(n ? t('deck.filtersApplied', { count: n }) : t('deck.filtersCleared'));
     this.refill();
   }
 
@@ -421,13 +425,13 @@ export class Matches implements OnInit {
     this.dx.set(0);
     this.count(reaction, +1);
     const next = this.front();
-    this.announce.set(`${PAST[reaction]} ${offerName(item.rec)}.` + (next ? ` Next: ${offerName(next.rec)}.` : ''));
+    this.announce.set(t(PAST[reaction], { offer: offerName(item.rec) }) + (next ? ` ${t('deck.next', { offer: offerName(next.rec) })}` : ''));
     const entry: Done = { item, reaction, eventId: null };
     this.history.update((h) => [...h, entry]);
     this.post(entry);
     if (reaction === 'save') {
       this.snack
-        .open('Saved for later. Find it under Saved.', 'Undo', { ...TOP, duration: 5000 })
+        .open(t('deck.savedSnack'), t('deck.undo'), { ...TOP, duration: 5000 })
         .onAction()
         .subscribe(() => this.undo());
     }
@@ -459,7 +463,7 @@ export class Matches implements OnInit {
           this.history.update((h) => h.filter((e) => e !== entry));
           this.count(entry.reaction, -1);
           this.queue.update((q) => [entry.item, ...q]);
-          this.snack.open('Your reaction was not saved: Khedma did not answer. The offer is back on top.', 'OK', { ...TOP, duration: 6000 });
+          this.snack.open(t('deck.reactionFailed'), t('deck.ok'), { ...TOP, duration: 6000 });
           this.settled();
         },
       });
@@ -491,7 +495,7 @@ export class Matches implements OnInit {
     this.history.update((h) => h.slice(0, -1));
     this.count(entry.reaction, -1);
     this.queue.update((q) => [entry.item, ...q]);
-    this.announce.set(`Undone. ${offerName(entry.item.rec)} is back on top.`);
+    this.announce.set(t('deck.undone', { offer: offerName(entry.item.rec) }));
     this.inFlight.update((n) => n + 1);
     this.api
       .undo(this.candidateId, entry.eventId)
@@ -502,7 +506,7 @@ export class Matches implements OnInit {
           // The reaction still stands on the server: show the deck as it is there.
           this.queue.update((q) => q.filter((i) => i !== entry.item));
           this.count(entry.reaction, +1);
-          this.snack.open('The undo was not saved: Khedma did not answer. Your reaction still stands.', 'OK', { ...TOP, duration: 6000 });
+          this.snack.open(t('deck.undoFailed'), t('deck.ok'), { ...TOP, duration: 6000 });
           this.settled();
         },
       });

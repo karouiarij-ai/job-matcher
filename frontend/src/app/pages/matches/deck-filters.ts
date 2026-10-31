@@ -1,6 +1,7 @@
 import { ParamMap, Params } from '@angular/router';
 
 import { DeckQuery } from '../../core/api/models';
+import { t } from '../../core/i18n/language';
 
 /**
  * The candidate's filters on the deck (UX requirements: location, contract
@@ -79,7 +80,7 @@ export function chipsOf(f: DeckFilters): FilterChip[] {
   return [
     ...f.cities.map((c) => ({ kind: 'city' as const, value: c, label: c })),
     ...f.contracts.map((c) => ({ kind: 'contract' as const, value: c, label: c })),
-    ...(f.minScore > 0 ? [{ kind: 'min' as const, value: String(f.minScore), label: `Score ≥ ${f.minScore}` }] : []),
+    ...(f.minScore > 0 ? [{ kind: 'min' as const, value: String(f.minScore), label: t('filters.chipMin', { value: f.minScore }) }] : []),
   ];
 }
 

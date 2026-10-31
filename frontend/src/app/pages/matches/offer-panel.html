@@ -2,27 +2,27 @@
 
 <header class="head">
   <div class="who">
-    <p class="kicker">#{{ data.rank }} for you · match {{ score }} / 100</p>
+    <p class="kicker">{{ 'panel.kicker' | transloco: { rank: data.rank, score: score } }}</p>
     <h2 mat-dialog-title id="offer-title">{{ r.title }}</h2>
     @if (r.company) {
       <p class="company">{{ r.company }}</p>
     }
   </div>
-  <button mat-icon-button mat-dialog-close type="button" aria-label="Close the offer details">
+  <button mat-icon-button mat-dialog-close type="button" [attr.aria-label]="'panel.close' | transloco">
     <mat-icon>close</mat-icon>
   </button>
 </header>
 
 <mat-dialog-content class="content">
   <section class="part part--why" aria-labelledby="o-why">
-    <h3 class="part__title" id="o-why">Why this match</h3>
+    <h3 class="part__title" id="o-why">{{ 'panel.why' | transloco }}</h3>
     <km-match-why [rec]="r" [skillsMode]="data.skillsMode ?? null" />
   </section>
 
-  <h3 class="part__title part__title--offer" id="o-offer">The offer</h3>
+  <h3 class="part__title part__title--offer" id="o-offer">{{ 'panel.offer' | transloco }}</h3>
 
   <section class="group" aria-labelledby="o-facts">
-    <h3 id="o-facts">At a glance</h3>
+    <h3 id="o-facts">{{ 'card.glance' | transloco }}</h3>
     <dl class="facts">
       @for (f of facts(); track f.label) {
         <div class="fact" [class.fact--missing]="f.missing" [class.fact--flag]="f.flag">
@@ -35,7 +35,7 @@
 
   @if (languages().length) {
     <section class="group" aria-labelledby="o-lang">
-      <h3 id="o-lang">Languages asked for</h3>
+      <h3 id="o-lang">{{ 'panel.languages' | transloco }}</h3>
       <ul class="langs">
         @for (l of languages(); track l.name) {
           <li class="lang" [class.lang--reads]="l.reads">
@@ -46,13 +46,13 @@
         }
       </ul>
       @if (hasUnread()) {
-        <p class="note">Languages missing from your CV do not hide the offer. If you speak them, add them to your profile.</p>
+        <p class="note">{{ 'panel.languagesNote' | transloco }}</p>
       }
     </section>
   }
 
   <section class="group" aria-labelledby="o-desc">
-    <h3 id="o-desc">Description</h3>
+    <h3 id="o-desc">{{ 'panel.description' | transloco }}</h3>
     @if (paragraphs().length) {
       <div class="desc">
         @for (p of paragraphs(); track $index) {
@@ -60,11 +60,11 @@
         }
       </div>
     } @else {
-      <p class="note">The offer has no description.</p>
+      <p class="note">{{ 'panel.noDescription' | transloco }}</p>
     }
     @if (r.url) {
       <a class="view" [href]="r.url" target="_blank" rel="noopener noreferrer" (click)="open()">
-        View the original offer<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> (opens in a new tab)</span>
+        {{ 'card.viewOriginal' | transloco }}<mat-icon aria-hidden="true">open_in_new</mat-icon><span class="sr"> {{ 'card.newTab' | transloco }}</span>
       </a>
     }
   </section>
@@ -72,12 +72,12 @@
 
 <mat-dialog-actions class="actions">
   <button mat-stroked-button type="button" class="act act--pass" (click)="react('dismiss')">
-    <mat-icon aria-hidden="true">close</mat-icon>Pass
+    <mat-icon aria-hidden="true">close</mat-icon>{{ 'actions.pass' | transloco }}
   </button>
   <button mat-stroked-button type="button" class="act" (click)="react('save')">
-    <mat-icon aria-hidden="true">bookmark</mat-icon>Save
+    <mat-icon aria-hidden="true">bookmark</mat-icon>{{ 'actions.save' | transloco }}
   </button>
   <button mat-flat-button type="button" class="act act--like" (click)="react('like')">
-    <mat-icon aria-hidden="true">favorite</mat-icon>Like
+    <mat-icon aria-hidden="true">favorite</mat-icon>{{ 'actions.like' | transloco }}
   </button>
 </mat-dialog-actions>

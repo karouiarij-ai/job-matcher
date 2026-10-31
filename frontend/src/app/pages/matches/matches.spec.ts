@@ -369,6 +369,7 @@ describe('Matches deck with filters', () => {
     req.flush(page(ids(1, BATCH)));
     deck.openFilters();
     http.expectOne('/api/offers/facets').flush({ cities: [{ value: 'Tunis', count: 300 }], contract_types: [] });
+    TestBed.tick();   // the dialog's translated text renders on the next change detection
     expect(document.body.textContent).toContain('Filter your matches');
     deck.dialog.closeAll();
     deck.openFilters();
