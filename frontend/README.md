@@ -27,6 +27,7 @@ production and serve the build with the API behind `/api`:
 ```bash
 npx ng build
 python tools/serve.py          # http://localhost:4300, API at http://127.0.0.1:8000
+python tools/serve.py --host 0.0.0.0   # also on http://<laptop IP>:4300 for a phone on the same Wi-Fi
 ```
 
 In Chrome or Edge, the install button appears in the address bar, and

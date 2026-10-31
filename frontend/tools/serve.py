@@ -10,15 +10,20 @@ to index.html, and forwards /api/... to FastAPI with the /api prefix removed
     npx ng build
     python tools/serve.py                       # http://localhost:4300
     python tools/serve.py --port 4300 --api http://127.0.0.1:8000
+    python tools/serve.py --host 0.0.0.0        # also reachable from a phone on the same Wi-Fi
 
 Browsers allow service workers on https:// and on localhost only. To try the
 installed app on a phone, connect it by USB and use Chrome's port forwarding
 (chrome://inspect, "Port forwarding": 4300 -> localhost:4300), then open
-http://localhost:4300 on the phone.
+http://localhost:4300 on the phone. With --host 0.0.0.0 a phone on the same
+network opens http://<laptop IP>:4300 and uses the app in its browser; over
+plain http on an IP address the browser does not run the service worker, so
+installation needs localhost (USB forwarding) or an https:// address.
 """
 import argparse
 import http.client
 import os
+import socket
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -105,11 +110,27 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--port", type=int, default=4300)
     ap.add_argument("--api", default="http://127.0.0.1:8000", help="FastAPI address")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="address to listen on; 0.0.0.0 opens the server to the local network")
     args = ap.parse_args()
     if not os.path.isfile(os.path.join(DIST, "index.html")):
         sys.exit(f"No build in {DIST}: run `npx ng build` first.")
     print(f"Khedma on http://localhost:{args.port}  (API: {args.api})")
-    ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(args.api)).serve_forever()
+    if args.host == "0.0.0.0":
+        print(f"On the local network: http://{lan_ip()}:{args.port}")
+    ThreadingHTTPServer((args.host, args.port), make_handler(args.api)).serve_forever()
+
+
+def lan_ip() -> str:
+    """The address other devices on the network use to reach this computer."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.0.2.1", 9))  # no packet is sent: this only picks the outgoing interface
+        return s.getsockname()[0]
+    except OSError:
+        return "<this computer's IP>"
+    finally:
+        s.close()
 
 
 if __name__ == "__main__":
