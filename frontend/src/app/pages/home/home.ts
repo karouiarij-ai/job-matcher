@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { AuthService } from '../../core/auth';
 import { CandidateSession } from '../../core/candidate-session';
@@ -11,7 +12,7 @@ import { sampleMatch } from './sample-match';
 
 @Component({
   selector: 'km-home',
-  imports: [MatButtonModule, MatIconModule, MatchCard, RouterLink],
+  imports: [MatButtonModule, MatIconModule, MatchCard, RouterLink, TranslocoPipe],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

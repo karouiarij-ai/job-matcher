@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -13,11 +12,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription, interval, startWith, switchMap, takeWhile } from 'rxjs';
 
 import { CandidateApi } from '../../core/api/api';
 import { CandidateDetail } from '../../core/api/models';
 import { CandidateSession } from '../../core/candidate-session';
+import { t } from '../../core/i18n/language';
 import {
   ACCEPT,
   STEPS,
@@ -38,7 +39,7 @@ const POLL_MS = 2000;
 
 @Component({
   selector: 'km-upload',
-  imports: [DecimalPipe, MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, MatIconModule, RouterLink, TranslocoPipe],
   templateUrl: './upload.html',
   styleUrl: './upload.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -162,7 +163,7 @@ export class Upload implements OnInit {
         error: () => {
           this.stop();
           this.phase.set({ kind: 'failed',
-            message: 'Lost contact with the server while your CV was being read. Reload the page.' });
+            message: t('upload.errors.lostContact') });
         },
       });
   }

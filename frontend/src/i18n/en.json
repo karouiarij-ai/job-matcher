@@ -76,5 +76,118 @@
       "heading": "You are offline",
       "body": "Khedma needs the internet to rank offers and save your reactions. This page comes back by itself once you are connected."
     }
+  },
+  "auth": {
+    "intro": {
+      "titleSignUp": "One account, your CV, your matches.",
+      "titleSignIn": "Welcome back.",
+      "private": "Your CV is visible to you only. Your name, email and phone are removed before any matching.",
+      "devices": "Find your profile, matches and saved offers on any device.",
+      "daily": "New offers from Keejob every day, ranked for your profile."
+    },
+    "headingSignUp": "Create your account",
+    "headingSignIn": "Sign in",
+    "haveAccount": "Already have an account?",
+    "newHere": "New to Khedma?",
+    "createAccount": "Create an account",
+    "email": "Email",
+    "password": "Password",
+    "hidePassword": "Hide the password",
+    "showPassword": "Show the password",
+    "passwordHint": "At least {{min}} characters. A short sentence is easy to remember.",
+    "creating": "Creating your account…",
+    "signingIn": "Signing in…",
+    "submitSignUp": "Create my account",
+    "errors": {
+      "emailMissing": "Enter your email address",
+      "emailInvalid": "Enter a valid email address",
+      "passwordMissing": "Enter your password",
+      "passwordShort": "Use at least {{min}} characters",
+      "passwordLong": "Use at most {{max}} characters",
+      "passwordIsEmail": "Do not use your email address as the password.",
+      "noAnswer": "The server does not answer. Try again in a moment.",
+      "wrong": "Wrong email or password.",
+      "taken": "An account already uses this email. Sign in instead.",
+      "tooMany": "Too many failed attempts. Try again later.",
+      "tooManyIn": "Too many failed attempts. Try again in {{minutes}} min.",
+      "signUpFailed": "The account could not be created. Try again.",
+      "signInFailed": "Signing in failed. Try again."
+    }
+  },
+  "home": {
+    "kickerReturning": "Welcome back",
+    "kickerNew": "One step left: your CV",
+    "title": "Send your CV once. See the jobs that fit it, and why.",
+    "ledeReturning": "New offers from Keejob arrive every day, and your matches are ranked again for your profile. Correct your profile at any time: the ranking follows.",
+    "ledeGuest": "Khedma reads your CV in French or English and compares it with the job offers published in Tunisia this month. Every match shows the skills you already have and the ones the employer is still looking for.",
+    "createAccount": "Create my account",
+    "haveAccount": "I already have one",
+    "seeMatches": "See my matches",
+    "reviewProfile": "Review my profile",
+    "uploadCv": "Upload my CV",
+    "sampleLabel": "An example match card, with an invented offer",
+    "sampleTag": "Example",
+    "stepsLabel": "How it works",
+    "steps": {
+      "uploadTitle": "Upload your CV",
+      "uploadText": "PDF or Word, up to 5 MB. Your name, email and phone are removed before any matching.",
+      "checkTitle": "Check what we understood",
+      "checkText": "Your skills, experience and languages appear as a profile you can correct.",
+      "swipeTitle": "Swipe through your matches",
+      "swipeText": "Keep the offers you like, skip the others, and open the original listing on Keejob."
+    }
+  },
+  "upload": {
+    "title": "Upload your CV",
+    "lede": "French or English, PDF or Word. Reading it takes about a minute.",
+    "drop": "Drop your CV here, or",
+    "chooseFile": "choose a file",
+    "chooseCv": "Choose your CV",
+    "formats": "PDF or .docx, up to 5 MB",
+    "replacing": "You already have a profile. A new CV replaces it in your matches.",
+    "privacy": "Your name, email and phone number are removed before anything is analysed, and the CV is read by a model running on this server, not sent to an online service.",
+    "sending": "Sending your CV",
+    "progress": "Upload",
+    "reading": "Reading your CV",
+    "elapsed": "{{seconds}} s. It usually takes about a minute: most of it is the language model at work.",
+    "queued": "Another CV is being read first. Yours starts right after.",
+    "stepDone": "done",
+    "stepNow": "in progress",
+    "stepWaiting": "waiting",
+    "steps": {
+      "reading": "Reading the file",
+      "readingDetail": "Text extraction, then your name, email and phone are removed",
+      "understanding": "Understanding your CV",
+      "understandingDetail": "A local language model finds your skills, jobs, degrees and languages",
+      "embedding": "Building your profile",
+      "embeddingDetail": "Your profile becomes vectors that can be compared with every offer"
+    },
+    "ready": "Your profile is ready",
+    "reused": "You uploaded this exact file before, so its profile was reused.",
+    "found": "Here is what we found. Check it before looking at your matches.",
+    "fields": {
+      "title": "Job title",
+      "experience": "Experience",
+      "skills": "Skills",
+      "languages": "Languages"
+    },
+    "someSkills": "Some of your skills",
+    "skip": "Skip to my matches",
+    "failedTitle": "We could not read this CV",
+    "another": "Upload another file",
+    "errors": {
+      "format": "Choose a PDF or a Word (.docx) file.",
+      "tooBigSize": "This file is {{size}} MB. The limit is 5 MB.",
+      "empty": "This file is empty.",
+      "tooBig": "This file is larger than 5 MB.",
+      "notReal": "This file is not a real PDF or Word document. Export your CV again and retry.",
+      "failed": "The upload failed (error {{status}}). Try again.",
+      "unreadable": "Your CV could not be read. Try another file.",
+      "parserDown": "The service that reads CVs is not available right now. Try again in a few minutes.",
+      "interrupted": "The server restarted while your CV was being read. Upload it again.",
+      "nothing": "No job title, skills or experience were found in this file. Is it a scanned image? Try a text PDF.",
+      "unreadableHint": "Your CV could not be read. Try another file, ideally a PDF exported from Word.",
+      "lostContact": "Lost contact with the server while your CV was being read. Reload the page."
+    }
   }
 }

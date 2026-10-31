@@ -7,8 +7,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { AuthService, landing, safeNext } from '../../core/auth';
+import { t } from '../../core/i18n/language';
 
 export { landing } from '../../core/auth';
 import { CandidateSession } from '../../core/candidate-session';
@@ -27,7 +29,7 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  */
 @Component({
   selector: 'km-auth-page',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink, TranslocoPipe],
   templateUrl: './auth-page.html',
   styleUrl: './auth-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,13 +69,13 @@ export class AuthPage {
 
   protected emailProblem(): string | null {
     const email = this.email.trim();
-    if (!email) return 'Enter your email address';
-    return EMAIL.test(email) ? null : 'Enter a valid email address';
+    if (!email) return t('auth.errors.emailMissing');
+    return EMAIL.test(email) ? null : t('auth.errors.emailInvalid');
   }
 
   protected passwordProblem(): string | null {
-    if (!this.password) return 'Enter your password';
-    if (this.signUp() && this.password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters`;
+    if (!this.password) return t('auth.errors.passwordMissing');
+    if (this.signUp() && this.password.length < PASSWORD_MIN) return t('auth.errors.passwordShort', { min: PASSWORD_MIN });
     return null;
   }
 
@@ -100,12 +102,34 @@ export class AuthPage {
   }
 }
 
+/** The API's refusals (app/accounts.py), recognised by their English text and said in the interface language. */
+const API_PROBLEMS: Record<string, string> = {
+  'Enter a valid email address': 'auth.errors.emailInvalid',
+  'Do not use your email address as the password': 'auth.errors.passwordIsEmail',
+};
+
+/**
+ * The API answers in English (its messages are also read in logs and in
+ * /docs); the interface says the same thing in its own language, keyed on
+ * the status code, and on the text for the few 422 cases.
+ */
 export function authErrorMessage(err: HttpErrorResponse, signUp: boolean): string {
   const detail = typeof err.error?.detail === 'string' ? err.error.detail : null;
-  if (err.status === 0) return 'The server does not answer. Try again in a moment.';
-  if (err.status === 401) return 'Wrong email or password.';
-  if (err.status === 409) return 'An account already uses this email. Sign in instead.';
-  if (err.status === 429) return detail ?? 'Too many failed attempts. Try again later.';
-  if (err.status === 422 && detail) return detail.endsWith('.') ? detail : `${detail}.`;
-  return signUp ? 'The account could not be created. Try again.' : 'Signing in failed. Try again.';
+  if (err.status === 0) return t('auth.errors.noAnswer');
+  if (err.status === 401) return t('auth.errors.wrong');
+  if (err.status === 409) return t('auth.errors.taken');
+  if (err.status === 429) {
+    const minutes = detail?.match(/(\d+)\s*min/)?.[1];
+    return minutes ? t('auth.errors.tooManyIn', { minutes }) : t('auth.errors.tooMany');
+  }
+  if (err.status === 422 && detail) {
+    const known = API_PROBLEMS[detail.replace(/\.$/, '')];
+    if (known) return t(known);
+    const min = detail.match(/at least (\d+) characters/)?.[1];
+    if (min) return t('auth.errors.passwordShort', { min });
+    const max = detail.match(/at most (\d+) characters/)?.[1];
+    if (max) return t('auth.errors.passwordLong', { max });
+    return detail.endsWith('.') ? detail : `${detail}.`;
+  }
+  return t(signUp ? 'auth.errors.signUpFailed' : 'auth.errors.signInFailed');
 }

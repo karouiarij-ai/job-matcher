@@ -2,22 +2,22 @@
   <section class="intro" aria-hidden="true">
     <p class="intro__kicker">khedma <span lang="ar" dir="rtl">خدمة</span></p>
     <p class="intro__title">
-      @if (signUp()) { One account, your CV, your matches. } @else { Welcome back. }
+      {{ (signUp() ? 'auth.intro.titleSignUp' : 'auth.intro.titleSignIn') | transloco }}
     </p>
     <ul class="intro__points">
-      <li><mat-icon>lock</mat-icon><span>Your CV is visible to you only. Your name, email and phone are removed before any matching.</span></li>
-      <li><mat-icon>devices</mat-icon><span>Find your profile, matches and saved offers on any device.</span></li>
-      <li><mat-icon>bolt</mat-icon><span>New offers from Keejob every day, ranked for your profile.</span></li>
+      <li><mat-icon>lock</mat-icon><span>{{ 'auth.intro.private' | transloco }}</span></li>
+      <li><mat-icon>devices</mat-icon><span>{{ 'auth.intro.devices' | transloco }}</span></li>
+      <li><mat-icon>bolt</mat-icon><span>{{ 'auth.intro.daily' | transloco }}</span></li>
     </ul>
   </section>
 
   <form class="card" (ngSubmit)="submit()" novalidate>
-    <h1>{{ signUp() ? 'Create your account' : 'Sign in' }}</h1>
+    <h1>{{ (signUp() ? 'auth.headingSignUp' : 'auth.headingSignIn') | transloco }}</h1>
     <p class="lede">
       @if (signUp()) {
-        Already have an account? <a [routerLink]="['/sign-in']" [queryParams]="switchQuery()">Sign in</a>
+        {{ 'auth.haveAccount' | transloco }} <a [routerLink]="['/sign-in']" [queryParams]="switchQuery()">{{ 'auth.headingSignIn' | transloco }}</a>
       } @else {
-        New to Khedma? <a [routerLink]="['/sign-up']" [queryParams]="switchQuery()">Create an account</a>
+        {{ 'auth.newHere' | transloco }} <a [routerLink]="['/sign-up']" [queryParams]="switchQuery()">{{ 'auth.createAccount' | transloco }}</a>
       }
     </p>
 
@@ -26,7 +26,7 @@
     }
 
     <mat-form-field appearance="outline">
-      <mat-label>Email</mat-label>
+      <mat-label>{{ 'auth.email' | transloco }}</mat-label>
       <input matInput id="email" name="email" type="email" inputmode="email" autocomplete="username"
              autocapitalize="off" spellcheck="false" required [(ngModel)]="email" [errorStateMatcher]="emailState"
              [attr.aria-invalid]="submitted() && !!emailProblem()" />
@@ -36,28 +36,28 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Password</mat-label>
+      <mat-label>{{ 'auth.password' | transloco }}</mat-label>
       <input matInput id="password" name="password" required [(ngModel)]="password" [errorStateMatcher]="passwordState"
              [type]="showPassword() ? 'text' : 'password'"
              [attr.autocomplete]="signUp() ? 'new-password' : 'current-password'"
              [attr.aria-invalid]="submitted() && !!passwordProblem()" />
       <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())"
-              [attr.aria-label]="showPassword() ? 'Hide the password' : 'Show the password'"
+              [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | transloco"
               [attr.aria-pressed]="showPassword()">
         <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
       </button>
       @if (submitted() && passwordProblem()) {
         <mat-hint class="hint--error" role="alert">{{ passwordProblem() }}</mat-hint>
       } @else if (signUp()) {
-        <mat-hint>At least {{ passwordMin }} characters. A short sentence is easy to remember.</mat-hint>
+        <mat-hint>{{ 'auth.passwordHint' | transloco: { min: passwordMin } }}</mat-hint>
       }
     </mat-form-field>
 
     <button mat-flat-button class="submit" type="submit" [disabled]="busy()">
       @if (busy()) {
-        {{ signUp() ? 'Creating your account…' : 'Signing in…' }}
+        {{ (signUp() ? 'auth.creating' : 'auth.signingIn') | transloco }}
       } @else {
-        {{ signUp() ? 'Create my account' : 'Sign in' }}
+        {{ (signUp() ? 'auth.submitSignUp' : 'auth.headingSignIn') | transloco }}
       }
     </button>
   </form>

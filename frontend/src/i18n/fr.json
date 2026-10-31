@@ -76,5 +76,118 @@
       "heading": "Vous êtes hors ligne",
       "body": "Khedma a besoin d’internet pour classer les offres et enregistrer vos réactions. Cette page revient d’elle-même dès que vous êtes connecté."
     }
+  },
+  "auth": {
+    "intro": {
+      "titleSignUp": "Un compte, votre CV, vos offres.",
+      "titleSignIn": "Bon retour parmi nous.",
+      "private": "Votre CV n’est visible que par vous. Votre nom, votre e-mail et votre téléphone sont retirés avant tout rapprochement.",
+      "devices": "Retrouvez votre profil, vos offres et vos favoris sur tous vos appareils.",
+      "daily": "De nouvelles offres Keejob chaque jour, classées pour votre profil."
+    },
+    "headingSignUp": "Créer votre compte",
+    "headingSignIn": "Se connecter",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "newHere": "Nouveau sur Khedma ?",
+    "createAccount": "Créer un compte",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "passwordHint": "Au moins {{min}} caractères. Une courte phrase se retient facilement.",
+    "creating": "Création de votre compte…",
+    "signingIn": "Connexion…",
+    "submitSignUp": "Créer mon compte",
+    "errors": {
+      "emailMissing": "Saisissez votre adresse e-mail",
+      "emailInvalid": "Saisissez une adresse e-mail valide",
+      "passwordMissing": "Saisissez votre mot de passe",
+      "passwordShort": "Utilisez au moins {{min}} caractères",
+      "passwordLong": "Utilisez au plus {{max}} caractères",
+      "passwordIsEmail": "N’utilisez pas votre adresse e-mail comme mot de passe.",
+      "noAnswer": "Le serveur ne répond pas. Réessayez dans un instant.",
+      "wrong": "E-mail ou mot de passe incorrect.",
+      "taken": "Un compte utilise déjà cet e-mail. Connectez-vous plutôt.",
+      "tooMany": "Trop de tentatives échouées. Réessayez plus tard.",
+      "tooManyIn": "Trop de tentatives échouées. Réessayez dans {{minutes}} min.",
+      "signUpFailed": "Le compte n’a pas pu être créé. Réessayez.",
+      "signInFailed": "La connexion a échoué. Réessayez."
+    }
+  },
+  "home": {
+    "kickerReturning": "Bon retour",
+    "kickerNew": "Plus qu’une étape : votre CV",
+    "title": "Envoyez votre CV une fois. Voyez les offres qui lui correspondent, et pourquoi.",
+    "ledeReturning": "De nouvelles offres Keejob arrivent chaque jour, et vos offres sont classées à nouveau pour votre profil. Corrigez votre profil quand vous voulez : le classement suit.",
+    "ledeGuest": "Khedma lit votre CV en français ou en anglais et le compare aux offres d’emploi publiées en Tunisie ce mois-ci. Chaque offre montre les compétences que vous avez déjà et celles que l’employeur recherche encore.",
+    "createAccount": "Créer mon compte",
+    "haveAccount": "J’ai déjà un compte",
+    "seeMatches": "Voir mes offres",
+    "reviewProfile": "Vérifier mon profil",
+    "uploadCv": "Envoyer mon CV",
+    "sampleLabel": "Un exemple de carte d’offre, avec une offre inventée",
+    "sampleTag": "Exemple",
+    "stepsLabel": "Comment ça marche",
+    "steps": {
+      "uploadTitle": "Envoyez votre CV",
+      "uploadText": "PDF ou Word, jusqu’à 5 Mo. Votre nom, votre e-mail et votre téléphone sont retirés avant tout rapprochement.",
+      "checkTitle": "Vérifiez ce que nous avons compris",
+      "checkText": "Vos compétences, votre expérience et vos langues forment un profil que vous pouvez corriger.",
+      "swipeTitle": "Faites défiler vos offres",
+      "swipeText": "Gardez les offres qui vous plaisent, passez les autres et ouvrez l’annonce d’origine sur Keejob."
+    }
+  },
+  "upload": {
+    "title": "Envoyer votre CV",
+    "lede": "En français ou en anglais, au format PDF ou Word. La lecture prend environ une minute.",
+    "drop": "Déposez votre CV ici, ou",
+    "chooseFile": "choisissez un fichier",
+    "chooseCv": "Choisir votre CV",
+    "formats": "PDF ou .docx, 5 Mo maximum",
+    "replacing": "Vous avez déjà un profil. Un nouveau CV le remplace pour vos offres.",
+    "privacy": "Votre nom, votre e-mail et votre numéro de téléphone sont retirés avant toute analyse, et le CV est lu par un modèle qui tourne sur ce serveur, sans être envoyé à un service en ligne.",
+    "sending": "Envoi de votre CV",
+    "progress": "Envoi",
+    "reading": "Lecture de votre CV",
+    "elapsed": "{{seconds}} s. Cela prend en général environ une minute, surtout pour le modèle de langue.",
+    "queued": "Un autre CV est en cours de lecture. Le vôtre suit juste après.",
+    "stepDone": "terminé",
+    "stepNow": "en cours",
+    "stepWaiting": "en attente",
+    "steps": {
+      "reading": "Lecture du fichier",
+      "readingDetail": "Extraction du texte, puis retrait de votre nom, e-mail et téléphone",
+      "understanding": "Compréhension de votre CV",
+      "understandingDetail": "Un modèle de langue local repère vos compétences, postes, diplômes et langues",
+      "embedding": "Construction de votre profil",
+      "embeddingDetail": "Votre profil devient des vecteurs comparables à chaque offre"
+    },
+    "ready": "Votre profil est prêt",
+    "reused": "Vous aviez déjà envoyé ce fichier : son profil a été réutilisé.",
+    "found": "Voici ce que nous avons trouvé. Vérifiez-le avant de consulter vos offres.",
+    "fields": {
+      "title": "Poste",
+      "experience": "Expérience",
+      "skills": "Compétences",
+      "languages": "Langues"
+    },
+    "someSkills": "Quelques-unes de vos compétences",
+    "skip": "Passer à mes offres",
+    "failedTitle": "Nous n’avons pas pu lire ce CV",
+    "another": "Envoyer un autre fichier",
+    "errors": {
+      "format": "Choisissez un fichier PDF ou Word (.docx).",
+      "tooBigSize": "Ce fichier fait {{size}} Mo. La limite est de 5 Mo.",
+      "empty": "Ce fichier est vide.",
+      "tooBig": "Ce fichier dépasse 5 Mo.",
+      "notReal": "Ce fichier n’est pas un vrai document PDF ou Word. Exportez à nouveau votre CV et réessayez.",
+      "failed": "L’envoi a échoué (erreur {{status}}). Réessayez.",
+      "unreadable": "Votre CV n’a pas pu être lu. Essayez un autre fichier.",
+      "parserDown": "Le service qui lit les CV n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
+      "interrupted": "Le serveur a redémarré pendant la lecture de votre CV. Envoyez-le à nouveau.",
+      "nothing": "Aucun poste, aucune compétence ni expérience n’a été trouvé dans ce fichier. S’agit-il d’une image scannée ? Essayez un PDF texte.",
+      "unreadableHint": "Votre CV n’a pas pu être lu. Essayez un autre fichier, idéalement un PDF exporté depuis Word.",
+      "lostContact": "Le contact avec le serveur a été perdu pendant la lecture de votre CV. Rechargez la page."
+    }
   }
 }

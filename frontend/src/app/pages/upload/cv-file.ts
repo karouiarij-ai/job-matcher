@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ProcessingStage } from '../../core/api/models';
+import { formatNumber, t } from '../../core/i18n/language';
 
 /** Same limits as the API (backend/app/uploads.py), checked before sending. */
 export const MAX_BYTES = 5 * 1024 * 1024;
@@ -10,13 +11,13 @@ export const ACCEPT = '.pdf,.docx';
 export function fileProblem(file: File): string | null {
   const name = file.name.toLowerCase();
   if (!name.endsWith('.pdf') && !name.endsWith('.docx')) {
-    return 'Choose a PDF or a Word (.docx) file.';
+    return t('upload.errors.format');
   }
   if (file.size > MAX_BYTES) {
-    return `This file is ${(file.size / 2 ** 20).toFixed(1)} MB. The limit is 5 MB.`;
+    return t('upload.errors.tooBigSize', { size: formatNumber(file.size / 2 ** 20, { maximumFractionDigits: 1 }) });
   }
   if (file.size === 0) {
-    return 'This file is empty.';
+    return t('upload.errors.empty');
   }
   return null;
 }
@@ -25,32 +26,33 @@ export function fileProblem(file: File): string | null {
 export function uploadErrorMessage(err: HttpErrorResponse): string {
   switch (err.status) {
     case 0:
-      return 'Khedma could not be reached. Check your internet connection, then try again.';
+      return t('common.problem.unreachable');
     case 413:
-      return 'This file is larger than 5 MB.';
+      return t('upload.errors.tooBig');
     case 415:
-      return 'This file is not a real PDF or Word document. Export your CV again and retry.';
+      return t('upload.errors.notReal');
     default:
-      return `The upload failed (error ${err.status}). Try again.`;
+      return t('upload.errors.failed', { status: err.status });
   }
 }
 
 /** What to tell the candidate when the parsing failed (the API's error field). */
 export function parsingErrorMessage(error: string | null): string {
-  if (!error) return 'Your CV could not be read. Try another file.';
+  if (!error) return t('upload.errors.unreadable');
   if (error.includes('Ollama')) {
     // A server-side fault the candidate cannot fix: the lab shows the details.
-    return 'The service that reads CVs is not available right now. Try again in a few minutes.';
+    return t('upload.errors.parserDown');
   }
   if (error.startsWith('interrupted')) {
-    return 'The server restarted while your CV was being read. Upload it again.';
+    return t('upload.errors.interrupted');
   }
   if (error.includes('nothing to embed')) {
-    return 'No job title, skills or experience were found in this file. Is it a scanned image? Try a text PDF.';
+    return t('upload.errors.nothing');
   }
-  return 'Your CV could not be read. Try another file, ideally a PDF exported from Word.';
+  return t('upload.errors.unreadableHint');
 }
 
+/** label and detail are translation keys. */
 export interface StageStep {
   stage: ProcessingStage;
   label: string;
@@ -59,12 +61,9 @@ export interface StageStep {
 
 /** The steps of the background task, in order (backend/app/uploads.py). */
 export const STEPS: StageStep[] = [
-  { stage: 'reading', label: 'Reading the file',
-    detail: 'Text extraction, then your name, email and phone are removed' },
-  { stage: 'understanding', label: 'Understanding your CV',
-    detail: 'A local language model finds your skills, jobs, degrees and languages' },
-  { stage: 'embedding', label: 'Building your profile',
-    detail: 'Your profile becomes vectors that can be compared with every offer' },
+  { stage: 'reading', label: 'upload.steps.reading', detail: 'upload.steps.readingDetail' },
+  { stage: 'understanding', label: 'upload.steps.understanding', detail: 'upload.steps.understandingDetail' },
+  { stage: 'embedding', label: 'upload.steps.embedding', detail: 'upload.steps.embeddingDetail' },
 ];
 
 /** -1 while queued, then the index of the current step in STEPS. */

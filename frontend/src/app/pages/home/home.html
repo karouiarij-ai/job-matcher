@@ -1,41 +1,34 @@
 <section class="hero">
   <div class="hero__text">
     @switch (visitor()) {
-      @case ('returning') { <p class="kicker">Welcome back</p> }
-      @case ('new') { <p class="kicker">One step left: your CV</p> }
+      @case ('returning') { <p class="kicker">{{ 'home.kickerReturning' | transloco }}</p> }
+      @case ('new') { <p class="kicker">{{ 'home.kickerNew' | transloco }}</p> }
     }
-    <h1>Send your CV once. See the jobs that fit it, and why.</h1>
+    <h1>{{ 'home.title' | transloco }}</h1>
     <p class="lede">
-      @if (visitor() === 'returning') {
-        New offers from Keejob arrive every day, and your matches are ranked again for your
-        profile. Correct your profile at any time: the ranking follows.
-      } @else {
-        Khedma reads your CV in French or English and compares it with the job offers
-        published in Tunisia this month. Every match shows the skills you already have
-        and the ones the employer is still looking for.
-      }
+      {{ (visitor() === 'returning' ? 'home.ledeReturning' : 'home.ledeGuest') | transloco }}
     </p>
     <div class="actions">
       @if (!auth.signedIn()) {
-        <a mat-flat-button routerLink="/sign-up">Create my account</a>
-        <a mat-button routerLink="/sign-in">I already have one</a>
+        <a mat-flat-button routerLink="/sign-up">{{ 'home.createAccount' | transloco }}</a>
+        <a mat-button routerLink="/sign-in">{{ 'home.haveAccount' | transloco }}</a>
       } @else if (candidate.hasCv()) {
-        <a mat-flat-button routerLink="/matches">See my matches</a>
-        <a mat-button routerLink="/profile">Review my profile</a>
+        <a mat-flat-button routerLink="/matches">{{ 'home.seeMatches' | transloco }}</a>
+        <a mat-button routerLink="/profile">{{ 'home.reviewProfile' | transloco }}</a>
       } @else {
-        <a mat-flat-button routerLink="/upload">Upload my CV</a>
+        <a mat-flat-button routerLink="/upload">{{ 'home.uploadCv' | transloco }}</a>
       }
       @if (pwa.canInstall()) {
         <button mat-stroked-button type="button" class="install" (click)="pwa.install()">
-          <mat-icon aria-hidden="true">install_mobile</mat-icon>Install the app
+          <mat-icon aria-hidden="true">install_mobile</mat-icon>{{ 'shell.install' | transloco }}
         </button>
       }
     </div>
   </div>
 
   <!-- Wide screens: what a match looks like, with invented data. Not interactive. -->
-  <figure class="sample" aria-label="An example match card, with an invented offer">
-    <span class="sample__tag" aria-hidden="true">Example</span>
+  <figure class="sample" [attr.aria-label]="'home.sampleLabel' | transloco">
+    <span class="sample__tag" aria-hidden="true">{{ 'home.sampleTag' | transloco }}</span>
     <div class="sample__pile" inert aria-hidden="true">
       <span class="sample__under"></span>
       <km-match-card [rec]="sample" [rank]="1" skillsMode="cosine" />
@@ -43,20 +36,20 @@
   </figure>
 </section>
 
-<ol class="steps" aria-label="How it works">
+<ol class="steps" [attr.aria-label]="'home.stepsLabel' | transloco">
   <li>
     <mat-icon aria-hidden="true">upload_file</mat-icon>
-    <h2>Upload your CV</h2>
-    <p>PDF or Word, up to 5 MB. Your name, email and phone are removed before any matching.</p>
+    <h2>{{ 'home.steps.uploadTitle' | transloco }}</h2>
+    <p>{{ 'home.steps.uploadText' | transloco }}</p>
   </li>
   <li>
     <mat-icon aria-hidden="true">edit_note</mat-icon>
-    <h2>Check what we understood</h2>
-    <p>Your skills, experience and languages appear as a profile you can correct.</p>
+    <h2>{{ 'home.steps.checkTitle' | transloco }}</h2>
+    <p>{{ 'home.steps.checkText' | transloco }}</p>
   </li>
   <li>
     <mat-icon aria-hidden="true">swipe</mat-icon>
-    <h2>Swipe through your matches</h2>
-    <p>Keep the offers you like, skip the others, and open the original listing on Keejob.</p>
+    <h2>{{ 'home.steps.swipeTitle' | transloco }}</h2>
+    <p>{{ 'home.steps.swipeText' | transloco }}</p>
   </li>
 </ol>
