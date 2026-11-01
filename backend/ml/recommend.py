@@ -4,7 +4,8 @@ Early fusion: the candidate's 'full' vector (title + skills + description)
 is compared with each offer's 'full' vector. Both are L2-normalized, so the
 cosine similarity is their dot product; pgvector's `<#>` operator returns
 the negative dot product, which is why scores are `-(a <#> b)` and offers
-are sorted by `a <#> b` ascending.
+are sorted by `a <#> b` ascending, ties broken by offer id so rankings are
+reproducible (as in late fusion).
 
 Hard filters are applied in the same SQL query, before ranking
 (pre-filtering): duplicates and inactive offers are never shown, the offer
@@ -138,7 +139,7 @@ FROM candidate_embeddings c
 JOIN offer_embeddings e ON e.model = c.model AND e.field = c.field
 JOIN offers o ON o.id = e.offer_id
 WHERE {' AND '.join(where)}
-ORDER BY e.embedding <#> c.embedding
+ORDER BY e.embedding <#> c.embedding, o.id
 LIMIT %(k)s
 """
     return sql, params

@@ -92,3 +92,7 @@ def test_no_required_language_filter_for_a_candidate_speaking_all_blocking_langu
 def test_no_language_filter_when_languages_are_unknown():
     sql, params = build_early_query(Filters(languages=[]))
     assert params == {} and "required_languages" not in sql
+
+def test_early_ranking_breaks_ties_by_offer_id():
+    sql, _ = build_early_query(Filters())
+    assert "ORDER BY e.embedding <#> c.embedding, o.id" in sql
