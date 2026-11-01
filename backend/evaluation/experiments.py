@@ -43,8 +43,15 @@ its own family of planned comparisons, fixed here before ranking them:
 3. Does it repair skill coverage, on the main model and on E5?
 4. Does normalized E5 beat the final configuration of iteration 1?
 
-They are evaluated apart (``evaluate_iteration2``), so the tables and tests
-of iteration 1 are reproduced unchanged.
+Step I3 fuses the rankings of the systems that won on different sectors in
+iteration 1 with Reciprocal Rank Fusion (evaluation/fusion.py, k = 60, not
+tuned): the final configuration, E5 late fusion and TF-IDF, and the two
+2-system variants. Its family, also fixed before ranking: each fusion
+against the final configuration of iteration 1, and the 3-system fusion
+against TF-IDF.
+
+Each step is evaluated apart (``evaluate_iteration2``), so the tables and
+tests of iteration 1 are reproduced unchanged.
 
 The primary metric is NDCG@10 (graded, top-heavy, the metric the final
 configuration is chosen on); the tests and the Holm correction are run on it.
@@ -66,6 +73,9 @@ METHOD_LABELS = {
     "late+rules": "Late fusion (cosine) + rules",
     "coverage": "Late fusion (coverage)",
     "coverage+rules": "Late fusion (coverage) + rules",
+    "rrf-main+e5+tfidf": "RRF: final v1.0 + E5 late + TF-IDF",
+    "rrf-main+tfidf": "RRF: final v1.0 + TF-IDF",
+    "rrf-main+e5": "RRF: final v1.0 + E5 late",
 }
 # Shorter names for the table rows, where "fusion" is implied by the caption.
 METHOD_SHORT = {
@@ -75,6 +85,9 @@ METHOD_SHORT = {
     "late+rules": "Late (cosine) + rules",
     "coverage": "Late (coverage)",
     "coverage+rules": "Late (coverage) + rules",
+    "rrf-main+e5+tfidf": "RRF: final v1.0 + E5 late + TF-IDF",
+    "rrf-main+tfidf": "RRF: final v1.0 + TF-IDF",
+    "rrf-main+e5": "RRF: final v1.0 + E5 late",
 }
 MODEL_LABELS = {
     "main": "Multilingual MiniLM-L12",
@@ -88,6 +101,13 @@ TUNED = "+tuned"
 NORM = "+norm"
 ITERATION2_METHODS = ("late+norm", "late+rules+norm", "coverage+norm", "coverage+rules+norm")
 FINAL_V1 = "late+rules:main"   # final configuration of iteration 1 (v1.0)
+
+# Step I3: rank fusions, named without a model (they mix models), with their sources.
+RRF_SYSTEMS = {
+    "rrf-main+e5+tfidf": (FINAL_V1, "late:e5", "tfidf"),
+    "rrf-main+tfidf": (FINAL_V1, "tfidf"),
+    "rrf-main+e5": (FINAL_V1, "late:e5"),
+}
 
 
 def method_label(method: str, short: bool = False) -> str:
@@ -129,6 +149,30 @@ def iteration2_table_systems(models: Sequence[str] = MODELS) -> list[str]:
     """Rows of the iteration 2 table: TF-IDF, then each late method of each model
     followed by its normalized variant, so every pair reads side by side."""
     return ["tfidf"] + [f"{m}:{a}" for a in models for m in ITERATION2_TABLE_METHODS]
+
+
+def is_iteration1(system: str) -> bool:
+    """A system of iteration 1: TF-IDF, a method of METHODS, or its learned-weights variant."""
+    method, model = split_system(system)
+    if model is None:
+        return method == "tfidf"
+    base = method[: -len(TUNED)] if method.endswith(TUNED) else method
+    return base in METHODS
+
+
+RRF_TABLE_SYSTEMS = ("tfidf", FINAL_V1, "late:e5", *RRF_SYSTEMS)
+
+
+def rrf_comparisons(available: Sequence[str]) -> list[tuple[str, str, str]]:
+    """The planned comparisons of step I3 (A expected to be better), fixed before fusing."""
+    family = [
+        ("rrf-main+e5+tfidf", FINAL_V1, "I3: RRF final + E5 + TF-IDF vs final configuration v1.0"),
+        ("rrf-main+tfidf", FINAL_V1, "I3: RRF final + TF-IDF vs final configuration v1.0"),
+        ("rrf-main+e5", FINAL_V1, "I3: RRF final + E5 vs final configuration v1.0"),
+        ("rrf-main+e5+tfidf", "tfidf", "I3: RRF final + E5 + TF-IDF vs TF-IDF"),
+    ]
+    have = set(available)
+    return [(a, b, q) for a, b, q in family if a in have and b in have]
 
 
 def iteration2_comparisons(available: Sequence[str]) -> list[tuple[str, str, str]]:
@@ -359,14 +403,19 @@ def run_comparisons(per_cv: Mapping, cvs: Sequence[str], family: Sequence[tuple[
 
 
 def evaluate_iteration2(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
-                        n_boot: int | None = None, alpha: float = 0.05) -> dict:
-    """Score the runs of the iteration 2 table and test the iteration 2 family.
+                        n_boot: int | None = None, alpha: float = 0.05,
+                        table: Sequence[str] | None = None, family_of=None) -> dict:
+    """Score the runs of one iteration 2 table and test its planned family.
 
-    Only the systems of iteration2_table_systems() are scored, so the
-    result does not depend on which other runs are present.
+    Defaults to step I2 (normalization): iteration2_table_systems() and
+    iteration2_comparisons; step I3 passes RRF_TABLE_SYSTEMS and
+    rrf_comparisons. Only the table's systems are scored, so the result does
+    not depend on which other runs are present.
     """
-    wanted = [s for s in iteration2_table_systems() if s in runs]
+    table = iteration2_table_systems() if table is None else table
+    family_of = family_of or iteration2_comparisons
+    wanted = [s for s in table if s in runs]
     scored = score_runs({s: runs[s] for s in wanted}, qrels, n_boot)
-    family = iteration2_comparisons(wanted)
+    family = family_of(wanted)
     results = run_comparisons(scored["per_cv"], scored["cvs"], family, n_boot, alpha)
     return {**scored, "systems": wanted, "comparisons": results, "primary": PRIMARY}

@@ -165,3 +165,38 @@ def test_evaluate_iteration2_scores_only_its_table():
     assert {(r["a"], r["b"]) for r in result["comparisons"]} == {
         ("late+rules+norm:main", FINAL_V1), ("late+rules+norm:e5", "late+rules:e5"),
         ("late+rules+norm:e5", FINAL_V1)}
+
+
+# ---------------------------------------------------------------- iteration 2, step I3
+from evaluation.experiments import (RRF_SYSTEMS, RRF_TABLE_SYSTEMS, is_iteration1,  # noqa: E402
+                                    rrf_comparisons, system_label)
+
+
+def test_iteration1_systems_exclude_every_iteration2_system():
+    assert all(is_iteration1(s) for s in all_systems())
+    assert is_iteration1("late+rules+tuned:main")
+    assert not any(is_iteration1(s) for s in iteration2_systems())
+    assert not any(is_iteration1(s) for s in RRF_SYSTEMS)
+
+
+def test_rrf_systems_have_labels_and_iteration1_sources():
+    for system, sources in RRF_SYSTEMS.items():
+        assert system_label(system).startswith("RRF")
+        assert all(is_iteration1(s) for s in sources)
+
+
+def test_rrf_family_is_fixed():
+    full = rrf_comparisons(list(RRF_TABLE_SYSTEMS))
+    assert len(full) == 4 and all(q.startswith("I3:") for _, _, q in full)
+    assert sum(b == FINAL_V1 for _, b, _ in full) == 3
+    assert rrf_comparisons(["tfidf", FINAL_V1]) == []
+
+
+def test_evaluate_iteration2_runs_the_rrf_step():
+    qrels = collection()
+    runs = {s: noisy_run(qrels, 1.0, i) for i, s in enumerate(RRF_TABLE_SYSTEMS)}
+    runs["late+rules+norm:main"] = noisy_run(qrels, 1.0, 99)
+    result = evaluate_iteration2(runs, qrels, n_boot=500, table=RRF_TABLE_SYSTEMS,
+                                 family_of=rrf_comparisons)
+    assert result["systems"] == list(RRF_TABLE_SYSTEMS)
+    assert len(result["comparisons"]) == 4

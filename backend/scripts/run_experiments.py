@@ -7,6 +7,8 @@ Usage (from the backend folder):
     python -m scripts.run_experiments evaluate --n-boot 2000   # quicker, for a first look
     python -m scripts.run_experiments rank --iteration2    # the normalized systems of iteration 2
     python -m scripts.run_experiments evaluate-it2
+    python -m scripts.run_experiments fuse                 # RRF of existing runs (step I3)
+    python -m scripts.run_experiments evaluate-it2 --step rrf
 
 rank      Ranks the frozen catalogue of the test collection (the pool's first
           round: offers up to its highest id, after checking they did not
@@ -30,7 +32,13 @@ evaluate-it2  Scores the iteration 2 table (each late method of each model next
           data/evaluation/results_it2.json, per_cv_it2.csv and
           report_assets/tables/tab_it2_results.tex, tab_it2_comparisons.tex.
           `evaluate` ignores the '+norm' runs, so the iteration 1 tables are
-          reproduced unchanged.
+          reproduced unchanged. With --step rrf: the rank fusions of step I3
+          and their family; files suffixed _rrf (results_it2_rrf.json,
+          tab_it2_rrf_results.tex, ...).
+fuse      Builds the Reciprocal Rank Fusion runs of step I3 (evaluation/fusion.py)
+          from the existing run files, with no database: runs/rrf-*.json. Their
+          ranking time is the sum of their sources' (the systems run one after
+          the other; the fusion itself is negligible).
 
 The hard filters are those of the pool: the languages the candidate can read.
 """
@@ -45,9 +53,11 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from evaluation.experiments import (MODELS, NORM, PRIMARY, all_systems, comparisons_table,
-                                    evaluate_all, evaluate_iteration2, iteration2_systems,
-                                    results_table, split_system, system_label, system_order)
+from evaluation.experiments import (MODELS, PRIMARY, RRF_SYSTEMS, RRF_TABLE_SYSTEMS, all_systems,
+                                    comparisons_table, evaluate_all, evaluate_iteration2,
+                                    is_iteration1, iteration2_comparisons, iteration2_systems,
+                                    iteration2_table_systems, results_table, rrf_comparisons,
+                                    split_system, system_label, system_order)
 from evaluation.metrics import metric_names
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -142,10 +152,6 @@ def ordered(systems) -> list[str]:
     return sorted(systems, key=system_order)
 
 
-def is_iteration2(system: str) -> bool:
-    return split_system(system)[0].endswith(NORM)
-
-
 def write_per_cv(path: Path, per_cv: dict, sectors: dict[str, str], latency: dict,
                  order: list[str] | None = None) -> None:
     names = metric_names() + ["judged@10"]
@@ -165,7 +171,7 @@ def cmd_evaluate(args) -> None:
     if not QRELS_FILE.exists():
         raise SystemExit("No qrels.json: run `python -m scripts.annotation_kit freeze` first.")
     qrels_doc = read_json(QRELS_FILE)
-    runs = {s: d for s, d in load_runs(qrels_doc["kit_id"]).items() if not is_iteration2(s)}
+    runs = {s: d for s, d in load_runs(qrels_doc["kit_id"]).items() if is_iteration1(s)}
     if not runs:
         raise SystemExit("No run: run `python -m scripts.run_experiments rank` first.")
     result = evaluate_all({s: d["runs"] for s, d in runs.items()}, qrels_doc["qrels"],
@@ -219,41 +225,64 @@ def cmd_evaluate(args) -> None:
 
 
 # ---------------------------------------------------------------- evaluate-it2
+STEPS = {
+    # step: (systems to rank first, table, family, file suffix, caption, how to produce them)
+    "norm": (iteration2_systems, iteration2_table_systems, iteration2_comparisons, "",
+             "Iteration 2: late fusion with and without per-CV normalization",
+             "python -m scripts.run_experiments rank --iteration2"),
+    "rrf": (lambda: list(RRF_SYSTEMS), lambda: list(RRF_TABLE_SYSTEMS), rrf_comparisons, "_rrf",
+            "Iteration 2: Reciprocal Rank Fusion against its sources",
+            "python -m scripts.run_experiments fuse"),
+}
+
+
+def unjudged_warning(system: str, judged: float) -> str | None:
+    if judged >= 1 - 1e-9:
+        return None
+    return (f"WARNING {system}: {100 * (1 - judged):.1f}% of its top 10 is unjudged; "
+            "its scores are lower bounds.")
+
+
 def cmd_evaluate_it2(args) -> None:
     from scripts.cv_stats import SECTORS_CSV, load_sectors
 
+    new_systems, table_of, family_of, suffix, caption, how = STEPS[args.step]
     if not QRELS_FILE.exists():
         raise SystemExit("No qrels.json: run `python -m scripts.annotation_kit freeze` first.")
     qrels_doc = read_json(QRELS_FILE)
     runs = load_runs(qrels_doc["kit_id"])
-    missing = [s for s in iteration2_systems() if s not in runs]
+    missing = [s for s in new_systems() if s not in runs]
     if missing:
-        print(f"Not ranked yet ({len(missing)}): {', '.join(missing)}\n"
-              "  run `python -m scripts.run_experiments rank --iteration2`")
+        print(f"Not produced yet ({len(missing)}): {', '.join(missing)}\n  run `{how}`")
     result = evaluate_iteration2({s: d["runs"] for s, d in runs.items()}, qrels_doc["qrels"],
-                                 n_boot=args.n_boot)
+                                 n_boot=args.n_boot, table=table_of(), family_of=family_of)
     systems, summary = result["systems"], result["summary"]
     latency = {s: runs[s]["ranking_ms"] for s in systems}
+    width = max(26, max(map(len, systems)) + 2)
 
     print(f"{len(result['cvs'])} CVs evaluated"
           + (f"; left out (no relevant offer): {', '.join(result['excluded'])}" if result["excluded"] else ""))
-    print(f"\n{'system':<26}" + "".join(f"{m:>9}" for m in metric_names()) + f"{'judged':>8}{'ms':>7}")
+    print(f"\n{'system':<{width}}" + "".join(f"{m:>9}" for m in metric_names()) + f"{'judged':>8}{'ms':>7}")
     for s in systems:
         m = summary[s]["mean"]
-        print(f"{s:<26}" + "".join(f"{m[k]:>9.3f}" for k in metric_names())
-              + f"{summary[s]['judged'][10]:>8.2f}{statistics.median(latency[s].values()):>7.0f}")
-    print(f"\nIteration 2 planned comparisons on {PRIMARY} (Holm over {len(result['comparisons'])} tests):")
+        print(f"{s:<{width}}" + "".join(f"{m[k]:>9.3f}" for k in metric_names())
+              + f"{summary[s]['judged'][10]:>8.3f}{statistics.median(latency[s].values()):>7.0f}")
+    print(f"\nPlanned comparisons ({args.step}) on {PRIMARY} (Holm over {len(result['comparisons'])} tests):")
     for r in result["comparisons"]:
-        print(f"  {'*' if r['significant'] else ' '} {r['question']:<50} "
+        print(f"  {'*' if r['significant'] else ' '} {r['question']:<58} "
               f"diff {r['mean_diff']:+.3f} [{r['lo']:+.3f}, {r['hi']:+.3f}]  r {r['r']:+.2f}  "
               f"p {r['p']:.4f}  p_holm {r['p_holm']:.4f}  ({r['n_nonzero']}/{r['n']} CVs differ)")
     for s in systems:
-        if summary[s]["judged"][10] < 1 - 1e-9:
-            print(f"WARNING {s}: {1 - summary[s]['judged'][10]:.0%} of its top 10 is unjudged; "
-                  "its scores are lower bounds.")
+        warning = unjudged_warning(s, summary[s]["judged"][10])
+        if warning:
+            print(warning)
 
-    write_text(EVAL_DIR / "results_it2.json", json.dumps({
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
+    files = {"results": EVAL_DIR / f"results_it2{suffix}.json",
+             "per_cv": EVAL_DIR / f"per_cv_it2{suffix}.csv",
+             "table": TABLES_DIR / f"tab_it2{suffix}_results.tex",
+             "comparisons": TABLES_DIR / f"tab_it2{suffix}_comparisons.tex"}
+    write_text(files["results"], json.dumps({
+        "generated_at": datetime.now().isoformat(timespec="seconds"), "step": args.step,
         "qrels_frozen_at": qrels_doc.get("frozen_at"), "kit_id": qrels_doc["kit_id"],
         "n_boot": args.n_boot, "primary": PRIMARY, "cvs": result["cvs"],
         "excluded": result["excluded"],
@@ -261,19 +290,44 @@ def cmd_evaluate_it2(args) -> None:
                         "median_ranking_ms": statistics.median(latency[s].values())} for s in systems},
         "comparisons": result["comparisons"], "per_cv": result["per_cv"],
     }, indent=1))
-    write_per_cv(EVAL_DIR / "per_cv_it2.csv", result["per_cv"], load_sectors(SECTORS_CSV), latency,
-                 order=systems)
+    write_per_cv(files["per_cv"], result["per_cv"], load_sectors(SECTORS_CSV), latency, order=systems)
     n = len(result["cvs"])
-    write_text(TABLES_DIR / "tab_it2_results.tex", results_table(
-        summary, systems, label="tab:it2-results",
-        caption=rf"Iteration 2: late fusion with and without per-CV normalization ($n = {n}$ CVs; "
-                rf"{PRIMARY} with its 95\% bootstrap interval)"))
-    write_text(TABLES_DIR / "tab_it2_comparisons.tex", comparisons_table(
-        result["comparisons"], label="tab:it2-comparisons",
-        caption=r"Iteration 2: planned comparisons on NDCG@10 (paired, over CVs)"))
-    for path in [EVAL_DIR / "results_it2.json", EVAL_DIR / "per_cv_it2.csv",
-                 TABLES_DIR / "tab_it2_results.tex", TABLES_DIR / "tab_it2_comparisons.tex"]:
+    tag = "it2" + suffix.replace("_", "-")
+    write_text(files["table"], results_table(
+        summary, systems, label=f"tab:{tag}-results",
+        caption=rf"{caption} ($n = {n}$ CVs; {PRIMARY} with its 95\% bootstrap interval)"))
+    write_text(files["comparisons"], comparisons_table(
+        result["comparisons"], label=f"tab:{tag}-comparisons",
+        caption=rf"{caption.split(':')[0]}: planned comparisons on NDCG@10 (paired, over CVs)"))
+    for path in files.values():
         print(f"Written: {shown(path)}")
+
+
+# ---------------------------------------------------------------- fuse
+def cmd_fuse(args) -> None:
+    from evaluation.fusion import K, rrf_runs
+
+    for system, sources in RRF_SYSTEMS.items():
+        missing = [s for s in sources if not run_file(s).exists()]
+        if missing:
+            print(f"SKIP {system}: no run for {', '.join(missing)} (rank them first)")
+            continue
+        data = [read_json(run_file(s)) for s in sources]
+        if len({d["kit_id"] for d in data}) != 1 or len({json.dumps(d["catalog"], sort_keys=True)
+                                                          for d in data}) != 1:
+            raise SystemExit(f"{system}: its sources were ranked for different pools or catalogues")
+        depth = min(d["depth"] for d in data)
+        fused = rrf_runs([d["runs"] for d in data], K, depth)
+        ms = {cv: round(sum(d["ranking_ms"][cv] for d in data), 1) for cv in fused}
+        write_text(run_file(system), json.dumps({
+            "format": "jobmatcher-run/1", "system": system, "depth": depth,
+            "catalog": data[0]["catalog"], "kit_id": data[0]["kit_id"],
+            "fusion": {"method": "rrf", "k": K, "sources": list(sources)},
+            "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "ranking_ms": ms, "runs": fused,
+        }, indent=1))
+        print(f"{system:<20} RRF (k = {K}) of {', '.join(sources)}: {len(fused)} CVs, "
+              f"median {statistics.median(ms.values()):.0f} ms per CV -> {shown(run_file(system))}")
 
 
 def main() -> None:
@@ -288,12 +342,15 @@ def main() -> None:
     p.add_argument("--depth", type=int, default=DEFAULT_DEPTH)
     p = sub.add_parser("evaluate", help="score the iteration 1 runs and export the tables")
     p.add_argument("--n-boot", type=int, default=N_BOOT)
-    p = sub.add_parser("evaluate-it2", help="score the iteration 2 table and its planned comparisons")
+    p = sub.add_parser("evaluate-it2", help="score an iteration 2 table and its planned comparisons")
+    p.add_argument("--step", choices=sorted(STEPS), default="norm",
+                   help="norm: per-CV normalization (I2); rrf: rank fusion (I3)")
     p.add_argument("--n-boot", type=int, default=N_BOOT)
+    sub.add_parser("fuse", help="build the RRF runs of step I3 from the existing runs")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    {"rank": cmd_rank, "evaluate": cmd_evaluate,
-     "evaluate-it2": cmd_evaluate_it2}[args.command](args)
+    {"rank": cmd_rank, "evaluate": cmd_evaluate, "evaluate-it2": cmd_evaluate_it2,
+     "fuse": cmd_fuse}[args.command](args)
 
 
 if __name__ == "__main__":
