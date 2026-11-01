@@ -24,3 +24,11 @@ data/uploads/
 *.blg
 *.synctex.gz
 Rapport Latex/pfe_report_latex/main.pdf
+
+# Local files (backups, drafts, debug output)
+backups/
+*.zip
+scratch_*.py
+report_notes.md
+backend/before_*.txt
+backend/after_*.txt
