@@ -126,3 +126,42 @@ def test_best_method_ignores_the_learned_system():
     from evaluation.experiments import best_method
     means = {"coverage:main": {"NDCG@10": 0.5}, "coverage+tuned:main": {"NDCG@10": 0.9}}
     assert best_method(means) == "coverage"
+
+
+# ---------------------------------------------------------------- iteration 2
+from evaluation.experiments import (FINAL_V1, ITERATION2_METHODS, evaluate_iteration2,  # noqa: E402
+                                    iteration2_comparisons, iteration2_systems,
+                                    iteration2_table_systems, method_label)
+
+
+def test_iteration2_methods_are_kept_apart_from_iteration1():
+    assert not set(ITERATION2_METHODS) & set(METHODS)
+    assert all(s.split(":")[0].endswith("+norm") for s in iteration2_systems())
+    assert not any(s.split(":")[0].endswith("+norm") for s in all_systems())
+    assert len(iteration2_systems()) == 16
+
+
+def test_normalized_methods_are_labeled():
+    assert method_label("late+rules+norm", short=True) == "Late (cosine) + rules, normalized"
+
+
+def test_iteration2_family_is_fixed_and_skips_missing_systems():
+    full = iteration2_comparisons(iteration2_table_systems())
+    assert len(full) == 5 and all(q.startswith("I2:") for _, _, q in full)
+    assert ("late+rules+norm:main", FINAL_V1) in [(a, b) for a, b, _ in full]
+    partial = iteration2_comparisons(["late+rules+norm:main", FINAL_V1])
+    assert [(a, b) for a, b, _ in partial] == [("late+rules+norm:main", FINAL_V1)]
+
+
+def test_evaluate_iteration2_scores_only_its_table():
+    qrels = collection()
+    runs = {s: noisy_run(qrels, 1.0, i) for i, s in enumerate(
+        ["tfidf", "early:main", FINAL_V1, "late+rules+norm:main", "late+rules:e5",
+         "late+rules+norm:e5"])}
+    result = evaluate_iteration2(runs, qrels, n_boot=500)
+    assert "early:main" not in result["summary"]
+    assert result["systems"] == ["tfidf", FINAL_V1, "late+rules+norm:main",
+                                 "late+rules:e5", "late+rules+norm:e5"]
+    assert {(r["a"], r["b"]) for r in result["comparisons"]} == {
+        ("late+rules+norm:main", FINAL_V1), ("late+rules+norm:e5", "late+rules:e5"),
+        ("late+rules+norm:e5", FINAL_V1)}

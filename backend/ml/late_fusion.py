@@ -50,6 +50,23 @@ unrelated lists still score 0.55-0.75; coverage keeps every skill separate
 and is asymmetric (the offer's requirements against the CV). With coverage,
 every recommendation also carries its matched and missing skills.
 
+Per-CV normalization (normalize=True, iteration 2): the models do not use
+the cosine scale the same way. E5 puts every offer between 0.79 and 0.84,
+so a 10% penalty (about 0.08) removes several times the spread of its
+scores and the rules, not the content, decide the ranking; and skill
+coverage, spread over 0.1-0.5, outweighs E5's narrow field similarities
+whatever the weights say. Normalization makes both scale-free, per CV:
+
+    z_k(c, j) = (cos(c_k, j_k) - mean_k) / sd_k      over the CV's eligible offers
+    Z(c, j)   = sum_k w_k z_k(c, j)                   (same redistribution)
+    score     = minmax(Z)(c, j) * (1 - sum_r alpha_r * (1 - rule_r))
+
+so a weight w_k is the field's real share of the ranking, and a 10% penalty
+means the same for every model. Without penalties the min-max step does
+not change the order; with them it gives the factor a positive, bounded
+score to act on. Weights and alpha are unchanged (nothing is tuned). The
+breakdown keeps the raw similarities, which is what the interface shows.
+
 Every recommendation keeps its per-field breakdown (similarity, effective
 weight, contribution), which the interface shows to explain the score.
 
@@ -125,24 +142,60 @@ WHERE {' AND '.join(where)}
     return sql, params
 
 
+def standardize(per_offer: dict[int, dict[str, float]]) -> dict[int, dict[str, float]]:
+    """Each field's similarity as a z-score over the offers that have the field.
+
+    A field with fewer than two values or no spread gives 0 (no information).
+    """
+    values: dict[str, list[float]] = {}
+    for sims in per_offer.values():
+        for field, s in sims.items():
+            values.setdefault(field, []).append(s)
+    stats = {}
+    for field, xs in values.items():
+        mean = sum(xs) / len(xs)
+        sd = (sum((x - mean) ** 2 for x in xs) / len(xs)) ** 0.5
+        stats[field] = (mean, sd)
+    return {oid: {f: (s - stats[f][0]) / stats[f][1] if stats[f][1] > 1e-12 else 0.0
+                  for f, s in sims.items()}
+            for oid, sims in per_offer.items()}
+
+
+def min_max(scores: dict[int, float]) -> dict[int, float]:
+    """Scores rescaled to [0, 1]; all equal gives 1."""
+    if not scores:
+        return {}
+    lo, hi = min(scores.values()), max(scores.values())
+    if hi - lo <= 1e-12:
+        return {oid: 1.0 for oid in scores}
+    return {oid: (v - lo) / (hi - lo) for oid, v in scores.items()}
+
+
 def rank_late(rows, weights: dict[str, float], k: int, min_score: float | None = None,
-              factors: dict[int, float] | None = None) -> list[tuple[int, float, dict[str, FieldScore]]]:
+              factors: dict[int, float] | None = None,
+              normalize: bool = False) -> list[tuple[int, float, dict[str, FieldScore]]]:
     """Fuse (offer_id, field, similarity) rows and return the top k, best first.
 
     `factors` multiplies each offer's fused score (requirement penalties);
-    the minimum score applies to the final score. Ties are broken by offer
-    id, so the ranking is deterministic.
+    the minimum score applies to the final score. normalize=True ranks on
+    per-CV standardized fields and a min-max-scaled fused score (see the
+    module docstring); the breakdown keeps the raw similarities. Ties are
+    broken by offer id, so the ranking is deterministic.
     """
     factors = factors or {}
     per_offer: dict[int, dict[str, float]] = {}
     for oid, field, similarity in rows:
         per_offer.setdefault(oid, {})[field] = float(similarity)
+    raw = {oid: fuse(sims, weights) for oid, sims in per_offer.items()}
+    raw = {oid: f for oid, f in raw.items() if f is not None}
+    if normalize:
+        z = standardize(per_offer)
+        base = min_max({oid: fuse(z[oid], weights)[0] for oid in raw})
+    else:
+        base = {oid: f[0] for oid, f in raw.items()}
     scored = []
-    for oid, sims in per_offer.items():
-        fused = fuse(sims, weights)
-        if fused is None:
-            continue
-        score = fused[0] * factors.get(oid, 1.0)
+    for oid, fused in raw.items():
+        score = base[oid] * factors.get(oid, 1.0)
         if min_score is None or score >= min_score:
             scored.append((oid, score, fused[1]))
     scored.sort(key=lambda t: (-t[1], t[0]))
@@ -284,21 +337,23 @@ def recommend_late(conn, candidate_id: int, model: str, k: int = 10,
                    filters: Filters | None = None,
                    weights: dict[str, float] | None = None,
                    skills: str = "cosine",
-                   penalties: dict[str, float] | None = None) -> list[Recommendation]:
+                   penalties: dict[str, float] | None = None,
+                   normalize: bool = False) -> list[Recommendation]:
     """Top-k offers for a candidate with late fusion, each with its score breakdown.
 
     skills="coverage" scores the skills field by skill coverage instead of
     cosine similarity, and attaches the matched and missing skills.
     penalties (e.g. RULE_PENALTIES) lowers each score by the experience and
     education rules and attaches their details; base_score keeps the score
-    before the penalties.
+    before the penalties. normalize=True ranks on per-CV normalized scores
+    (iteration 2 experiments; see the module docstring).
     """
     filters = filters or Filters()
     weights = check_weights(dict(weights or DEFAULT_WEIGHTS))
     fields = [f for f, w in weights.items() if w > 0]
     rows, matches, rules, factors = late_inputs(conn, candidate_id, model, filters, fields,
                                                 skills, penalties)
-    ranked = rank_late(rows, weights, k, filters.min_score, factors)
+    ranked = rank_late(rows, weights, k, filters.min_score, factors, normalize)
     recs = to_recommendations(conn, [(oid, score) for oid, score, _ in ranked])
     breakdowns = {oid: breakdown for oid, _, breakdown in ranked}
     for rec in recs:

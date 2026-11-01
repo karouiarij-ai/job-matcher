@@ -29,6 +29,23 @@ difference; a small family of planned questions keeps the tests powerful.
 on the main model. Choosing it on the same data is a selection step, stated
 in the report; it only decides which method the model comparisons use.
 
+Iteration 2
+-----------
+The error analysis of iteration 1 traced E5's collapse with the rules and
+with skill coverage to a scale problem (its similarities all lie in
+0.79-0.84). Iteration 2 adds the four late-fusion methods ranked on per-CV
+normalized scores (``+norm``, ml/late_fusion.py), with nothing tuned, and
+its own family of planned comparisons, fixed here before ranking them:
+
+1. Does normalization change the final configuration of iteration 1
+   (late fusion, cosine, rules, main model)?
+2. Does it repair the rule penalties on E5?
+3. Does it repair skill coverage, on the main model and on E5?
+4. Does normalized E5 beat the final configuration of iteration 1?
+
+They are evaluated apart (``evaluate_iteration2``), so the tables and tests
+of iteration 1 are reproduced unchanged.
+
 The primary metric is NDCG@10 (graded, top-heavy, the metric the final
 configuration is chosen on); the tests and the Holm correction are run on it.
 The other metrics are reported with their confidence intervals, without tests.
@@ -68,11 +85,17 @@ MODEL_LABELS = {
 
 
 TUNED = "+tuned"
+NORM = "+norm"
+ITERATION2_METHODS = ("late+norm", "late+rules+norm", "coverage+norm", "coverage+rules+norm")
+FINAL_V1 = "late+rules:main"   # final configuration of iteration 1 (v1.0)
 
 
 def method_label(method: str, short: bool = False) -> str:
-    """Label of a method; a learned-weights variant ('coverage+rules+tuned') says so."""
+    """Label of a method; a learned-weights ('+tuned') or normalized ('+norm') variant says so."""
     labels = METHOD_SHORT if short else METHOD_LABELS
+    if method.endswith(NORM):
+        base = method[: -len(NORM)]
+        return f"{labels.get(base, base)}, normalized"
     if method.endswith(TUNED):
         base = method[: -len(TUNED)]
         return f"{labels.get(base, base)}, learned weights"
@@ -91,6 +114,34 @@ def system_order(system: str, models: Sequence[str] = MODELS) -> tuple:
 def all_systems(models: Sequence[str] = MODELS) -> list[str]:
     """tfidf, then the five methods of each model, in table order."""
     return ["tfidf"] + [f"{m}:{a}" for a in models for m in METHODS]
+
+
+def iteration2_systems(models: Sequence[str] = MODELS) -> list[str]:
+    """The systems of iteration 2: the four normalized methods of each model."""
+    return [f"{m}:{a}" for a in models for m in ITERATION2_METHODS]
+
+
+ITERATION2_TABLE_METHODS = ("late", "late+norm", "late+rules", "late+rules+norm",
+                            "coverage", "coverage+norm", "coverage+rules", "coverage+rules+norm")
+
+
+def iteration2_table_systems(models: Sequence[str] = MODELS) -> list[str]:
+    """Rows of the iteration 2 table: TF-IDF, then each late method of each model
+    followed by its normalized variant, so every pair reads side by side."""
+    return ["tfidf"] + [f"{m}:{a}" for a in models for m in ITERATION2_TABLE_METHODS]
+
+
+def iteration2_comparisons(available: Sequence[str]) -> list[tuple[str, str, str]]:
+    """The planned comparisons of iteration 2 (A expected to be better), fixed before ranking."""
+    family = [
+        ("late+rules+norm:main", FINAL_V1, "I2: normalization, final configuration (main)"),
+        ("late+rules+norm:e5", "late+rules:e5", "I2: normalization, rule penalties (E5)"),
+        ("coverage+norm:main", "coverage:main", "I2: normalization, skill coverage (main)"),
+        ("coverage+norm:e5", "coverage:e5", "I2: normalization, skill coverage (E5)"),
+        ("late+rules+norm:e5", FINAL_V1, "I2: normalized E5 vs final configuration v1.0"),
+    ]
+    have = set(available)
+    return [(a, b, q) for a, b, q in family if a in have and b in have]
 
 
 def split_system(system: str) -> tuple[str, str | None]:
@@ -256,8 +307,20 @@ def evaluate_all(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
     "ci", "judged"}}, "best_method", "comparisons": [...]}. Every system is
     scored on the same CVs, in the same order, so the tests are paired.
     """
+    scored = score_runs(runs, qrels, n_boot)
+    summary = scored["summary"]
+    best = best_method({s: v["mean"] for s, v in summary.items()}) \
+        if any(s.endswith(":main") for s in summary) else None
+    family = planned_comparisons(list(summary), best or "early")
+    results = run_comparisons(scored["per_cv"], scored["cvs"], family, n_boot, alpha)
+    return {**scored, "best_method": best, "comparisons": results, "primary": PRIMARY}
+
+
+def score_runs(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
+               n_boot: int | None = None) -> dict:
+    """Per-CV scores and summary (means, bootstrap intervals, judged@k) of every run."""
     from evaluation.metrics import column, evaluate_run, evaluated_cvs, mean_scores, metric_names
-    from evaluation.stats import N_BOOT, bootstrap_ci, compare, holm
+    from evaluation.stats import N_BOOT, bootstrap_ci
 
     n_boot = n_boot or N_BOOT
     cvs, excluded = evaluated_cvs(qrels)
@@ -273,10 +336,18 @@ def evaluate_all(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
             "ci": {m: bootstrap_ci(column(scores, m, cvs), n_boot) for m in names},
             "judged": {k: means[f"judged@{k}"] for k in (5, 10)},
         }
-    best = best_method({s: v["mean"] for s, v in summary.items()}) \
-        if any(s.endswith(":main") for s in summary) else None
+    return {"cvs": cvs, "excluded": excluded, "per_cv": per_cv, "summary": summary}
+
+
+def run_comparisons(per_cv: Mapping, cvs: Sequence[str], family: Sequence[tuple[str, str, str]],
+                    n_boot: int | None = None, alpha: float = 0.05) -> list[dict]:
+    """Paired tests of a family of comparisons on NDCG@10, Holm-corrected within the family."""
+    from evaluation.metrics import column
+    from evaluation.stats import N_BOOT, compare, holm
+
+    n_boot = n_boot or N_BOOT
     results = []
-    for a, b, question in planned_comparisons(list(summary), best or "early"):
+    for a, b, question in family:
         res = compare(column(per_cv[a], PRIMARY, cvs), column(per_cv[b], PRIMARY, cvs), n_boot)
         res.update(a=a, b=b, question=question)
         results.append(res)
@@ -284,5 +355,18 @@ def evaluate_all(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
     for r in results:
         r["p_holm"] = adjusted[comparison_key(r["a"], r["b"])]
         r["significant"] = r["p_holm"] <= alpha
-    return {"cvs": cvs, "excluded": excluded, "per_cv": per_cv, "summary": summary,
-            "best_method": best, "comparisons": results, "primary": PRIMARY}
+    return results
+
+
+def evaluate_iteration2(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
+                        n_boot: int | None = None, alpha: float = 0.05) -> dict:
+    """Score the runs of the iteration 2 table and test the iteration 2 family.
+
+    Only the systems of iteration2_table_systems() are scored, so the
+    result does not depend on which other runs are present.
+    """
+    wanted = [s for s in iteration2_table_systems() if s in runs]
+    scored = score_runs({s: runs[s] for s in wanted}, qrels, n_boot)
+    family = iteration2_comparisons(wanted)
+    results = run_comparisons(scored["per_cv"], scored["cvs"], family, n_boot, alpha)
+    return {**scored, "systems": wanted, "comparisons": results, "primary": PRIMARY}

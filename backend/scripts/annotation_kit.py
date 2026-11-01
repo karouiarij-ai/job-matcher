@@ -72,6 +72,9 @@ CVS_DIR = ROOT / "data" / "cvs"
 SECTORS_CSV = CVS_DIR / "sectors.csv"
 
 METHODS = ("early", "late", "late+rules", "coverage", "coverage+rules")
+# Iteration 2: the late-fusion methods ranked on per-CV normalized scores
+# (ml/late_fusion.py); kept apart so the pooled iteration 1 systems are unchanged.
+ITERATION2_METHODS = ("late+norm", "late+rules+norm", "coverage+norm", "coverage+rules+norm")
 DEFAULT_MODELS = ("main", "baseline")
 DEFAULT_SYSTEMS = ["tfidf"] + [f"{m}:{a}" for a in DEFAULT_MODELS for m in METHODS]
 
@@ -104,9 +107,9 @@ def parse_system(name: str) -> tuple[str, str | None]:
     method, _, alias = name.partition(":")
     if method == "tfidf" and not alias:
         return method, None
-    if method not in METHODS or not alias:
+    if method not in METHODS + ITERATION2_METHODS or not alias:
         raise SystemExit(f"Unknown system {name!r}: expected tfidf or <method>:<model> with "
-                         f"method in {', '.join(METHODS)}")
+                         f"method in {', '.join(METHODS + ITERATION2_METHODS)}")
     return method, alias
 
 
@@ -122,10 +125,11 @@ def run_system(conn, name: str, candidate_id: int, depth: int, filters, tfidf_in
     elif method == "early":
         recs = recommend_early(conn, candidate_id, resolve_model(alias), depth, filters)
     else:
-        base, _, rules = method.partition("+")
+        base, *options = method.split("+")
         recs = recommend_late(conn, candidate_id, resolve_model(alias), depth, filters,
                               skills="coverage" if base == "coverage" else "cosine",
-                              penalties=RULE_PENALTIES if rules else None)
+                              penalties=RULE_PENALTIES if "rules" in options else None,
+                              normalize="norm" in options)
     return [r.offer_id for r in recs]
 
 

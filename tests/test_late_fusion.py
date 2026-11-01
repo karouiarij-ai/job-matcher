@@ -1,7 +1,7 @@
 import pytest
 
 from ml.late_fusion import (DEFAULT_WEIGHTS, RULE_PENALTIES, build_late_query, check_weights, fuse,
-                            rank_late, recommend_late)
+                            min_max, rank_late, recommend_late, standardize)
 from ml.recommend import Filters, build_early_query
 
 
@@ -159,3 +159,85 @@ def test_rules_are_not_late_fusion_fields():
         check_weights({"skills": 0.9, "experience": 0.1})
     with pytest.raises(ValueError):
         recommend_late(RulesConn([], (1.0, [])), 7, "m", penalties={"salary": 0.1})
+
+
+# ---------------------------------------------------------------- per-CV normalization (iteration 2)
+FIELD_ROWS = [  # (offer, field, similarity) for 5 offers on a "wide" scale
+    (1, "skills", 0.70), (1, "description", 0.60), (1, "title", 0.50),
+    (2, "skills", 0.65), (2, "description", 0.55), (2, "title", 0.60),
+    (3, "skills", 0.40), (3, "description", 0.45), (3, "title", 0.20),
+    (4, "skills", 0.30), (4, "description", 0.50),                     # no title
+    (5, "skills", 0.20), (5, "description", 0.25), (5, "title", 0.10),
+]
+
+
+def squeezed(rows, scale=0.05, shift=0.80):
+    """The same similarities on a narrow, shifted scale, like E5's (0.79-0.84)."""
+    return [(o, f, shift + scale * s) for o, f, s in rows]
+
+
+def test_standardize_centres_and_scales_each_field():
+    per_offer = {}
+    for o, f, s in FIELD_ROWS:
+        per_offer.setdefault(o, {})[f] = s
+    z = standardize(per_offer)
+    for field in ("skills", "description", "title"):
+        xs = [z[o][field] for o in z if field in z[o]]
+        assert sum(xs) / len(xs) == pytest.approx(0, abs=1e-9)
+        assert (sum(x * x for x in xs) / len(xs)) ** 0.5 == pytest.approx(1)
+    assert "title" not in z[4]                       # a missing field stays missing
+
+
+def test_standardize_gives_zero_to_a_field_without_spread():
+    z = standardize({1: {"skills": 0.5}, 2: {"skills": 0.5}})
+    assert z == {1: {"skills": 0.0}, 2: {"skills": 0.0}}
+
+
+def test_min_max_is_bounded_and_handles_equal_scores():
+    assert min_max({1: -2.0, 2: 0.0, 3: 2.0}) == {1: 0.0, 2: 0.5, 3: 1.0}
+    assert min_max({1: 0.3, 2: 0.3}) == {1: 1.0, 2: 1.0}
+    assert min_max({}) == {}
+
+
+def test_normalized_ranking_ignores_the_scale_of_the_model():
+    factors = {1: 0.9, 2: 1.0, 3: 0.8, 4: 1.0, 5: 1.0}
+    wide = rank_late(FIELD_ROWS, DEFAULT_WEIGHTS, 5, factors=factors, normalize=True)
+    narrow = rank_late(squeezed(FIELD_ROWS), DEFAULT_WEIGHTS, 5, factors=factors, normalize=True)
+    assert [o for o, _, _ in wide] == [o for o, _, _ in narrow]
+    assert [s for _, s, _ in wide] == pytest.approx([s for _, s, _ in narrow])
+
+
+def test_raw_penalties_overpower_a_squeezed_scale_but_not_a_normalized_one():
+    # Offer 1 is clearly the better match; offer 2 has a better rule fit.
+    rows = [(1, "skills", 0.9), (1, "description", 0.9), (1, "title", 0.9),
+            (2, "skills", 0.5), (2, "description", 0.5), (2, "title", 0.5),
+            (3, "skills", 0.1), (3, "description", 0.1), (3, "title", 0.1)]
+    factors = {1: 0.8, 2: 1.0, 3: 1.0}             # offer 1 misses both rules
+    raw_wide = rank_late(rows, DEFAULT_WEIGHTS, 3, factors=factors)
+    raw_narrow = rank_late(squeezed(rows), DEFAULT_WEIGHTS, 3, factors=factors)
+    norm_narrow = rank_late(squeezed(rows), DEFAULT_WEIGHTS, 3, factors=factors, normalize=True)
+    assert raw_wide[0][0] == 1                      # wide scale: relevance wins
+    assert raw_narrow[0][0] == 2                    # squeezed scale: the rules decide
+    assert norm_narrow[0][0] == 1                   # normalized: relevance wins again
+
+
+def test_normalization_gives_each_field_its_nominal_weight():
+    # Coverage spread widely, the other fields squeezed: raw scores follow coverage only.
+    rows = [(1, "skills", 0.9), (1, "description", 0.800), (1, "title", 0.800),
+            (2, "skills", 0.1), (2, "description", 0.840), (2, "title", 0.840),
+            (3, "skills", 0.5), (3, "description", 0.820), (3, "title", 0.820)]
+    weights = {"skills": 0.2, "description": 0.4, "title": 0.4}
+    assert rank_late(rows, weights, 1)[0][0] == 1          # skills dominate despite 0.2
+    assert rank_late(rows, weights, 1, normalize=True)[0][0] == 2   # the 0.8 majority wins
+
+
+def test_normalized_ranking_keeps_the_raw_breakdown():
+    ranked = rank_late(FIELD_ROWS, DEFAULT_WEIGHTS, 1, normalize=True)
+    oid, _, breakdown = ranked[0]
+    raw = {f: s for o, f, s in FIELD_ROWS if o == oid}
+    assert {f: fs.similarity for f, fs in breakdown.items()} == raw
+
+
+def test_normalize_false_is_unchanged():
+    assert rank_late(FIELD_ROWS, DEFAULT_WEIGHTS, 5) == rank_late(FIELD_ROWS, DEFAULT_WEIGHTS, 5,
+                                                                normalize=False)
