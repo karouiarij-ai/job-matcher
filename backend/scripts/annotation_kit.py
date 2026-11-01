@@ -4,6 +4,7 @@ Usage (from the backend folder):
     python -m scripts.annotation_kit pool                 # pool the top-10 of every system
     python -m scripts.annotation_kit pool --depth 10 --systems tfidf early:main
     python -m scripts.annotation_kit pool --models mpnet e5   # the 5 methods of these models
+    python -m scripts.annotation_kit pool --from-runs --iteration2   # round 3, from the run files
     python -m scripts.annotation_kit kit --annotator arij --all --round 2
     python -m scripts.annotation_kit kit --annotator arij --all
     python -m scripts.annotation_kit kit --annotator a2 --subset 8
@@ -17,6 +18,11 @@ pool    Ranks the catalogue for every test-set CV with each system and adds the
         offers not pooled yet, as a new round; judged pairs keep their place.
         Every round ranks the catalogue of the first round (offers up to its
         highest id), after checking that none of them has changed.
+        --from-runs pools from the run files of run_experiments instead of
+        ranking again (data/evaluation/runs), which also covers systems built
+        from other runs (rank fusion, leave-one-CV-out choices); the runs must
+        have been ranked for this pool and its catalogue. --iteration2 pools
+        every system of iteration 2 (normalized, RRF and hybrid systems).
 kit     Writes data/annotation/kit_<annotator>.html: the self-contained tool,
         with the anonymized profiles, the offers and the guide. --all gives
         every CV; --subset N picks N CVs spread over the sectors plus one
@@ -30,7 +36,10 @@ adjudicate  Writes data/annotation/kit_<reference>-adjudicated.html with the
         to settle together once both have finished.
 freeze  Writes data/annotation/qrels.json: the final label of every pooled
         pair (first pass < review < adjudication), the ground truth of the
-        experiments. Fails if a pooled pair has no label.
+        experiments. Fails if a pooled pair has no label. Once the pool has
+        pairs of iteration 2 (round 3 and later), it writes
+        data/annotation/qrels_it2.json instead, and qrels.json stays the
+        frozen ground truth of iteration 1 (v1.0 stays reproducible).
 review  Writes data/annotation/kit_<source>-review.html with the pairs labeled
         too fast (2s and 3s under 4 s, 1s under 3 s, CVs labeled 0 throughout),
         to judge again without seeing the first label. Pairs already reviewed
@@ -74,7 +83,8 @@ SECTORS_CSV = CVS_DIR / "sectors.csv"
 METHODS = ("early", "late", "late+rules", "coverage", "coverage+rules")
 # Iteration 2: the late-fusion methods ranked on per-CV normalized scores
 # (ml/late_fusion.py); kept apart so the pooled iteration 1 systems are unchanged.
-ITERATION2_METHODS = ("late+norm", "late+rules+norm", "coverage+norm", "coverage+rules+norm")
+ITERATION2_METHODS = ("late+norm", "late+rules+norm", "coverage+norm", "coverage+rules+norm",
+                      "hybrid10", "hybrid20", "hybrid30", "hybrid40", "hybrid50")
 DEFAULT_MODELS = ("main", "baseline")
 DEFAULT_SYSTEMS = ["tfidf"] + [f"{m}:{a}" for a in DEFAULT_MODELS for m in METHODS]
 
@@ -120,7 +130,11 @@ def run_system(conn, name: str, candidate_id: int, depth: int, filters, tfidf_in
     from ml.tfidf import recommend_tfidf
 
     method, alias = parse_system(name)
-    if method == "tfidf":
+    if method.startswith("hybrid"):
+        from ml.hybrid import recommend_hybrid
+        recs = recommend_hybrid(conn, tfidf_index, candidate_id, resolve_model(alias),
+                                int(method[len("hybrid"):]) / 100, depth, filters)
+    elif method == "tfidf":
         recs = recommend_tfidf(conn, tfidf_index, candidate_id, depth, filters)
     elif method == "early":
         recs = recommend_early(conn, candidate_id, resolve_model(alias), depth, filters)
@@ -131,6 +145,41 @@ def run_system(conn, name: str, candidate_id: int, depth: int, filters, tfidf_in
                               penalties=RULE_PENALTIES if "rules" in options else None,
                               normalize="norm" in options)
     return [r.offer_id for r in recs]
+
+
+def needs_tfidf(systems) -> bool:
+    """Whether a list of systems needs the TF-IDF index (TF-IDF itself or a hybrid)."""
+    return any(s == "tfidf" or s.startswith("hybrid") for s in systems)
+
+
+def pool_from_run_files(pool: dict, systems: list[str], depth: int, round_no: int) -> tuple[int, list[str]]:
+    """Add the top-depth offers of existing run files to the pool, as round `round_no`.
+
+    Returns (pairs added, systems without a run file). Runs ranked for another
+    pool or another catalogue are refused: their offers could not be judged
+    against the same ground truth.
+    """
+    from scripts.run_experiments import run_file
+
+    snapshot = pool["rounds"][0]["catalog"]
+    runs, missing = {}, []
+    for name in systems:
+        path = run_file(name)
+        if not path.exists():
+            missing.append(name)
+            continue
+        data = read_json(path)
+        if data.get("kit_id") != pool["kit_id"] or data.get("catalog") != snapshot:
+            raise SystemExit(f"{path.name} was ranked for another pool or catalogue; rank it again")
+        runs[name] = data["runs"]
+    added_total = 0
+    for cv_key in sorted(pool["cvs"]):
+        entry = pool["cvs"][cv_key]
+        cv_runs = {name: r[cv_key] for name, r in runs.items() if cv_key in r}
+        entry["pairs"], added = extend_cv_pool(entry["pairs"], union_runs(cv_runs, depth),
+                                               cv_key, round_no)
+        added_total += added
+    return added_total, missing
 
 
 def systems_from_args(args) -> list[str]:
@@ -168,10 +217,13 @@ def cmd_pool(args) -> None:
     from ml.recommend import Filters, candidate_languages
     from ml.tfidf import build_tfidf_index
 
+    now = datetime.now()
+    if args.from_runs:
+        cmd_pool_from_runs(args, now)
+        return
     systems = systems_from_args(args)
     for name in systems:
         parse_system(name)
-    now = datetime.now()
     pool = read_json(POOL_FILE) or {
         "format": "jobmatcher-pool/1",
         "kit_id": "pool-" + now.strftime("%Y%m%d%H%M"),
@@ -195,7 +247,7 @@ def cmd_pool(args) -> None:
                   f"({snapshot['eligible_offers']} offers); {max_offer_id - snapshot['max_offer_id']} "
                   "newer ids are left out")
         cap = snapshot["max_offer_id"]
-        index = build_tfidf_index(conn, cap) if "tfidf" in systems else None
+        index = build_tfidf_index(conn, cap) if needs_tfidf(systems) else None
         added_total, skipped = 0, Counter()
         for cid, cv_key in cands:
             filters = Filters(languages=candidate_languages(conn, cid) or None, catalog_max_id=cap)
@@ -230,6 +282,44 @@ def cmd_pool(args) -> None:
     for name in systems:
         print(f"  {name:<24} {stats['unique_to_system'].get(name, 0)}")
     print(f"Written to {POOL_FILE.relative_to(ROOT)}")
+
+
+def cmd_pool_from_runs(args, now) -> None:
+    from evaluation.experiments import HYBRID_LOCO, RRF_SYSTEMS, hybrid_systems, iteration2_systems
+
+    pool = read_json(POOL_FILE)
+    if not pool:
+        raise SystemExit("No pool yet: --from-runs extends an existing pool.")
+    if args.iteration2:
+        # The leave-one-CV-out run only re-uses rankings of the hybrid systems,
+        # so pooling these covers it.
+        systems = iteration2_systems() + list(RRF_SYSTEMS) + hybrid_systems()
+    elif args.systems:
+        systems = args.systems
+    else:
+        raise SystemExit("--from-runs needs --systems or --iteration2")
+    round_no = len(pool["rounds"]) + 1
+    added, missing = pool_from_run_files(pool, systems, args.depth, round_no)
+    if missing:
+        raise SystemExit(f"No run file for {len(missing)} systems: {', '.join(missing)}. "
+                         "Rank (or fuse) them first; nothing was pooled.")
+    if added == 0:
+        print("No new pair: every top offer of these systems is already judged.")
+        return
+    pool["rounds"].append({
+        "round": round_no, "at": now.isoformat(timespec="seconds"), "depth": args.depth,
+        "systems": systems, "added": added, "from_runs": True,
+        "catalog": pool["rounds"][0]["catalog"],
+    })
+    write_json(POOL_FILE, pool)
+    stats = pool_stats(pool)
+    lo, med, hi = stats["per_cv"]
+    new_per_cv = sorted(sum(p["round"] == round_no for p in cv["pairs"]) for cv in pool["cvs"].values())
+    print(f"Round {round_no}: +{added} pairs from {len(systems)} run files "
+          f"(per CV: min {new_per_cv[0]}, median {new_per_cv[len(new_per_cv) // 2]}, max {new_per_cv[-1]}). "
+          f"Pool: {stats['pairs']} pairs for {stats['cvs']} CVs (per CV: min {lo}, median {med}, max {hi})")
+    print(f"Written to {POOL_FILE.relative_to(ROOT)}")
+    print(f"Next: python -m scripts.annotation_kit kit --annotator arij --all --round {round_no}")
 
 
 def load_display_data(pool: dict, cv_keys: list[str]) -> tuple[dict, dict]:
@@ -454,7 +544,9 @@ def report_agreement(pool: dict, subsets: dict, reference: str, other: str) -> N
         print(f"  {cv}: {len(pairs)} pairs, exact {sum(i == j for i, j in pairs) / len(pairs):.0%}, kappa {k}")
 
 
-QRELS_FILE = ANNOTATION_DIR / "qrels.json"
+QRELS_FILE = ANNOTATION_DIR / "qrels.json"            # iteration 1 (v1.0), rounds 1-2
+QRELS_IT2_FILE = ANNOTATION_DIR / "qrels_it2.json"    # iteration 2, every round
+V1_ROUNDS = 2
 
 
 def build_qrels(pool: dict, reference: str, layers: dict[str, dict]) -> dict:
@@ -502,11 +594,16 @@ def cmd_freeze(args) -> None:
         if data:
             layers[f"{args.reference}{suffix}"] = data["labels"]
     qrels = build_qrels(pool, args.reference, layers)
-    write_json(QRELS_FILE, qrels)
+    later = any(p["round"] > V1_ROUNDS for cv in pool["cvs"].values() for p in cv["pairs"])
+    out = QRELS_IT2_FILE if later else QRELS_FILE
+    if later:
+        print(f"The pool has pairs of iteration 2: writing {out.name}; "
+              f"{QRELS_FILE.name} (iteration 1) is left unchanged.")
+    write_json(out, qrels)
     flat = [l for cv in qrels["qrels"].values() for l in cv.values()]
     dist = Counter(flat)
     relevant = {cv: sum(l >= 2 for l in ls.values()) for cv, ls in qrels["qrels"].items()}
-    print(f"{QRELS_FILE.relative_to(ROOT)}: {len(flat)} pairs, {len(relevant)} CVs, "
+    print(f"{out.relative_to(ROOT)}: {len(flat)} pairs, {len(relevant)} CVs, "
           f"labels 0/1/2/3 = {'/'.join(str(dist.get(i, 0)) for i in range(4))}")
     print("final label from: " + ", ".join(f"{k} {v}" for k, v in qrels["source_counts"].items()))
     none = sorted(cv for cv, n in relevant.items() if n == 0)
@@ -592,6 +689,10 @@ def main() -> None:
     p.add_argument("--systems", nargs="+", help=f"default: {' '.join(DEFAULT_SYSTEMS)}")
     p.add_argument("--models", nargs="+",
                    help="model aliases: pool the five methods of each (e.g. mpnet e5)")
+    p.add_argument("--from-runs", action="store_true",
+                   help="pool from the run files of run_experiments instead of ranking again")
+    p.add_argument("--iteration2", action="store_true",
+                   help="with --from-runs: every system of iteration 2")
     p = sub.add_parser("kit", help="generate an annotator's labeling tool")
     p.add_argument("--annotator", required=True, help="short id, e.g. arij or a2 (no full name)")
     group = p.add_mutually_exclusive_group(required=True)

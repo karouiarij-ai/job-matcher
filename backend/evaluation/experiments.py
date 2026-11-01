@@ -50,6 +50,13 @@ tuned): the final configuration, E5 late fusion and TF-IDF, and the two
 against the final configuration of iteration 1, and the 3-system fusion
 against TF-IDF.
 
+Step I4 adds TF-IDF as a fourth late-fusion field on normalized scores
+(ml/hybrid.py), with its weight lam in {0.1, ..., 0.5} chosen by
+leave-one-CV-out: each CV is ranked with the lam that is best on the other
+CVs (``hybrid-loco:main``). Its family: the hybrid against the final
+configuration of iteration 1, against normalized late fusion without the
+TF-IDF term, and against TF-IDF alone.
+
 Each step is evaluated apart (``evaluate_iteration2``), so the tables and
 tests of iteration 1 are reproduced unchanged.
 
@@ -102,6 +109,23 @@ NORM = "+norm"
 ITERATION2_METHODS = ("late+norm", "late+rules+norm", "coverage+norm", "coverage+rules+norm")
 FINAL_V1 = "late+rules:main"   # final configuration of iteration 1 (v1.0)
 
+# Step I4: hybrid late fusion + TF-IDF, one system per weight of TF-IDF, and the
+# leave-one-CV-out choice among them.
+HYBRID_METHODS = tuple(f"hybrid{round(lam * 100)}" for lam in (0.1, 0.2, 0.3, 0.4, 0.5))
+HYBRID_LOCO = "hybrid-loco:main"
+
+
+def hybrid_systems(model: str = "main") -> list[str]:
+    return [f"{m}:{model}" for m in HYBRID_METHODS]
+
+
+def hybrid_lambda(method: str) -> float | None:
+    """0.3 for 'hybrid30', None for any other method."""
+    if method.startswith("hybrid") and method[6:].isdigit():
+        return int(method[6:]) / 100
+    return None
+
+
 # Step I3: rank fusions, named without a model (they mix models), with their sources.
 RRF_SYSTEMS = {
     "rrf-main+e5+tfidf": (FINAL_V1, "late:e5", "tfidf"),
@@ -113,6 +137,11 @@ RRF_SYSTEMS = {
 def method_label(method: str, short: bool = False) -> str:
     """Label of a method; a learned-weights ('+tuned') or normalized ('+norm') variant says so."""
     labels = METHOD_SHORT if short else METHOD_LABELS
+    if method == "hybrid-loco":
+        return r"Hybrid + TF-IDF, $\lambda$ by leave-one-CV-out"
+    lam = hybrid_lambda(method)
+    if lam is not None:
+        return rf"Hybrid + TF-IDF, $\lambda = {lam:.1f}$"
     if method.endswith(NORM):
         base = method[: -len(NORM)]
         return f"{labels.get(base, base)}, normalized"
@@ -161,6 +190,48 @@ def is_iteration1(system: str) -> bool:
 
 
 RRF_TABLE_SYSTEMS = ("tfidf", FINAL_V1, "late:e5", *RRF_SYSTEMS)
+HYBRID_TABLE_SYSTEMS = ("tfidf", FINAL_V1, "late+rules+norm:main", *hybrid_systems(), HYBRID_LOCO)
+
+
+def hybrid_comparisons(available: Sequence[str]) -> list[tuple[str, str, str]]:
+    """The planned comparisons of step I4 (A expected to be better), fixed before ranking."""
+    family = [
+        (HYBRID_LOCO, FINAL_V1, "I4: hybrid + TF-IDF vs final configuration v1.0"),
+        (HYBRID_LOCO, "late+rules+norm:main", "I4: TF-IDF term on normalized late fusion"),
+        (HYBRID_LOCO, "tfidf", "I4: hybrid + TF-IDF vs TF-IDF"),
+    ]
+    have = set(available)
+    return [(a, b, q) for a, b, q in family if a in have and b in have]
+
+
+def loco_select(runs: Mapping[str, Mapping[str, Sequence]], qrels: Mapping,
+                metric: str = PRIMARY) -> tuple[dict[str, list], dict[str, str]]:
+    """Leave-one-CV-out choice among candidate runs (e.g. one per weight).
+
+    For each CV, the system with the best mean metric over the *other*
+    evaluated CVs is chosen, and the CV keeps that system's ranking; ties go
+    to the earlier system of `runs` (the smaller weight). Returns the
+    combined run and the system chosen for each CV.
+    """
+    from evaluation.metrics import evaluate_run, evaluated_cvs
+
+    if not runs:
+        raise ValueError("no run to choose from")
+    systems = list(runs)
+    cvs, _ = evaluated_cvs(qrels)
+    per_cv = {s: evaluate_run(runs[s], qrels) for s in systems}
+    totals = {s: sum(per_cv[s][cv][metric] for cv in cvs) for s in systems}
+    all_cvs = sorted(set().union(*(set(r) for r in runs.values())))
+    chosen, combined = {}, {}
+    for cv in all_cvs:
+        def held_out_mean(s):
+            own = per_cv[s][cv][metric] if cv in cvs else 0.0
+            n = len(cvs) - (1 if cv in cvs else 0)
+            return (totals[s] - own) / max(n, 1)
+        best = max(systems, key=lambda s: (held_out_mean(s), -systems.index(s)))
+        chosen[cv] = best
+        combined[cv] = list(runs[best][cv])
+    return combined, chosen
 
 
 def rrf_comparisons(available: Sequence[str]) -> list[tuple[str, str, str]]:

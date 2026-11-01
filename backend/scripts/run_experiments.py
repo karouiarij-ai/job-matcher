@@ -9,6 +9,8 @@ Usage (from the backend folder):
     python -m scripts.run_experiments evaluate-it2
     python -m scripts.run_experiments fuse                 # RRF of existing runs (step I3)
     python -m scripts.run_experiments evaluate-it2 --step rrf
+    python -m scripts.run_experiments rank --hybrid        # late fusion + TF-IDF (step I4)
+    python -m scripts.run_experiments evaluate-it2 --step hybrid
 
 rank      Ranks the frozen catalogue of the test collection (the pool's first
           round: offers up to its highest id, after checking they did not
@@ -35,6 +37,10 @@ evaluate-it2  Scores the iteration 2 table (each late method of each model next
           reproduced unchanged. With --step rrf: the rank fusions of step I3
           and their family; files suffixed _rrf (results_it2_rrf.json,
           tab_it2_rrf_results.tex, ...).
+          With --step hybrid: the hybrid systems of step I4 (one per weight of
+          TF-IDF) and hybrid-loco:main, which ranks each CV with the weight that
+          is best on the other CVs (written to runs/ with the weight chosen for
+          each CV); files suffixed _hybrid.
 fuse      Builds the Reciprocal Rank Fusion runs of step I3 (evaluation/fusion.py)
           from the existing run files, with no database: runs/rrf-*.json. Their
           ranking time is the sum of their sources' (the systems run one after
@@ -53,7 +59,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from evaluation.experiments import (MODELS, PRIMARY, RRF_SYSTEMS, RRF_TABLE_SYSTEMS, all_systems,
+from evaluation.experiments import (HYBRID_LOCO, HYBRID_TABLE_SYSTEMS, MODELS, PRIMARY, RRF_SYSTEMS,
+                                    RRF_TABLE_SYSTEMS, all_systems, hybrid_comparisons,
+                                    hybrid_systems, loco_select,
                                     comparisons_table, evaluate_all, evaluate_iteration2,
                                     is_iteration1, iteration2_comparisons, iteration2_systems,
                                     iteration2_table_systems, results_table, rrf_comparisons,
@@ -64,7 +72,8 @@ ROOT = Path(__file__).resolve().parents[2]
 EVAL_DIR = ROOT / "data" / "evaluation"
 RUNS_DIR = EVAL_DIR / "runs"
 TABLES_DIR = ROOT / "report_assets" / "tables"
-QRELS_FILE = ROOT / "data" / "annotation" / "qrels.json"
+QRELS_FILE = ROOT / "data" / "annotation" / "qrels.json"          # iteration 1 (v1.0)
+QRELS_IT2_FILE = ROOT / "data" / "annotation" / "qrels_it2.json"  # iteration 2, once round 3 is frozen
 DEFAULT_DEPTH = 100
 
 
@@ -100,18 +109,20 @@ def cmd_rank(args) -> None:
     from ml.embeddings import resolve_model
     from ml.recommend import Filters, candidate_languages
     from ml.tfidf import build_tfidf_index
-    from scripts.annotation_kit import check_catalog, embedded_models, load_pool, run_system
+    from scripts.annotation_kit import (check_catalog, embedded_models, load_pool, needs_tfidf,
+                                        run_system)
 
     pool = load_pool()
     snapshot = pool["rounds"][0]["catalog"]
     cap = snapshot["max_offer_id"]
-    if args.systems and args.iteration2:
-        raise SystemExit("give --systems or --iteration2, not both")
-    systems = iteration2_systems() if args.iteration2 else (args.systems or all_systems())
+    if sum(map(bool, (args.systems, args.iteration2, args.hybrid))) > 1:
+        raise SystemExit("give only one of --systems, --iteration2 and --hybrid")
+    systems = (iteration2_systems() if args.iteration2 else hybrid_systems() if args.hybrid
+               else args.systems or all_systems())
     with psycopg.connect(settings.database_url) as conn:
         check_catalog(conn, snapshot)
         cands = [(pool["cvs"][k]["candidate_id"], k) for k in sorted(pool["cvs"])]
-        index = build_tfidf_index(conn, cap) if "tfidf" in systems else None
+        index = build_tfidf_index(conn, cap) if needs_tfidf(systems) else None
         filters = {cid: Filters(languages=candidate_languages(conn, cid) or None, catalog_max_id=cap)
                    for cid, _ in cands}
         have = {cid: embedded_models(conn, cid) for cid, _ in cands}
@@ -233,7 +244,34 @@ STEPS = {
     "rrf": (lambda: list(RRF_SYSTEMS), lambda: list(RRF_TABLE_SYSTEMS), rrf_comparisons, "_rrf",
             "Iteration 2: Reciprocal Rank Fusion against its sources",
             "python -m scripts.run_experiments fuse"),
+    "hybrid": (hybrid_systems, lambda: list(HYBRID_TABLE_SYSTEMS), hybrid_comparisons, "_hybrid",
+               "Iteration 2: late fusion with TF-IDF as a fourth field",
+               "python -m scripts.run_experiments rank --hybrid"),
 }
+
+
+def build_loco_run(runs: dict, qrels_doc: dict) -> dict | None:
+    """Write runs/hybrid-loco__main.json: each CV ranked with the TF-IDF weight that is
+    best (NDCG@10) on the other CVs. Depends on the ground truth, which it records."""
+    sources = hybrid_systems()
+    if any(s not in runs for s in sources):
+        return None
+    combined, chosen = loco_select({s: runs[s]["runs"] for s in sources}, qrels_doc["qrels"])
+    data = {
+        "format": "jobmatcher-run/1", "system": HYBRID_LOCO,
+        "depth": min(runs[s]["depth"] for s in sources),
+        "catalog": runs[sources[0]]["catalog"], "kit_id": runs[sources[0]]["kit_id"],
+        "selection": {"method": "leave-one-CV-out", "metric": PRIMARY, "among": sources,
+                      "qrels_frozen_at": qrels_doc.get("frozen_at"), "chosen": chosen},
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "ranking_ms": {cv: runs[chosen[cv]]["ranking_ms"][cv] for cv in combined},
+        "runs": combined,
+    }
+    write_text(run_file(HYBRID_LOCO), json.dumps(data, indent=1))
+    counts = {s: sum(c == s for c in chosen.values()) for s in sources}
+    print("Leave-one-CV-out weight of TF-IDF, number of CVs: "
+          + ", ".join(f"{s.split(':')[0]} {n}" for s, n in counts.items()))
+    return data
 
 
 def unjudged_warning(system: str, judged: float) -> str | None:
@@ -247,10 +285,16 @@ def cmd_evaluate_it2(args) -> None:
     from scripts.cv_stats import SECTORS_CSV, load_sectors
 
     new_systems, table_of, family_of, suffix, caption, how = STEPS[args.step]
-    if not QRELS_FILE.exists():
+    qrels_file = QRELS_IT2_FILE if QRELS_IT2_FILE.exists() else QRELS_FILE
+    if not qrels_file.exists():
         raise SystemExit("No qrels.json: run `python -m scripts.annotation_kit freeze` first.")
-    qrels_doc = read_json(QRELS_FILE)
+    qrels_doc = read_json(qrels_file)
+    print(f"Ground truth: {shown(qrels_file)} (frozen {qrels_doc.get('frozen_at')})")
     runs = load_runs(qrels_doc["kit_id"])
+    if args.step == "hybrid":
+        loco = build_loco_run(runs, qrels_doc)
+        if loco:
+            runs[HYBRID_LOCO] = loco
     missing = [s for s in new_systems() if s not in runs]
     if missing:
         print(f"Not produced yet ({len(missing)}): {', '.join(missing)}\n  run `{how}`")
@@ -283,7 +327,7 @@ def cmd_evaluate_it2(args) -> None:
              "comparisons": TABLES_DIR / f"tab_it2{suffix}_comparisons.tex"}
     write_text(files["results"], json.dumps({
         "generated_at": datetime.now().isoformat(timespec="seconds"), "step": args.step,
-        "qrels_frozen_at": qrels_doc.get("frozen_at"), "kit_id": qrels_doc["kit_id"],
+        "qrels_file": qrels_file.name, "qrels_frozen_at": qrels_doc.get("frozen_at"), "kit_id": qrels_doc["kit_id"],
         "n_boot": args.n_boot, "primary": PRIMARY, "cvs": result["cvs"],
         "excluded": result["excluded"],
         "summary": {s: {**summary[s], "label": system_label(s),
@@ -339,12 +383,15 @@ def main() -> None:
     p.add_argument("--systems", nargs="+", help="default: every system (tfidf and 5 methods x 4 models)")
     p.add_argument("--iteration2", action="store_true",
                    help="rank the normalized systems of iteration 2 (4 methods x 4 models)")
+    p.add_argument("--hybrid", action="store_true",
+                   help="rank the hybrid systems of step I4 (late fusion + TF-IDF, 5 weights)")
     p.add_argument("--depth", type=int, default=DEFAULT_DEPTH)
     p = sub.add_parser("evaluate", help="score the iteration 1 runs and export the tables")
     p.add_argument("--n-boot", type=int, default=N_BOOT)
     p = sub.add_parser("evaluate-it2", help="score an iteration 2 table and its planned comparisons")
     p.add_argument("--step", choices=sorted(STEPS), default="norm",
-                   help="norm: per-CV normalization (I2); rrf: rank fusion (I3)")
+                   help="norm: per-CV normalization (I2); rrf: rank fusion (I3); "
+                        "hybrid: late fusion + TF-IDF (I4)")
     p.add_argument("--n-boot", type=int, default=N_BOOT)
     sub.add_parser("fuse", help="build the RRF runs of step I3 from the existing runs")
     args = parser.parse_args()
