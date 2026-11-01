@@ -1,0 +1,18 @@
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Iteration 2: planned comparisons on NDCG@10 (paired, over CVs)}
+  \label{tab:it2-comparisons}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrcrrr@{}}
+    \toprule
+    \textbf{Comparison (A vs B)} & \textbf{$\Delta$} & \textbf{95\% CI} & \textbf{$r$} & \textbf{$p$} & \textbf{$p_{\text{Holm}}$} \\
+    \midrule
+    I2: normalization, final configuration (main) & $+0.007$ & [$-0.016$, $+0.027$] & $+0.18$ & 0.390 & 0.780 \\
+    I2: normalization, rule penalties (E5) & $+0.149$ & [$+0.087$, $+0.217$] & $+0.80$ & $<$0.001 & $<$0.001$^{*}$ \\
+    I2: normalization, skill coverage (main) & $+0.018$ & [$+0.004$, $+0.033$] & $+0.53$ & 0.009 & 0.026$^{*}$ \\
+    I2: normalization, skill coverage (E5) & $+0.176$ & [$+0.133$, $+0.219$] & $+1.00$ & $<$0.001 & $<$0.001$^{*}$ \\
+    I2: normalized E5 vs final configuration v1.0 & $+0.009$ & [$-0.049$, $+0.068$] & $+0.03$ & 0.900 & 0.900 \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\raggedright\footnotesize $\Delta$: mean difference A $-$ B over the CVs, with its paired bootstrap interval; $r$: rank-biserial correlation (positive when A is better); $^{*}$ significant at $\alpha = 0.05$ after Holm correction.
+\end{table}
