@@ -193,9 +193,9 @@ def summary_table(summary: dict) -> str:
 def sectors_table(summary: dict) -> str:
     systems = list(summary["systems"])
     cols = "c" * len(systems)
-    head = " & ".join(rf"\rotatebox{{70}}{{{latex_escape(summary['systems'][s]['short'])}}}" for s in systems)
+    head = " & ".join(rf"\rotatebox{{90}}{{{latex_escape(summary['systems'][s]['short'])}}}" for s in systems)
     lines = [
-        r"\begin{table}[H]", r"  \centering", r"  \small",
+        r"\begin{table}[H]", r"  \centering", r"  \footnotesize", r"  \setlength{\tabcolsep}{4pt}",
         r"  \caption{Iteration 2: NDCG@10 of each candidate per sector (descriptive)}",
         r"  \label{tab:it2-sectors}",
         rf"  \begin{{tabular}}{{@{{}}lc{cols}@{{}}}}", r"    \toprule",

@@ -1,0 +1,163 @@
+% =====================================================================
+\section{Second iteration: back to modeling}
+\label{sec:iteration2}
+CRISP-DM is iterative: the evaluation phase may send the project back to modeling when
+its findings point to improvements~\cite{chapman2000crisp}. The error analysis of the
+first iteration made three such findings, each a hypothesis that can be tested:
+\begin{enumerate}
+  \item \textbf{Scale.} The penalties and skill coverage only behave as intended on models
+  whose similarities are spread out; on the compressed scale of E5 they decide the ranking
+  instead of the content (Section~\ref{sec:field-scale}). Normalizing the scores of each
+  CV should repair them.
+  \item \textbf{Complementary signals.} TF-IDF wins where the vocabulary is standardized
+  (health, HR, sales), the embeddings where wording varies (IT)
+  (Section~\ref{sec:sectors}). A ranking that uses both should keep the strengths of each.
+  \item \textbf{Combination.} Two ways of combining them are tested: fusing the rankings
+  of several systems, and adding the lexical similarity to the fields of late fusion.
+\end{enumerate}
+This section reports the second iteration, which tested them on the same test collection.
+
+\subsection{Protocol}
+\label{sec:it2-protocol}
+The rules of the iteration were fixed before any of its results was seen.
+\begin{itemize}
+  \item \textbf{Reproduction first.} The 21 systems of the first iteration were ranked
+  again from scratch and evaluated: every metric and every table of
+  Section~\ref{sec:experiments} was reproduced exactly. The check revealed one defect: in
+  early fusion, offers with exactly equal scores (identical offers republished under the
+  same template) came back in the order PostgreSQL stored them. A tie-breaker on the offer
+  identifier, as late fusion already had, makes the ranking deterministic; no reported
+  metric changed.
+  \item \textbf{Planned comparisons per step.} Each step has its own small family of
+  comparisons, written in the code before the step was ranked, with a Holm correction
+  within the family~\cite{holm1979simple}.
+  \item \textbf{Nothing tuned on the test CVs}, except the weight of TF-IDF in the hybrid
+  ranking (Section~\ref{sec:it2-hybrid}), chosen by leave-one-CV-out.
+  \item \textbf{Adoption rules.} A configuration replaces the final configuration of the
+  first iteration only if (1) its NDCG@10 is higher, significantly within its family;
+  (2) at least 95\,\% of its top 10 is judged, so that its score is not a lower bound;
+  (3) no sector with two CVs or more loses more than 0.10 of mean NDCG@10; and (4) it
+  ranks a CV in at most 500\,ms.
+\end{itemize}
+
+\paragraph{Extended ground truth.} The new systems propose offers that no system of the
+first iteration ranked in its top 10, and that were never judged. A third pooling round
+added the top 10 of the 24 new systems: 104 new pairs, judged blind by the same annotator
+with the same guide, and six labels given too fast judged again, as in the second round.
+The ground truth of the second iteration has 2{,}307 pairs (1{,}622 not relevant, 240
+marginally, 232 and 213 relevant). The CV that had no relevant offer in the first
+iteration now has one, so 34 CVs are evaluated. Every system, the first iteration's
+included, is scored again on these labels, so that all comparisons of this section are
+made on the same ground truth; the scores of the first iteration are slightly lower on it
+(0.471 instead of 0.482 for the final configuration), because the newly found relevant
+offers raise the ideal ranking that NDCG and recall are measured against. The ground truth
+of the first iteration is kept unchanged, so the results of the previous sections remain
+reproducible. On the extended labels, 100\,\% of the top 10 of every system is judged.
+
+\subsection{Per-CV score normalization}
+\label{sec:it2-norm}
+Each field similarity is standardized over the eligible offers of the CV, the weighted
+sum is taken on the standardized values, and the result is rescaled to $[0, 1]$ before
+the penalties:
+\begin{equation}
+  \begin{gathered}
+  z_k(c, j) = \frac{s_k(c, j) - \mu_k(c)}{\sigma_k(c)}, \\
+  \mathit{score}(c, j) = \operatorname{minmax}\Big(\sum_k w_k\, z_k(c, j)\Big)
+  \cdot \Big(1 - \sum_r \alpha_r (1 - f_r)\Big)
+  \end{gathered}
+  \label{eq:normalized}
+\end{equation}
+where $\mu_k(c)$ and $\sigma_k(c)$ are the mean and standard deviation of the similarity of
+field $k$ over the offers eligible for CV $c$. A weight is then the real share of its field
+in the ranking, whatever the spread of the model, and a 10\,\% penalty means the same for
+every model. The weights and $\alpha$ are unchanged.
+
+The predictions were confirmed where the error analysis located the problem
+(Table~\ref{tab:it2-comparisons}; full results in Table~\ref{tab:it2-results} of the
+appendix). On E5, normalization repairs the penalties (NDCG@10 from 0.332 to 0.479,
+$+0.146$, better on 32 of 34 CVs) and skill coverage (from 0.219 to 0.395, $+0.176$). On the
+main model, whose scale was already suitable, the final configuration barely moves
+($+0.006$, not significant), while coverage gains $+0.020$, significant but small. The
+normalization repairs, but it does not by itself produce a better system: normalized E5
+is no better than the final configuration ($+0.008$). One unplanned observation is worth
+reporting: normalized mpnet with the rules reaches 0.496, the highest score of this
+step; chosen after the fact among 32 systems, it is an exploratory finding, not a result.
+
+\input{tables/tab_it2_comparisons}
+
+\subsection{Rank fusion}
+\label{sec:it2-rrf}
+Reciprocal Rank Fusion combines several rankings by the ranks of the offers rather than
+their scores, which sidesteps the different scales of the systems~\cite{cormack2009rrf}:
+\begin{equation}
+  \mathit{RRF}(c, j) = \sum_{s} \frac{1}{k + \mathit{rank}_s(c, j)}, \qquad k = 60
+  \label{eq:rrf}
+\end{equation}
+An offer placed well by two systems overtakes one placed first by a single system. The
+constant $k = 60$ is the value of the original paper, not tuned here. The fused systems are
+those that won on different sectors in the first iteration: the final configuration, E5
+late fusion and TF-IDF, and the two pairs that include the final configuration.
+
+\input{tables/tab_it2_rrf_results}
+\input{tables/tab_it2_rrf_comparisons}
+
+The fusion of the three systems has the highest mean NDCG@10 of the iteration, 0.531
+(Table~\ref{tab:it2-rrf-results}), and is significantly better than TF-IDF ($+0.088$). Its
+gain over the final configuration, $+0.060$, is not significant after correction
+($p_{\text{Holm}} = 0.17$; Table~\ref{tab:it2-rrf-comparisons}). Fusion also has a cost: the
+three systems must rank the CV, about 140\,ms, and the CV must be embedded with two models
+at upload.
+
+\subsection{Hybrid ranking with TF-IDF}
+\label{sec:it2-hybrid}
+The hybrid ranking adds the TF-IDF similarity of the full texts (Section~\ref{sec:tfidf})
+as a fourth field of late fusion, on normalized scores. The three fields keep their
+proportions and share $1 - \lambda$:
+\begin{equation}
+  \mathit{score}(c, j) = \operatorname{minmax}\Big((1 - \lambda) \sum_k w_k\, z_k(c, j)
+  + \lambda\, z_{\text{tfidf}}(c, j)\Big) \cdot \Big(1 - \sum_r \alpha_r (1 - f_r)\Big)
+  \label{eq:hybrid}
+\end{equation}
+Normalization is required here: TF-IDF similarities (mostly 0 to 0.3) and embedding
+similarities live on different scales, and without it $\lambda$ would not be the share of
+TF-IDF in the ranking. The weight $\lambda$ is taken in $\{0.1, \dots, 0.5\}$ and chosen by
+leave-one-CV-out: each CV is ranked with the $\lambda$ that is best on the 33 other CVs, so
+that the reported score is not tuned on the CV it is measured on.
+
+\input{tables/tab_it2_hybrid_results}
+\input{tables/tab_it2_hybrid_comparisons}
+
+The choice is stable: $\lambda = 0.1$ is selected for all 34 CVs, so the held-out score
+equals the score of $\lambda = 0.1$ and carries no optimism from the tuning. NDCG@10
+decreases steadily as $\lambda$ grows, from 0.523 to 0.471, and without TF-IDF
+($\lambda = 0$, the normalized final configuration) it is 0.476
+(Table~\ref{tab:it2-hybrid-results}): a small dose of exact words helps, a larger one
+dilutes the semantic signal. The three planned comparisons are significant after
+correction (Table~\ref{tab:it2-hybrid-comparisons}): the hybrid is better than the final
+configuration of the first iteration ($+0.052$), the TF-IDF term itself brings $+0.046$,
+and the hybrid is better than TF-IDF alone ($+0.080$). The first relevant offer also comes
+earlier: MRR@10 rises from 0.719 to 0.810.
+
+\subsection{Comparison and adoption}
+\label{sec:it2-adoption}
+\input{tables/tab_it2_summary}
+
+Table~\ref{tab:it2-summary} puts the candidates side by side. Only the hybrid ranking
+meets the four adoption rules: its gain is significant, its top 10 is fully judged, no
+sector collapses, and it ranks a CV in about 34\,ms. Rank fusion has a slightly higher
+mean (0.531 against 0.523), but its gain is not significant, it is four times slower, and
+it needs a second embedding model; the two means are within 0.01 of each other. The
+hybrid is better than the final configuration of the first iteration on 21 CVs, equal on
+4 and worse on 9.
+
+\input{tables/tab_it2_sectors}
+
+The sectors show where the gain comes from (Table~\ref{tab:it2-sectors}). The hybrid
+improves exactly the sectors where the first iteration was weakest and TF-IDF was strong:
+health (0.411 to 0.585), HR and administration (0.533 to 0.642) and finance (0.499 to
+0.596), while IT, the strength of the embeddings, is preserved (0.566 and 0.562). Customer
+service triples (0.075 to 0.225) but remains the weakest sector, below E5 late fusion
+(0.347): the dilution of the CV vector by soft skills identified in
+Section~\ref{sec:failure-cases} is reduced, not removed. The second hypothesis is thus
+confirmed in the form the error analysis predicted: exact keywords repair the sectors with
+a standardized vocabulary without hurting those where wording varies.

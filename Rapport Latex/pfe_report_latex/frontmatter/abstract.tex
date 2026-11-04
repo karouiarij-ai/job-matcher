@@ -11,18 +11,22 @@ then parsed locally by Qwen2.5 3B into a structured profile that the
 candidate reviews. CVs and offers are represented field by field with
 multilingual sentence embeddings stored in PostgreSQL with pgvector, and
 offers are ranked by content-based filtering, with early and late fusion
-compared. On a test collection of 34 consented CVs and 2{,}203 judged pairs,
-21 configurations were evaluated. The selected one, late fusion with
-experience and education rules and the multilingual MiniLM-L12 model, reaches
-an NDCG@10 of 0.482 against 0.455 for a TF-IDF baseline, with a clear gain on
-IT profiles; CV skills are extracted with an F1 of 0.926, and ranking takes
-about 27\,ms per CV. The application, built with FastAPI and Angular, shows
+compared. On a test collection of 34 consented CVs and 2{,}307 judged pairs,
+the evaluation ran in two iterations. The first compared 21 configurations:
+late fusion with experience and education rules and the multilingual
+MiniLM-L12 model was the best, but only on par with a TF-IDF keyword
+baseline. Its error analysis showed that keywords and embeddings succeed on
+different sectors, and the second iteration combined them: the deployed
+hybrid ranking reaches an NDCG@10 of 0.523 against 0.443 for TF-IDF and 0.471
+for the first configuration, both gains significant in planned comparisons,
+with the largest improvements in health, HR and finance. CV skills are
+extracted with an F1 of 0.926, and ranking takes about 34\,ms per CV. The application, built with FastAPI and Angular, shows
 offers as explained cards in French and English, includes an administrator
 laboratory that reproduces the experiments, and is deployed with Docker
 Compose.
 
 \textbf{Keywords:} recommender systems, content-based filtering, sentence embeddings,
-CV parsing, web scraping, large language models, early fusion, late fusion, CRISP-DM.
+CV parsing, web scraping, large language models, early fusion, late fusion, hybrid ranking, CRISP-DM.
 
 \chapter*{R\'esum\'e}
 \addcontentsline{toc}{chapter}{R\'esum\'e}
@@ -39,17 +43,22 @@ en un profil structur\'e que le candidat v\'erifie. CV et offres sont
 repr\'esent\'es champ par champ par des embeddings de phrases multilingues
 stock\'es dans PostgreSQL avec pgvector, et les offres sont class\'ees par
 filtrage bas\'e sur le contenu, en comparant fusion pr\'ecoce et fusion
-tardive. Sur une collection de test de 34 CV consentis et 2\,203 paires
-jug\'ees, 21 configurations ont \'et\'e \'evalu\'ees. La configuration
-retenue, la fusion tardive avec r\`egles d'exp\'erience et de formation et le
-mod\`ele multilingue MiniLM-L12, atteint un NDCG@10 de 0,482 contre 0,455
-pour une r\'ef\'erence TF-IDF, avec un gain net sur les profils
-informatiques ; les comp\'etences des CV sont extraites avec un F1 de 0,926,
-et le classement prend environ 27\,ms par CV. L'application, d\'evelopp\'ee
+tardive. Sur une collection de test de 34 CV consentis et 2\,307 paires
+jug\'ees, l'\'evaluation s'est d\'eroul\'ee en deux it\'erations. La
+premi\`ere a compar\'e 21 configurations : la fusion tardive avec r\`egles
+d'exp\'erience et de formation et le mod\`ele multilingue MiniLM-L12 \'etait
+la meilleure, mais seulement au niveau d'une r\'ef\'erence par mots-cl\'es
+TF-IDF. L'analyse de ses erreurs a montr\'e que mots-cl\'es et embeddings
+r\'eussissent sur des secteurs diff\'erents, et la seconde it\'eration les a
+combin\'es : le classement hybride d\'eploy\'e atteint un NDCG@10 de 0,523
+contre 0,443 pour TF-IDF et 0,471 pour la premi\`ere configuration, deux
+gains significatifs dans les comparaisons planifi\'ees, avec les plus fortes
+am\'eliorations en sant\'e, RH et finance. Les comp\'etences des CV sont
+extraites avec un F1 de 0,926, et le classement prend environ 34\,ms par CV. L'application, d\'evelopp\'ee
 avec FastAPI et Angular, pr\'esente les offres sous forme de cartes
 expliqu\'ees en fran\c{c}ais et en anglais, comprend un laboratoire
 d'administration qui reproduit les exp\'eriences, et se d\'eploie avec Docker
 Compose.
 
 \textbf{Mots-cl\'es :} syst\`emes de recommandation, filtrage bas\'e sur le contenu,
-embeddings de phrases, analyse de CV, web scraping, mod\`eles de langage, fusion pr\'ecoce, fusion tardive, CRISP-DM.
+embeddings de phrases, analyse de CV, web scraping, mod\`eles de langage, fusion pr\'ecoce, fusion tardive, classement hybride, CRISP-DM.

@@ -304,9 +304,14 @@ ranking uses the corrected profile at a small cost; the original text of the CV 
 \subsection{Match cards}
 
 The deck (Figure~\ref{fig:ui-matches}) shows one offer per card, ranked by
-the final configuration: late fusion with cosine similarity of the skill
-lists, the experience and education penalties, and the hand-set weights on
-the multilingual MiniLM. The front of the card answers the first questions
+the final configuration (Section~\ref{sec:final-config}): the hybrid ranking,
+late fusion with cosine similarity of the skill lists, the experience and
+education penalties and the hand-set weights on the multilingual MiniLM, plus
+the TF-IDF similarity on scores normalized per CV. The TF-IDF index of the
+catalog is fitted once, kept in memory, and fitted again when the daily
+refresh adds offers (about a second). The score on the card is the absolute
+late-fusion score, not the normalized one that orders the deck, so that a
+weak match looks weak. The front of the card answers the first questions
 a candidate has: the score out of 100 as a ring, the rank, the offer's
 title, company, city, contract and work mode, then a summary of the skills
 the candidate has and the skills to build. The candidate likes, passes or
@@ -336,7 +341,10 @@ dialog on desktop and as a bottom sheet on phones:
         fusion can provide. In the final configuration, the contribution of the
         skills is the cosine of the two skill lists; the matched and missing
         skills listed next to it detail that comparison skill by skill, with
-        the matching rules of Section~\ref{sec:skill-matching}.
+        the matching rules of Section~\ref{sec:skill-matching}. A note under
+        the score says that the words the CV shares with the offer also count
+        in the ordering, since the TF-IDF term orders the deck without being
+        part of the displayed score.
 \end{itemize}
 
 \begin{figure}[H]
@@ -444,8 +452,9 @@ arrows show how far each offer moved between the two rankings.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ui/ui_lab_compare.png}
-  \caption{Laboratory: one test CV ranked by early fusion (A) and by the
-           final configuration (B), with the ground-truth labels and metrics}
+  \caption{Laboratory: one test CV ranked by early fusion (A) and by late
+           fusion, the configuration of the first iteration (B), with the
+           ground-truth labels and metrics}
   \label{fig:ui-compare}
 \end{figure}
 
@@ -453,7 +462,9 @@ In Figure~\ref{fig:ui-compare}, for a full-stack engineer's CV, late fusion
 raises NDCG@10 from 0.40 to 0.52 and puts a relevant offer first (MRR from
 0.33 to 1.00), while early fusion ranks a non-relevant offer first. This is
 the per-CV view of the aggregate comparison of
-Section~\ref{sec:experiments}.
+Section~\ref{sec:experiments}. Since the second iteration, the page opens on
+the comparison of the two deployed versions, late fusion (v1.0) against the
+hybrid ranking (v1.1), and offers the hybrid as a third fusion option.
 
 The \emph{Reactions} page (Figure~\ref{fig:ui-reactions}) aggregates the
 logged reactions per ranking configuration: the shares of liked, passed and

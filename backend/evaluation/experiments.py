@@ -138,10 +138,10 @@ def method_label(method: str, short: bool = False) -> str:
     """Label of a method; a learned-weights ('+tuned') or normalized ('+norm') variant says so."""
     labels = METHOD_SHORT if short else METHOD_LABELS
     if method == "hybrid-loco":
-        return r"Hybrid + TF-IDF, $\lambda$ by leave-one-CV-out"
+        return r"Hybrid, $\lambda$ held out per CV"
     lam = hybrid_lambda(method)
     if lam is not None:
-        return rf"Hybrid + TF-IDF, $\lambda = {lam:.1f}$"
+        return rf"Hybrid, $\lambda = {lam:.1f}$"
     if method.endswith(NORM):
         base = method[: -len(NORM)]
         return f"{labels.get(base, base)}, normalized"

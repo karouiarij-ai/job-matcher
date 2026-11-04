@@ -21,26 +21,36 @@ Docker Compose.
 
 \paragraph{Main results.}
 The evaluation rests on a test collection built for the project: 34 consented
-CVs and 2{,}203 offer--CV pairs judged on a four-level scale, with a second
-annotator for a moderate agreement ($\kappa_w = 0.54$). Twenty-one
-configurations were compared. The selected one, late fusion with cosine
-similarity on skills, experience and education penalties and the multilingual
-MiniLM-L12 model, reaches an NDCG@10 of 0.482 and a P@10 of 0.442, against
-0.455 and 0.412 for TF-IDF. Late fusion improves on early fusion, though without significance,
-and the gain over keywords is concentrated in IT (0.566 against 0.342), where
-the same skill is written in many ways. Weights learned by leave-one-CV-out
-validation did not beat the hand-set ones, which were kept. CV parsing meets
-its target with a skill F1 of 0.926, the 925 collected offer pages were all
-parsed, the catalog is refreshed daily, ranking a CV takes about 27\,ms on a
+CVs and 2{,}307 offer--CV pairs judged on a four-level scale over three
+rounds, with a second annotator for a moderate agreement ($\kappa_w = 0.54$).
+It ran in two iterations. In the first, twenty-one configurations were
+compared; the best, late fusion with cosine similarity on skills, experience
+and education penalties and the multilingual MiniLM-L12 model, reached an
+NDCG@10 of 0.482 against 0.455 for TF-IDF, a gain concentrated in IT (0.566
+against 0.342) and not significant overall. Weights learned by leave-one-CV-out
+validation did not beat the hand-set ones. The error analysis explained why:
+keywords and embeddings succeed on different sectors, and the scale of a
+model's similarities decides whether rules can be combined with it. The second
+iteration acted on both findings. Normalizing scores per CV repaired the rules
+on the E5 model, and adding the TF-IDF similarity to late fusion gave a hybrid
+ranking with an NDCG@10 of 0.523, against 0.471 for the first configuration
+and 0.443 for TF-IDF on the extended labels, both gains significant in planned
+comparisons, with the largest improvements in health, HR and finance and no
+loss in IT. This hybrid ranking is the one deployed. CV parsing meets its
+target with a skill F1 of 0.926, the 925 collected offer pages were all
+parsed, the catalog is refreshed daily, ranking a CV takes about 34\,ms on a
 CPU, and every card carries its explanation. All the success criteria set in
-Chapter~\ref{ch:business} are met, the ranking one on average only.
+Chapter~\ref{ch:business} are met.
 
 \paragraph{Limitations.}
 The results must be read with their limits.
 \begin{itemize}
-  \item \textbf{Size of the test set.} With 33 evaluated CVs, the advantage of
-        the final configuration over TF-IDF is not statistically significant,
-        and some sectors are represented by one to three CVs.
+  \item \textbf{Size and reuse of the test set.} With 34 evaluated CVs,
+        confidence intervals stay wide and some sectors are represented by one
+        to three CVs. The second iteration was designed after analysing the
+        same CVs it was evaluated on, and its gains are significant within
+        their planned comparisons but not after a correction over all its
+        tests: they should be confirmed on new CVs.
   \item \textbf{Annotation.} One annotator judged every pair and the second
         only 8 CVs; relevance near the boundary between two grades remains
         subjective.
@@ -52,9 +62,9 @@ The results must be read with their limits.
         extracts from non-technical offers are noisy (traits, working
         conditions), which limits the skills field even though it carries the
         largest weight.
-  \item \textbf{Known failures.} English customer service CVs are matched to
-        sales offers by the multilingual model, and degrees are the weakest
-        part of parsing (F1 0.720).
+  \item \textbf{Known failures.} Customer service remains the weakest
+        sector even with the hybrid ranking (NDCG@10 0.225), and degrees are
+        the weakest part of parsing (F1 0.720).
   \item \textbf{Hardware.} Parsing a CV takes from 40 seconds to a few minutes
         on a laptop CPU, which is acceptable once per CV but not for a public
         service with many users.
@@ -79,10 +89,11 @@ Several directions follow from these limits.
   \item \textbf{The recruiter side.} The same representations can rank
         candidates for an offer, and a two-sided matching would recommend
         only where interest is likely on both sides.
-  \item \textbf{Model choices.} E5 was the best model in plain late fusion but
-        its compressed similarity scale broke the rules; rescaling each
-        model's scores before fusion would let the stronger models benefit
-        from the rules too.
+  \item \textbf{Model choices and reranking.} Normalization made the larger
+        models compatible with the rules; a hybrid ranking on E5 or mpnet, or a
+        cross-encoder that reads the CV and the offer together to rerank the
+        top of the list, could improve the weakest sectors further, at a
+        higher computing cost.
 \end{itemize}
 
 Beyond its results, the project shows that a useful, explained and private

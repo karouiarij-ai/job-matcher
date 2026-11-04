@@ -1,11 +1,12 @@
 \begin{table}[H]
   \centering
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
   \caption{Iteration 2: NDCG@10 of each candidate per sector (descriptive)}
   \label{tab:it2-sectors}
   \begin{tabular}{@{}lcccccccc@{}}
     \toprule
-    \textbf{Sector} & \textbf{CVs} & \rotatebox{70}{TF-IDF} & \rotatebox{70}{Final v1.0 (late + rules)} & \rotatebox{70}{E5, late fusion} & \rotatebox{70}{Final v1.0, normalized} & \rotatebox{70}{E5, late + rules, normalized} & \rotatebox{70}{RRF: final + E5 + TF-IDF} & \rotatebox{70}{Hybrid: late + rules + TF-IDF} \\
+    \textbf{Sector} & \textbf{CVs} & \rotatebox{90}{TF-IDF} & \rotatebox{90}{Final v1.0 (late + rules)} & \rotatebox{90}{E5, late fusion} & \rotatebox{90}{Final v1.0, normalized} & \rotatebox{90}{E5, late + rules, normalized} & \rotatebox{90}{RRF: final + E5 + TF-IDF} & \rotatebox{90}{Hybrid: late + rules + TF-IDF} \\
     \midrule
     IT & 9 & 0.342 & 0.566 & \textbf{0.585} & 0.544 & 0.548 & 0.563 & 0.562 \\
     Customer service & 3 & 0.257 & 0.075 & \textbf{0.347} & 0.077 & 0.292 & 0.278 & 0.225 \\

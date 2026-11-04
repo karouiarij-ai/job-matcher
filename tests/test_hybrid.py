@@ -42,8 +42,8 @@ def test_the_tfidf_term_can_lift_an_offer_with_the_recruiter_s_exact_words():
 def test_hybrid_systems_and_labels():
     assert [hybrid_lambda(s.split(":")[0]) for s in hybrid_systems()] == list(LAMBDAS)
     assert hybrid_lambda("late") is None
-    assert method_label("hybrid20") == r"Hybrid + TF-IDF, $\lambda = 0.2$"
-    assert "leave-one-CV-out" in method_label("hybrid-loco")
+    assert method_label("hybrid20") == r"Hybrid, $\lambda = 0.2$"
+    assert "held out" in method_label("hybrid-loco")
     assert not any(is_iteration1(s) for s in hybrid_systems() + [HYBRID_LOCO])
 
 

@@ -641,4 +641,7 @@ of each field explicit, and with skill coverage and the requirement penalties it
 is also its own explanation, as the worked example showed on a real CV. The only
 parameters fitted on labeled data are the three field weights, learned with a
 leave-one-CV-out protocol. The next chapter evaluates these configurations on the labeled
-test collection and selects the one shown to candidates.
+test collection; its error analysis leads back to modeling for a second iteration, with
+per-CV score normalization, rank fusion and a hybrid ranking that adds the TF-IDF
+similarity to late fusion (Section~\ref{sec:iteration2}), and it selects the one shown to
+candidates.

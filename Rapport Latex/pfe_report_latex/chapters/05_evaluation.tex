@@ -10,8 +10,10 @@ test collection built for the purpose and the metrics computed on it
 (Section~\ref{sec:protocol}), then evaluates the CV parser (Section~\ref{sec:parsing-eval})
 and the recommendation experiments (Section~\ref{sec:experiments}), with the cost of each
 embedding model (Section~\ref{sec:model-comparison}). An error analysis explains the
-results (Section~\ref{sec:error-analysis}), and the chapter ends with the review of the
-success criteria and the choice of the configuration deployed in the application
+results (Section~\ref{sec:error-analysis}) and leads to a second iteration of modeling
+and evaluation, which tests the improvements it suggests
+(Section~\ref{sec:iteration2}). The chapter ends with the review of the success criteria
+and the choice of the configuration deployed in the application
 (Sections~\ref{sec:discussion} and~\ref{sec:final-config}).
 
 % =====================================================================
@@ -550,12 +552,14 @@ could be implemented in a next iteration:
   varies (IT). A hybrid score combining both is a natural extension.
 \end{itemize}
 
+\input{chapters/05b_iteration2}
+
 % =====================================================================
 \section{Discussion}
 \label{sec:discussion}
 
 \subsection{Which configuration wins, and why}
-No configuration dominates. E5 late fusion has the best mean NDCG@10 (0.501), the final
+In the first iteration, no configuration dominated. E5 late fusion has the best mean NDCG@10 (0.501), the final
 configuration follows (0.482), and the two are within each other's confidence intervals;
 E5 is better than the final configuration on 15 of the 33 CVs, worse or equal on the 18
 others. The ranking of the methods with the main model, on the other hand, is consistent:
@@ -564,6 +568,13 @@ The error analysis gives the reasons: the skills field is the noisiest and weigh
 which bounds what late fusion can gain; and the parts of the score that do not come from
 the embedding model (coverage, penalties) only behave as intended on the scale of the
 models they were tuned on.
+
+The second iteration acted on these reasons. Normalization made the scale of the model
+irrelevant to the penalties and to coverage, and adding the lexical similarity to late
+fusion gave the ranking the exact terms that the embeddings blur. The resulting hybrid
+ranking is the first configuration whose gain over both the first final configuration and
+TF-IDF is significant within its planned comparisons, and its gain is concentrated where
+the first iteration was weakest.
 
 \subsection{Success criteria}
 Table~\ref{tab:success-review} reviews the success criteria of
@@ -580,22 +591,23 @@ and~\ref{ch:deployment}.
     \toprule
     \textbf{Dimension} & \textbf{Result} & \textbf{Target} & \textbf{Status} \\
     \midrule
-    Ranking quality & NDCG@10 0.482 and P@10 0.442, against 0.455 and 0.412 for TF-IDF (difference not significant) & Above TF-IDF & Met on average \\
+    Ranking quality & Hybrid ranking: NDCG@10 0.523 and P@10 0.453, against 0.443 and 0.400 for TF-IDF ($+0.080$, significant); first iteration: 0.482 against 0.455 (not significant) & Above TF-IDF & Met \\
     Fusion strategy & Early and late fusion compared with 4 models on the same test set (E2) & Comparison reported & Met \\
     CV parsing & Skill F1 0.926 [0.85, 0.98] on 10 hand-corrected CVs (precision 0.862, recall 1.000) & F1 $\geq 0.80$ & Met \\
-    Latency & About 27\,ms to rank the catalog for one CV (CPU), against 520\,ms for coverage with rules & $< 2$\,s & Met \\
+    Latency & About 34\,ms to rank the catalog for one CV with the hybrid ranking (CPU), against 520\,ms for coverage with rules & $< 2$\,s & Met \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The ranking criterion is met on average but not established statistically: with 33 CVs,
-a difference of 0.027 in NDCG@10 is well inside the noise. This is stated as it is, rather
-than presented as a win.
+In the first iteration, the ranking criterion was met on average but not established
+statistically: with 33 CVs, a difference of 0.027 in NDCG@10 was well inside the noise.
+The second iteration establishes it within its planned comparisons, with the
+qualifications listed below.
 
 \subsection{Threats to validity}
 \begin{itemize}
-  \item \textbf{Size of the test set.} 33 evaluated CVs give confidence intervals of about
-  $\pm 0.08$, and one to nine CVs per sector.
+  \item \textbf{Size of the test set.} 33 evaluated CVs (34 in the second iteration) give
+  confidence intervals of about $\pm 0.08$, and one to nine CVs per sector.
   \item \textbf{Annotation.} One annotator judged every pair; the second annotator covered
   8 CVs, with a moderate agreement ($\kappa_w = 0.54$). Relevance near the boundary
   between two grades is subjective, and another annotator would shift the absolute
@@ -603,7 +615,20 @@ than presented as a win.
   on the same labels.
   \item \textbf{Pooling bias.} An offer that no pooled system ranked in its top 10 is
   counted as not relevant. A new system proposing unseen offers would be disadvantaged;
-  the learned-weights configuration, with 3\,\% unjudged offers, is the only one affected.
+  in the first iteration, the learned-weights configuration, with 3\,\% unjudged offers,
+  was the only one affected, and the third pooling round judged the top 10 of every
+  system of the second iteration.
+  \item \textbf{Reuse of the test collection.} The second iteration was designed after
+  the error analysis of the same 34 CVs it is evaluated on. Its methods are few, motivated
+  by the analysis, and untuned except for one weight chosen by leave-one-CV-out, which
+  limits the risk of fitting the test set; but the gains of the second iteration should be
+  confirmed on new CVs, which the administration interface allows.
+  \item \textbf{Families of tests.} Each step of the second iteration was corrected within
+  its own planned family. Corrected over the twelve tests of the iteration at once, the
+  repairs of E5 and of coverage remain significant, but the gains of the hybrid ranking
+  ($p = 0.024$ against the first final configuration) would not be. The hybrid is adopted on
+  the rules fixed beforehand, and on the consistency of its gain across CVs and sectors,
+  rather than on a single $p$-value.
   \item \textbf{A single source.} All offers come from Keejob, collected over a few weeks;
   the results describe this catalog, whose sector mix differs from the market as a whole.
 \end{itemize}
@@ -611,42 +636,57 @@ than presented as a win.
 % =====================================================================
 \section{Final configuration}
 \label{sec:final-config}
-The configuration deployed in the candidate interface is \textbf{late fusion with the
-skills cosine and the requirement penalties, with the multilingual MiniLM-L12 model and
-the hand-set weights} (skills 0.5, description 0.3, title 0.2, $\alpha = 0.1$ for each
-rule), behind the hard filters of Section~\ref{sec:filtering}. It was preferred to E5 late
-fusion, the best configuration on average, for five reasons:
+The configuration deployed in the candidate interface is the \textbf{hybrid ranking}
+(Section~\ref{sec:it2-hybrid}): late fusion with the skills cosine and the requirement
+penalties, with the multilingual MiniLM-L12 model and the hand-set weights (skills 0.5,
+description 0.3, title 0.2, $\alpha = 0.1$ for each rule), plus the TF-IDF similarity of
+the full texts with weight $\lambda = 0.1$, on scores normalized per CV, behind the hard
+filters of Section~\ref{sec:filtering}. It replaces the late fusion selected in the first
+iteration (Equation~\ref{eq:late-fusion} with the penalties), for five reasons:
 \begin{enumerate}
-  \item \textbf{The difference in quality is not established.} E5 late fusion is 0.019
-  higher in NDCG@10, within the confidence intervals, and better on fewer than half of the
-  CVs.
-  \item \textbf{The score must be readable.} The application shows the score out of 100
-  and lets the candidate set a minimum score. On the compressed scale of E5, an unrelated
-  offer would show about 83 and a perfect one 84, which no candidate can interpret and no
-  threshold can separate.
-  \item \textbf{The explanations must be consistent with the score.} The penalties and the
-  breakdown by field are part of the explanation of every card. They behave as designed
-  with MiniLM, and they break the E5 ranking.
-  \item \textbf{Cost.} MiniLM-L12 embeds offers four to five times faster than E5 and
-  stores half as much; the ranking takes about 27\,ms per CV.
-  \item \textbf{The weights are not overfitted.} Hand-set before any result, they lie on
-  the plateau of the weight grid, and the learned weights do not beat them on held-out
-  CVs.
+  \item \textbf{It is better, and the gain is established.} NDCG@10 0.523 against 0.471
+  for the first final configuration and 0.443 for TF-IDF, both differences significant in
+  the planned comparisons; it is better on 21 of the 34 CVs, and MRR@10 rises from 0.719 to
+  0.810.
+  \item \textbf{Its gain is where it was needed.} It repairs the sectors where the first
+  configuration lost to TF-IDF (health, HR, finance) and keeps its lead in IT.
+  \item \textbf{Its only fitted parameter is stable.} The leave-one-CV-out procedure chose
+  $\lambda = 0.1$ for every CV; the other weights are those of the first iteration, set by
+  hand before any result.
+  \item \textbf{It stays cheap and simple.} It needs one embedding model and a TF-IDF index
+  fitted in about a second on the catalog, and it ranks a CV in about 34\,ms. Rank fusion,
+  of similar quality, needs two embedding models and four times the time.
+  \item \textbf{It keeps the explanations.} The breakdown by field, the matched and missing
+  skills and the penalties are those of the first configuration.
 \end{enumerate}
-The other configurations remain available in the administration interface, which ranks a
-CV with any two configurations side by side, with the ground truth labels
+
+\paragraph{Ordering and displayed score.} The normalized score is relative to the CV's
+catalog: the best offer of any CV scores 1, however weak a match it is. It therefore only
+orders the offers. The score shown on the cards, and used by the minimum-score filter, is
+the absolute score of late fusion (Equation~\ref{eq:late-fusion} with the penalties), so
+that a weak match remains visibly weak, for example for the physics researcher of
+Section~\ref{sec:failure-cases}. The two orders agree on most offers; where they do not,
+the card explains that the exact words shared with the offer also count in the ordering.
+
+The configuration of the first iteration remains one setting away, and every
+configuration remains available in the administration interface, which ranks a CV with
+any two configurations side by side, with the ground truth labels
 (Chapter~\ref{ch:deployment}), so that the comparison can continue on new CVs and on the
 reactions of real users.
 
 \section*{Conclusion}
-The evaluation rests on a test collection built for the project: 34 consented CVs, 2{,}203
-pooled pairs judged on a four-level scale with a written guide, and a second annotator to
-measure agreement. On it, the final configuration reaches an NDCG@10 of 0.482 and a P@10
-of 0.442, above the TF-IDF baseline on average but not significantly, with a clear gain
-in IT, where wording varies most, and a failure on two English customer service CVs. The
-error analysis turned the averages into explanations: the extracted skills are the
-noisiest field yet weigh most, skill coverage is close to chance as a score, and the
-scale of a model's similarities decides whether rules and coverage can be combined with
-them, which accounts both for the best and for the worst results of E5. The selected
-configuration balances quality, readable scores, consistent explanations and cost. The
-next chapter describes how it is deployed in the application.
+The evaluation rests on a test collection built for the project: 34 consented CVs, 2{,}307
+pooled pairs judged on a four-level scale with a written guide over three rounds, and a
+second annotator to measure agreement. In the first iteration, the best configuration,
+late fusion with the requirement penalties, reached an NDCG@10 of 0.482, above the TF-IDF
+baseline on average but not significantly. The error analysis turned the averages into
+explanations: the extracted skills are the noisiest field yet weigh most, the scale of a
+model's similarities decides whether rules and coverage can be combined with it, and
+lexical and semantic signals win on different sectors. The second iteration tested these
+explanations. Normalizing scores per CV repaired the rules and coverage on E5, as
+predicted, and adding the TF-IDF similarity to late fusion produced a hybrid ranking with
+an NDCG@10 of 0.523, significantly better than both the first configuration and TF-IDF
+within its planned comparisons, with its gains in the sectors where the first iteration
+was weakest. The hybrid ranking is the configuration deployed; customer service remains
+the weakest sector, and the gains should be confirmed on new CVs. The next chapter
+describes how the configuration is deployed in the application.
