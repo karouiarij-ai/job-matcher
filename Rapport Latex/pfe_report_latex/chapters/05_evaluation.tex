@@ -2,85 +2,77 @@
 \label{ch:evaluation}
 
 \section*{Introduction}
-The modeling phase produced 21 ranking configurations (Table~\ref{tab:configurations})
-and one additional configuration with learned weights. This chapter assesses them, as
-the evaluation phase of CRISP-DM requires, against the business and data science
-objectives of Chapter~\ref{ch:business}~\cite{chapman2000crisp}. It first describes the
-test collection built for the purpose and the metrics computed on it
-(Section~\ref{sec:protocol}), then evaluates the CV parser (Section~\ref{sec:parsing-eval})
-and the recommendation experiments (Section~\ref{sec:experiments}), with the cost of each
-embedding model (Section~\ref{sec:model-comparison}). An error analysis explains the
-results (Section~\ref{sec:error-analysis}), and the chapter ends with the review of the
-success criteria and the choice of the configuration deployed in the application
-(Sections~\ref{sec:discussion} and~\ref{sec:final-config}).
+The modeling phase produced 21 ranking configurations (Table~\ref{tab:configurations}), plus one
+with learned weights. In this chapter, I assess them against the objectives of
+Chapter~\ref{ch:business}, as the evaluation phase of CRISP-DM requires~\cite{chapman2000crisp}.
+I first describe the test collection I built and the metrics I compute on it. I then evaluate the
+CV parser, run the recommendation experiments and compare the cost of the embedding models. An
+error analysis explains the results. I then review the success criteria and choose the
+configuration of version~1.0. Finally, I present the improvement cycle that used this error
+analysis to build version~1.1.
 
 % =====================================================================
 \section{Evaluation protocol}
 \label{sec:protocol}
 
 \subsection{Labeled test collection}
-No public dataset pairs Tunisian CVs with Tunisian job offers, so a test collection was
-built for the project, following the usual method of information retrieval evaluation:
-a set of queries (the CVs), a document collection (the offers) and relevance judgments
-for query--document pairs.
+No public dataset pairs Tunisian CVs with Tunisian job offers, so I built a test collection for the
+project. I followed the usual method of search engine evaluation: a set of queries (the CVs), a
+collection of documents (the offers), and relevance labels for query--document pairs.
 
-\paragraph{CVs.} 34 real CVs, collected with the consent of their owners, cover the
-sectors of the catalog (Chapter~\ref{ch:data-understanding}): IT (9), sales and commerce
-(5), finance, banking and insurance (5), engineering and industry (4), customer service
-(3), health (3), HR and administration (3), marketing and communication (1) and one CV
-outside these families. They are parsed and redacted exactly as an uploaded CV
-(Chapter~\ref{ch:data-preparation}), and their profiles cannot be edited in the
-application, so that the evaluation always sees the same inputs.
+\paragraph{CVs.} 34 real CVs, collected with the consent of their owners, cover the sectors of the
+catalog (Chapter~\ref{ch:data-understanding}): IT (9), sales and commerce (5), finance, banking and
+insurance (5), engineering and industry (4), customer service (3), health (3), HR and administration
+(3), marketing and communication (1), and one CV outside these families. They are parsed and
+redacted exactly like an uploaded CV, and their profiles cannot be edited in the application, so the
+evaluation always sees the same inputs.
 
-\paragraph{Frozen catalog.} The offers are those collected before the annotation began
-(906 non-duplicate offers). The rankings of the experiments are restricted to this
-catalog (Section~\ref{sec:filtering}), so that offers collected later, never judged,
-cannot enter the top 10.
+\paragraph{Frozen catalog.} The offers are those collected before the annotation started (906 offers
+without duplicates). The experiments only rank this catalog (Section~\ref{sec:filtering}), so offers
+collected later, which were never judged, cannot enter the top 10.
 
-\paragraph{Pooling.} Judging the 906 offers for each of the 34 CVs (about 30{,}000 pairs)
-is out of reach. As in the TREC evaluations, only the offers that some system ranks in
-its top 10 are judged (pooling), on the assumption that an offer no system ranks high is
-very unlikely to be relevant~\cite{zobel1998reliable}. The pool was built in two rounds:
+\paragraph{Pooling.} Judging all 906 offers for each of the 34 CVs would mean about 30{,}000 pairs,
+which is out of reach. As in the TREC evaluations, I only judged the offers that at least one system
+ranks in its top 10. This is called \emph{pooling}, and it assumes that an offer no system ranks high
+is very unlikely to be relevant~\cite{zobel1998reliable}. I built the pool in two rounds:
 \begin{itemize}
-  \item \textbf{Round 1:} the top 10 of the 11 systems built with the two MiniLM models
-  (TF-IDF, and the five methods with each model), 1{,}413 pairs.
-  \item \textbf{Round 2:} the top 10 of the 10 systems added with the two larger models
-  (mpnet-base and E5-base), 790 new pairs. E5 brought many offers no other system had
-  proposed (140 with early fusion alone), a first sign that it ranks differently.
+  \item \textbf{Round 1:} the top 10 of the 11 systems built with the two MiniLM models (TF-IDF, and
+        the five methods with each model): 1{,}413 pairs.
+  \item \textbf{Round 2:} the top 10 of the 10 systems added with the two larger models (mpnet-base
+        and E5-base): 790 new pairs. E5 brought many offers that no other system had proposed (140
+        with early fusion alone), a first sign that it ranks differently.
 \end{itemize}
-The final pool holds 2{,}203 pairs, a median of 65 offers per CV. Every offer of the top
-10 of the 21 configurations is judged; for the configuration with learned weights,
-evaluated after the pool was frozen, 3\,\% of the top-10 offers are unjudged and count as
-not relevant, so its scores are lower bounds.
+The final pool holds 2{,}203 pairs, a median of 65 offers per CV. Every offer in the top 10 of the
+21 configurations is judged. For the learned weights, evaluated after the pool was frozen, 3\,\% of
+the top-10 offers are unjudged and count as not relevant, so their scores are lower bounds.
 
-\paragraph{Relevance scale.} Each pair receives a grade on a four-level scale defined by
-an annotation guide: \textbf{3} very relevant (the job the candidate targets, at their
-level), \textbf{2} relevant (the same or a neighboring job, with a partial gap in seniority
-or skills), \textbf{1} marginal (a related field with transferable skills, but an
-unlikely application) and \textbf{0} not relevant. The guide asks one question, whether the
-candidate would have good reasons to apply with a realistic chance of an interview, and
-fixes the target job from the CV's objective or, failing that, its most recent position.
-It also settles the frequent edge cases: seniority too high or too low, internships for
-experienced profiles, required languages absent from the CV, offers matching a former
-job rather than the target one. Offers are shown in random order, without any score or
-indication of the system that proposed them, and the CV is shown redacted, section by
-section.
+\paragraph{Relevance scale.} Each pair gets a grade on a four-level scale defined by an annotation
+guide:
+\begin{itemize}
+  \item \textbf{3, very relevant:} the job the candidate targets, at their level;
+  \item \textbf{2, relevant:} the same or a neighboring job, with a partial gap in seniority or skills;
+  \item \textbf{1, marginal:} a related field with transferable skills, but an unlikely application;
+  \item \textbf{0, not relevant.}
+\end{itemize}
+The guide asks one question: would the candidate have good reasons to apply, with a realistic chance
+of an interview? It takes the target job from the CV's objective or, if there is none, from the most
+recent position. It also settles frequent edge cases, such as a seniority gap, internships for
+experienced profiles, or a required language missing from the CV. Offers are shown in random order,
+without any score or hint of the system that proposed them, and the CV is shown redacted.
 
-\paragraph{Annotation and agreement.} The main annotator (the author) judged every pair.
-A second annotator judged 9 CVs independently: one warm-up CV, then 8 CVs shared with the
-main annotator (314 pairs of round 1). Their agreement, measured with Cohen's weighted
-kappa with quadratic weights~\cite{cohen1968weighted}, which penalizes a disagreement by
-the square of its size on the ordinal scale, is
+\paragraph{Annotation and agreement.} I judged every pair myself. A second annotator judged 9 CVs
+independently: one warm-up CV, then 8 CVs shared with me (314 pairs of round 1). We measured our
+agreement with Cohen's weighted kappa~\cite{cohen1968weighted}, with quadratic weights, which
+penalize a disagreement by the square of its size:
 \[
-  \kappa_w = 0.54 \quad \text{(95\,\% bootstrap interval } [0.35, 0.72]\text{)},
+  \kappa_w = 0.54 \quad \text{(95\,\% bootstrap interval } [0.35, 0.72]\text{)}.
 \]
-a moderate agreement on the scale of Landis and Koch~\cite{landis1977measurement}. Most
-disagreements were between neighboring grades, where judging relevance is genuinely
-subjective (is a senior accountant offer a 2 or a 3 for a three-year accountant?). The 49
-pairs on which the two annotators differed by two grades or more were discussed and
-adjudicated together. Separately, the pairs labeled unusually fast were judged a second
-time, blind to the first label (443 pairs). Table~\ref{tab:qrels} summarizes the frozen
-ground truth.
+This is a moderate agreement on the scale of Landis and Koch~\cite{landis1977measurement}. Most
+disagreements were between neighboring grades, where relevance is genuinely subjective: is a senior
+accountant offer a 2 or a 3 for an accountant with three years of experience? We discussed and
+settled together the 49 pairs where our grades differed by two or more. Separately, I judged again,
+blind to the first label, the 443 pairs I had labeled unusually fast. Table~\ref{tab:qrels}
+summarizes the frozen ground truth.
 
 \begin{table}[H]
   \centering
@@ -97,119 +89,99 @@ ground truth.
     Labels 0 / 1 / 2 / 3 & 1{,}552 / 225 / 219 / 207 \\
     Relevant offers per evaluated CV (label $\geq 2$, median) & 11 \\
     Agreement on 314 shared pairs, $\kappa_w$ (quadratic) & 0.54 {\scriptsize[0.35, 0.72]} \\
-    Pairs adjudicated after a gap of 2 grades or more & 49 \\
+    Pairs settled after a gap of 2 grades or more & 49 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-One CV (a research profile in physics) has no relevant offer in the catalog. Recall, MRR
-and NDCG are undefined for it, so it is left out of every metric, and the results are
-computed on \textbf{33 CVs}. That a CV can find nothing relevant in the catalog is itself
-a finding: the catalog of a single job board does not cover every profile.
+One CV, a research profile in physics, has no relevant offer in the pool. Recall, MRR and NDCG are
+undefined for it, so I leave it out of the metrics, which are computed on \textbf{33 CVs}. That a CV
+finds nothing relevant is itself a finding: the catalog of a single job board does not cover every
+profile.
 
 \subsection{Metrics}
-An offer is \emph{relevant} when its label is at least 2; unjudged offers count as not
-relevant. For a CV with $R$ relevant offers and the labels $rel_1, \dots, rel_k$ of its
-top $k$:
+An offer is \emph{relevant} when its label is at least 2; unjudged offers count as not relevant. For a
+CV with $R$ relevant offers and the labels $rel_1, \dots, rel_k$ of its top $k$:
 \begin{itemize}
-  \item \textbf{Precision@$k$} is the share of the top $k$ that is relevant; it is what the
-  candidate sees when browsing the first cards.
+  \item \textbf{Precision@$k$} is the share of the top $k$ that is relevant: what the candidate sees
+        when browsing the first cards.
   \item \textbf{Recall@$k$} is the share of the $R$ relevant offers found in the top $k$.
-  With a median of 11 relevant offers per CV, a perfect top 10 has a recall close to,
-  but sometimes below, 1.
-  \item \textbf{MRR@10} is the mean of $1/\text{rank}$ of the first relevant offer (0 if
-  there is none in the top 10). It is cut at 10, the pooling depth, below which the first
-  relevant offer could be an unjudged one.
-  \item \textbf{NDCG@$k$}~\cite{jarvelin2002ndcg}, the primary metric, uses the graded
-  labels and discounts each position logarithmically:
-  \begin{equation}
-    \text{NDCG@}k = \frac{\text{DCG@}k}{\text{IDCG@}k},
-    \qquad
-    \text{DCG@}k = \sum_{i=1}^{k} \frac{2^{rel_i} - 1}{\log_2(i + 1)}
-    \label{eq:ndcg}
-  \end{equation}
-  where IDCG@$k$ is the DCG of the ideal ranking of the CV's judged offers. The
-  exponential gain (0, 1, 3, 7) makes a very relevant offer worth more than twice a
-  relevant one.
+  \item \textbf{MRR@10} is the average of $1/\text{rank}$ of the first relevant offer (0 if there is
+        none in the top 10). It tells how quickly the candidate meets a good offer.
+  \item \textbf{NDCG@$k$}~\cite{jarvelin2002ndcg}, the main metric, uses the graded labels and gives
+        less credit to lower positions:
+        \begin{equation}
+          \text{NDCG@}k = \frac{\text{DCG@}k}{\text{IDCG@}k},
+          \qquad
+          \text{DCG@}k = \sum_{i=1}^{k} \frac{2^{rel_i} - 1}{\log_2(i + 1)}
+          \label{eq:ndcg}
+        \end{equation}
+        where IDCG@$k$ is the DCG of the ideal ranking. The gains (0, 1, 3, 7) make a very relevant
+        offer worth more than twice a relevant one.
 \end{itemize}
-The metrics are averaged over the 33 CVs, with $k \in \{5, 10\}$. The cards of the
-application are browsed one by one, so the top 10 is the part of the ranking the
-candidate actually sees.
+The metrics are averaged over the CVs, with $k \in \{5, 10\}$. The application shows cards one by one,
+so the top 10 is the part of the ranking a candidate actually sees.
 
 \subsection{Statistical procedure}
-With 33 CVs, differences of a few hundredths of NDCG are within the noise of the sample
-of CVs. Every mean is therefore given with a 95\,\% confidence interval obtained by
-bootstrap over the CVs (10{,}000 resamples)~\cite{efron1993bootstrap}. Two configurations
-are compared on the same CVs with the paired Wilcoxon signed-rank
-test~\cite{wilcoxon1945individual}, which makes no assumption on the distribution of the
-per-CV differences, with the rank-biserial correlation $r$ as effect
-size~\cite{kerby2014simple}. Only the comparisons planned before the results were seen
-are tested (Section~\ref{sec:configurations}), and the Holm
-correction~\cite{holm1979simple} keeps the risk of at least one false positive in the
-family at 5\,\%.
+With 33 CVs, differences of a few hundredths of NDCG can come from the particular CVs in the sample.
+I therefore give every average with a 95\,\% confidence interval, obtained by bootstrap over the CVs
+(10{,}000 resamples)~\cite{efron1993bootstrap}. Two configurations are compared on the same CVs with
+the paired Wilcoxon signed-rank test~\cite{wilcoxon1945individual}, which makes no assumption on the
+shape of the differences, and the rank-biserial correlation $r$ measures the size of the effect
+(from $-1$ to $+1$)~\cite{kerby2014simple}. I only test the comparisons planned before seeing the
+results (Section~\ref{sec:configurations}), and the Holm correction~\cite{holm1979simple} keeps the
+risk of at least one false discovery at 5\,\%.
 
 % =====================================================================
 \section{CV parsing evaluation}
 \label{sec:parsing-eval}
-Every ranking starts from the profile the parser extracts, so a skill that is invented or
-missed changes the recommendations before any model is involved. This section measures
-the parser of Section~\ref{sec:cv-parsing} against hand-corrected profiles, for the
-criterion of Table~\ref{tab:success} (F1 of the extracted skills $\geq 0.80$).
+Every ranking starts from the profile extracted by the parser, so a skill that is invented or missed
+changes the recommendations before any model is involved. In this section, I measure the parser
+against hand-corrected profiles, for the criterion of Table~\ref{tab:success}: an F1 of at least 0.80
+on the extracted skills.
 
 \subsection{Protocol}
 \begin{itemize}
-  \item \textbf{Sample.} 10 of the 34 test CVs, drawn one sector at a time with a fixed
-  seed (42), so that every sector is represented (IT twice), with 5 CVs written in French
-  and 5 in English. The draw is blind to the parser's output.
-  \item \textbf{Annotation.} An offline annotation page shows the redacted CV text, exactly
-  as the parser received it, next to the extracted profile. Each extracted item receives a
-  verdict: \emph{correct}, \emph{noise} (present in the CV but not an item of this field,
-  such as a personality trait listed as a skill), \emph{absent} (not supported by the CV,
-  i.e.\ invented or misread) or \emph{duplicate}. Missed items are added by hand, and the
-  years of experience are recomputed by hand with the date conventions of the rules
-  (Section~\ref{sec:cv-parsing}). A written guide fixes the definitions beforehand: what
-  counts as a skill, when a soft skill is correct, when an inferred skill is acceptable.
-  \item \textbf{Fields.} Skills and years of experience were annotated on all 10 CVs; the
-  positions, degrees and spoken languages were reviewed on 10, 8 and 8 CVs. Only the
-  fields marked as reviewed are scored.
-  \item \textbf{Metrics.} Precision is the share of extracted items judged correct, recall
-  the share of the reference items (correct and missed) that were extracted, and F1 their
-  harmonic mean. Counts are pooled over the CVs (micro average), with a 95\,\% bootstrap
-  interval over the CVs; the macro average is reported as a check. A duplicate counts as
-  an error; no duplicate occurred, so the lenient variant that ignores them gives the
-  same values. A number of years is correct within $\pm 6$ months of the reference.
+  \item \textbf{Sample.} 10 of the 34 test CVs, drawn one sector at a time with a fixed random seed,
+        so every sector is represented (IT twice), with 5 CVs in French and 5 in English. The draw
+        does not look at the parser's output.
+  \item \textbf{Annotation.} An offline page shows the redacted CV text, exactly as the parser
+        received it, next to the extracted profile. Each extracted item gets a verdict:
+        \emph{correct}, \emph{noise} (present in the CV but not an item of this field, such as a
+        personality trait listed as a skill), \emph{absent} (invented or misread) or
+        \emph{duplicate}. Missed items are added by hand, and the years of experience are recomputed
+        by hand. A written guide fixes the definitions beforehand.
+  \item \textbf{Fields.} Skills and years of experience were annotated on all 10 CVs; positions,
+        degrees and spoken languages were reviewed on 10, 8 and 8 CVs.
+  \item \textbf{Metrics.} Precision is the share of extracted items judged correct, recall the share
+        of the reference items that were extracted, and F1 combines the two. Counts are pooled over
+        the CVs, with a 95\,\% bootstrap interval. A number of years is correct within $\pm 6$ months.
 \end{itemize}
-In a first pass, four reference values of the years of experience had been computed by
-subtracting calendar years (``2022 -- present'' read as 4 years) instead of counting months
-with the written convention (January 2022 to the current month, 4.8 years). They were
-recomputed with the convention before scoring; the parser's values were not changed.
+In a first pass, I had computed four reference values of the years of experience by subtracting
+calendar years (``2022 -- present'' read as 4 years) instead of counting months with the written
+convention (4.8 years). I recomputed them before scoring; the parser's values were not changed.
 
 \subsection{Results}
-Table~\ref{tab:parsing-eval} gives the scores per field, and
-Table~\ref{tab:parsing-per-cv} the skills and years of each CV.
+Table~\ref{tab:parsing-eval} gives the scores per field, and Table~\ref{tab:parsing-per-cv} the skills
+and years of each CV.
 
 \input{tables/tab_parsing_eval}
 
 \begin{itemize}
-  \item \textbf{Skills meet the criterion.} The F1 is 0.926, and the lower bound of its
-  interval (0.85) is above the 0.80 target; the macro F1 is the same (0.927). Recall is
-  1.000: the annotator searched each CV for missed skills, in the skills section and in
-  the tools named in the experiences, and found none. The parser errs by excess, not by
-  omission, which is consistent with the second skills pass of
-  Section~\ref{sec:cv-parsing}. Precision is 0.862: of the 174 extracted skills, 22 are
-  noise and only 2 are invented (1.1\,\%).
-  \item \textbf{Positions and languages are exact}: 31 of 31 positions and 24 of 24
-  languages are correct, with nothing missed.
-  \item \textbf{Degrees are the weakest field} (F1 0.720, recall 0.600): 6 of the 15
-  degrees were missed, 4 of them on two IT CVs for which the parser returned no degree at
-  all, and one school name was returned alone as a degree. The consequence for the ranking
-  is limited by design: when no degree is recognized, the education rule is skipped
-  (Section~\ref{sec:rules}), so a missed degree removes a penalty rather than adding one.
-  \item \textbf{Years of experience are correct for 8 of the 10 CVs}, with a median error
-  of zero. The two errors go in opposite directions: 8.0 years instead of 2.6 on the
-  finance CV, and 5.2 instead of 6.8 on the customer service CV. The first one makes up
-  most of the mean absolute error (0.74 year); such an overestimate can only make the
-  experience penalty more lenient for that candidate.
+  \item \textbf{Skills meet the criterion.} The F1 is 0.926, and even the lower end of its interval
+        (0.85) is above the 0.80 target. Recall is 1.000: searching each CV for missed skills, I found
+        none. The parser errs by adding, not by forgetting. Precision is 0.862: out of 174 extracted
+        skills, 22 are noise and only 2 are invented (1.1\,\%).
+  \item \textbf{Positions and languages are exact:} 31 of 31 positions and 24 of 24 languages are
+        correct, with nothing missed.
+  \item \textbf{Degrees are the weakest field} (F1 0.720, recall 0.600): 6 of the 15 degrees were
+        missed, 4 of them on two IT CVs for which the parser returned no degree at all. The effect on
+        the ranking is limited by design: when no degree is recognized, the education rule is
+        skipped (Section~\ref{sec:rules}), so a missed degree removes a penalty rather than adding
+        one.
+  \item \textbf{Years of experience are correct for 8 of the 10 CVs}, with a median error of zero.
+        The two errors go in opposite directions: 8.0 years instead of 2.6 on a finance CV, and 5.2
+        instead of 6.8 on a customer service CV.
 \end{itemize}
 
 \input{tables/tab_parsing_per_cv}
@@ -217,124 +189,94 @@ Table~\ref{tab:parsing-per-cv} the skills and years of each CV.
 \subsection{Error analysis}
 The 22 noise items fall into three groups:
 \begin{itemize}
-  \item \textbf{Generic activity nouns} taken from the description of tasks (12): ``Saisie'',
-  ``Suivi'', ``Calcul'', ``Règlement'', ``Analyse'' \ldots, 10 of them on a single finance CV,
-  whose F1 drops to 0.65, and ``Accueil'', ``Inventaire'' on the sales CV.
-  \item \textbf{Soft-skill phrases and job attributes} (5), all on the English customer
-  service CV: ``Exceptional communication'', ``Professionalism'', ``Call centre
-  experience'', ``Key holder''.
-  \item \textbf{Topics rather than skills} (5): four areas of care on the health CV
-  (``Allaitement'', ``Dépistage'', ``Santé reproductive'', ``Soulagement de la douleur'') and
-  a research subject on the physics CV (``Gas detection'').
+  \item \textbf{Generic activity nouns} taken from the description of tasks (12), such as
+        ``Saisie'', ``Suivi'' or ``Calcul''; 10 of them come from a single finance CV.
+  \item \textbf{Soft-skill phrases and job attributes} (5), all on the English customer service CV:
+        ``Exceptional communication'', ``Professionalism'', ``Key holder''.
+  \item \textbf{Topics rather than skills} (5): areas of care on the health CV (``Allaitement'',
+        ``Dépistage'') and a research subject on the physics CV.
 \end{itemize}
-The two invented skills are ``Détecteur'' on the finance CV and ``Digital Marketing'' on an IT
-CV. The errors concentrate on non-technical profiles: the two IT CVs reach an F1 of 0.989
-on 47 skills, and French CVs, where tasks are often written as bare nouns, are noisier
-than English ones (precision 0.825 against 0.909). This is the pattern already seen on the
-offers (Section~\ref{sec:offer-skills}): a small model extracts named tools well and
-blurs the boundary between a skill and an activity elsewhere.
+The errors concentrate on non-technical profiles: the two IT CVs reach an F1 of 0.989, and French
+CVs, where tasks are often written as bare nouns, are noisier than English ones (precision 0.825
+against 0.909). This is the same pattern as on the offers (Section~\ref{sec:offer-skills}): a small
+model extracts named tools well, but blurs the line between a skill and an activity elsewhere.
 
-These results refine the error analysis of the rankings
-(Section~\ref{sec:error-analysis}). On the CV side, the skills are mostly correct, so the
-low informativeness of the skills field is not explained by parsing errors of the CV
-alone. Case~C illustrates it: this customer service CV is in the sample, 20 of its 25
-skills are correct, and its ranking still fails, because correct but generic service
-skills are also asked for by sales offers. The noise of the offers' skill lists and the
-generic skills shared across sectors are the more likely causes.
-
-\paragraph{Limits.} One annotator, the author, corrected all the profiles, and the extracted
-profile was visible while searching for missed items, which can make missed items harder
-to notice and recall optimistic. Ten CVs give wide intervals for the fields with few items
-(degrees: 0.44 to 0.89). The figures describe one model (qwen2.5:3b) with its prompts and
-rules as frozen for the experiments.
+\paragraph{Limits.} I corrected all the profiles myself, and the extracted profile was visible while I
+searched for missed items, which may make recall optimistic. Ten CVs give wide intervals for the
+fields with few items (degrees: 0.44 to 0.89).
 
 % =====================================================================
 \section{Recommendation experiments}
 \label{sec:experiments}
 
 \subsection{Overall results}
-Table~\ref{tab:results} gives the four metrics at 10 for every configuration; the metrics
-at 5 are in Appendix~\ref{app:results} (Table~\ref{tab:results-full}).
+Table~\ref{tab:results} gives the four metrics at 10 for every configuration; the metrics at 5 are in
+Appendix~\ref{app:results}.
 
 \input{tables/tab_results}
 
 Three observations frame the detailed comparisons:
 \begin{itemize}
-  \item \textbf{All the confidence intervals overlap.} On NDCG@10, each one extends about
-  $\pm 0.08$ around its mean, so only large differences can be established with 33 CVs.
-  \item \textbf{With the main model, the configuration chosen in the modeling phase is the
-  best one.} Late fusion (cosine) with the requirement penalties reaches an NDCG@10 of
-  0.482, with the highest MRR@10 of the main model (0.741): it places the first relevant
-  offer higher than any other method.
-  \item \textbf{E5-base is both the best and the worst model.} Its late fusion (cosine)
-  without rules is the best configuration overall (NDCG@10 0.501, P@10 0.452), but
-  every other E5 configuration collapses, down to 0.221 with skill coverage. This
-  instability is explained in Section~\ref{sec:error-analysis}.
+  \item \textbf{All confidence intervals overlap.} On NDCG@10, each one extends about $\pm 0.08$
+        around its mean, so only large differences can be proven with 33 CVs.
+  \item \textbf{With the main model, the configuration I chose during modeling is the best.} Late
+        fusion (cosine) with the requirement penalties reaches an NDCG@10 of 0.482 and the highest
+        MRR@10 of the main model (0.741): it places the first relevant offer higher than any other
+        method.
+  \item \textbf{E5-base is both the best and the worst model.} Its late fusion (cosine) without
+        rules is the best configuration overall (NDCG@10 0.501), but every other E5 configuration
+        collapses, down to 0.221 with skill coverage. Section~\ref{sec:error-analysis} explains why.
 \end{itemize}
 
 \subsection{Planned comparisons}
-Table~\ref{tab:comparisons} gives the planned comparisons, grouped by the questions of the
-experimental plan.
+Table~\ref{tab:comparisons} gives the planned comparisons, grouped by the questions of the test plan.
 
 \input{tables/tab_comparisons}
 
-\paragraph{E1: do embeddings beat keywords?} Not by themselves. In early fusion, the
-multilingual MiniLM is level with TF-IDF ($+0.010$) and the English MiniLM is below it
-($-0.055$), neither difference being significant. TF-IDF is a strong baseline on this
-catalog: offers and CVs of the same trade share a precise vocabulary (``comptable'',
-``soins infirmiers'', ``SAP''), and the IDF weighting gives these rare terms the weight
-they deserve. Embeddings pay off when the fields are combined with care: the final
-configuration exceeds TF-IDF by $0.027$ in NDCG@10 and $0.030$ in P@10, and wins on 18 of
-the 33 CVs. The sector analysis (Section~\ref{sec:sectors}) shows where the gain is made.
+\paragraph{E1: do embeddings beat keywords?} Not on their own. In early fusion, the multilingual MiniLM
+is level with TF-IDF ($+0.010$) and the English MiniLM is below it ($-0.055$); neither difference is
+significant. TF-IDF is a strong baseline on this catalog: offers and CVs of the same trade share a
+precise vocabulary (``comptable'', ``soins infirmiers'', ``SAP''), and IDF gives these rare words the
+weight they deserve. Embeddings pay off when the fields are combined with care: the chosen
+configuration beats TF-IDF by $0.027$ in NDCG@10 and wins on 18 of the 33 CVs. The sector analysis
+(Section~\ref{sec:sectors}) shows where this gain comes from.
 
-\paragraph{E2: does late fusion help, and which variant?} Late fusion improves on early
-fusion for both models ($+0.011$ with the multilingual model, $+0.041$ with the English
-one, $p = 0.097$ before correction), without reaching significance. The gain is larger for
-the English model, which represents a long French text poorly as a single vector, but
-copes better with short fields such as skill names, often written in English in the
-offers as well. Among the variants:
+\paragraph{E2: does late fusion help, and which variant?} Late fusion improves on early fusion for both
+models ($+0.011$ with the multilingual model, $+0.041$ with the English one), without reaching
+significance. Among the variants:
 \begin{itemize}
-  \item \textbf{Skill coverage loses to the skill cosine} ($-0.080$, $r = -0.43$, $p =
-  0.032$ before correction, not significant after it). It is the largest effect of the
-  family after E5, and it goes against the intuition that matching skills one by one is
-  more precise. Section~\ref{sec:field-scale} shows why.
-  \item \textbf{The requirement penalties have no measurable effect} ($+0.006$ with the
-  cosine, $-0.009$ with coverage). This is what their mild strength ($\alpha = 0.1$) was
-  designed for: they reorder close offers without overriding the content, and they make
-  the ranking consistent with the stated requirements, which the explanations show. They
-  are kept for this reason, not for a gain in NDCG.
+  \item \textbf{Skill coverage loses to the skill cosine} ($-0.080$, $p = 0.032$ before correction,
+        not significant after). This goes against the intuition that matching skills one by one is
+        more precise; Section~\ref{sec:field-scale} explains why.
+  \item \textbf{The requirement penalties have no measurable effect} ($+0.006$ with the cosine,
+        $-0.009$ with coverage). This is what their mild strength was designed for: they reorder close
+        offers without overriding the content, and they keep the ranking consistent with the stated
+        requirements, which the explanations show. I keep them for this reason, not for a gain in NDCG.
 \end{itemize}
 
-\paragraph{E3: do learned weights beat the hand-set ones?} No. Chosen on the 32 other CVs
-for each CV in turn, the learned weights reach 0.471 against 0.482 for the hand-set
-weights ($-0.011$, not significant). Chapter~\ref{ch:modeling}
-(Section~\ref{sec:learned-weights}) showed that the learned weights are stable (0.2 / 0.6
-/ 0.2 in 23 of 33 folds) and move weight from the skills to the description: the
-direction is consistent, but 33 CVs are not enough for the gain on the training CVs to
-carry over to a new one. The hand-set weights lie on the plateau of the grid and are kept.
+\paragraph{E3: do learned weights beat the hand-set ones?} No. Chosen on the 32 other CVs for each CV
+in turn, the learned weights reach 0.471 against 0.482 for the hand-set ones ($-0.011$, not
+significant). Section~\ref{sec:learned-weights} showed that the learned weights are stable, but 33 CVs
+are not enough for their gain on the training CVs to carry over to a new one.
 
-\paragraph{E4: does the multilingual model help?} Yes in early fusion ($+0.065$, $r =
-0.39$, $p = 0.048$ before correction), less with the best method ($+0.019$). The difference
-shrinks because late fusion compares short fields (skills, titles), on which the English
-model is less handicapped by French text than on a full description. The multilingual
-model remains the right default: 94\,\% of the offers and most CVs are in French, and
-it is the only one of the two that matches a French CV with an English offer
-(Chapter~\ref{ch:data-preparation}).
+\paragraph{E4: does the multilingual model help?} Yes in early fusion ($+0.065$, $p = 0.048$ before
+correction), less with the best method ($+0.019$). The gap shrinks because late fusion compares short
+fields (skills, titles), where the English model suffers less from French text than on a full
+description. The multilingual model remains the right default: 94\,\% of the offers are in French, and
+it is the only one of the two that matches a French CV with an English offer.
 
-\paragraph{E5: do larger models help?} mpnet-base gives the same quality as MiniLM-L12
-($+0.001$), at four times the embedding cost. E5-base, compared with the best method of
-the main model (late fusion with rules), is significantly worse ($-0.139$, $p_{\text{Holm}}
-= 0.002$), the only significant difference of the study; without the rules, it becomes
-the best configuration. A larger model is therefore not a better model per se: how its
-scores combine with the rest of the pipeline matters as much as its representation.
+\paragraph{E5: do larger models help?} mpnet-base gives the same quality as MiniLM-L12 ($+0.001$), at
+four times the embedding cost. E5-base, compared with the best method of the main model, is
+significantly worse ($-0.139$, $p_{\text{Holm}} = 0.002$), the only significant difference of the
+study. Without the rules, however, it becomes the best configuration. A larger model is therefore not
+better in itself: how its scores combine with the rest of the pipeline matters as much as its quality.
 
 % =====================================================================
 \section{Embedding model comparison}
 \label{sec:model-comparison}
-Table~\ref{tab:model-cost} sets the quality of each model, with its best method, against
-its cost. The embedding time is the time to embed 1{,}000 offers (all fields and chunks)
-on the CPU of the development laptop (Table~\ref{tab:embeddings}); the storage is that of
-one vector in pgvector (32-bit floats).
+Table~\ref{tab:model-cost} sets the quality of each model, with its best method, against its cost. The
+embedding time is the time to embed 1{,}000 offers on the laptop's CPU (Table~\ref{tab:embeddings}),
+and the storage is the size of one vector.
 
 \begin{table}[H]
   \centering
@@ -354,33 +296,28 @@ one vector in pgvector (32-bit floats).
   \end{tabular}
 \end{table}
 
-The two larger models cost four to five times more to embed and twice as much to store,
-for a gain of 0.001 (mpnet) to 0.019 (E5) in NDCG@10, within the confidence intervals.
-For a catalog refreshed every day and a CV embedded at upload, the multilingual MiniLM-L12
-offers the best compromise: the daily batch of new offers is embedded in seconds, and an
-uploaded CV in well under a second.
+The two larger models cost four to five times more to embed and twice as much to store, for a gain of
+0.001 (mpnet) to 0.019 (E5) in NDCG@10, inside the confidence intervals. For a catalog refreshed every
+day and a CV embedded at upload, the multilingual MiniLM-L12 is the best compromise.
 
 % =====================================================================
 \section{Error analysis}
 \label{sec:error-analysis}
-Averages hide why a configuration wins or fails. Three analyses look inside them: the
-informativeness and scale of each field, per model; the results per sector; and the CVs
-on which the final configuration fails.
+Averages hide why a configuration wins or fails. I looked inside them in three ways: the quality and
+scale of each field, the results per sector, and the CVs on which the chosen configuration fails.
 
 \subsection{Informativeness and scale of the fields}
 \label{sec:field-scale}
-For every evaluated CV and every model, each field similarity was recomputed for all the
-eligible offers. Two quantities matter (Table~\ref{tab:field-scale},
-Figure~\ref{fig:field-scale}):
+For every evaluated CV and every model, I recomputed each field similarity for all eligible offers.
+Two quantities matter (Table~\ref{tab:field-scale}, Figure~\ref{fig:field-scale}):
 \begin{itemize}
-  \item \textbf{Informativeness}, measured by the AUC: the probability that a relevant
-  judged offer has a higher similarity than a non-relevant one. It says how well a field
-  separates good offers from bad ones, whatever its scale.
-  \item \textbf{Scale}, measured by the standard deviation (SD) of the similarity over
-  the offers of a CV. In a weighted sum, a field moves the ranking in proportion to its
-  weight \emph{times} its spread, not its weight alone. The \emph{effective weight}
-  $w_k\,\mathrm{SD}_k / \sum_j w_j\,\mathrm{SD}_j$ is the share of the ranking that each
-  field actually decides.
+  \item \textbf{Informativeness}, measured by the AUC: the probability that a relevant offer has a
+        higher similarity than a non-relevant one. It tells how well a field separates good offers
+        from bad ones, whatever its scale.
+  \item \textbf{Scale}, measured by the standard deviation (SD) of the similarity over the offers of a
+        CV. In a weighted sum, a field moves the ranking in proportion to its weight \emph{times} its
+        spread. The \emph{effective weight} $w_k\,\mathrm{SD}_k / \sum_j w_j\,\mathrm{SD}_j$ is the
+        share of the ranking that each field really decides.
 \end{itemize}
 
 \input{tables/tab_field_scale}
@@ -388,62 +325,50 @@ Figure~\ref{fig:field-scale}):
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{fig_field_scale.pdf}
-  \caption{Similarity of the judged offers per field and model: relevant (label 2--3)
-  against non-relevant (label 0) offers}
+  \caption{Similarity of the judged offers per field and model: relevant (label 2--3) against
+  non-relevant (label 0) offers}
   \label{fig:field-scale}
 \end{figure}
 
-Four findings follow.
+I draw four findings from this analysis.
 
-\paragraph{The skills field is the least informative, yet it decides most of the
-ranking.} With the main model, the description (AUC 0.745) and the title (0.725) separate
-relevant from non-relevant offers better than the skills (0.660), and the full text is the
-best single signal (0.767). The skills similarity, however, has the largest spread (SD
-0.127), so with its hand-set weight of 0.5 it decides 54\,\% of the ranking. This explains
-the learned weights of E3, which move weight from the skills to the description, and it
-confirms the interpretation given in Chapter~\ref{ch:modeling}: the lists of skills
-extracted from offers are noisier than the recruiter's full text (soft skills, duties and
-working conditions kept by the extraction, Chapter~\ref{ch:data-preparation}).
+\paragraph{The skills field is the least informative, yet it decides most of the ranking.} With the
+main model, the description (AUC 0.745) and the title (0.725) separate relevant from non-relevant offers
+better than the skills (0.660), and the full text is the best single signal (0.767). But the skills
+similarity has the largest spread (SD 0.127), so with its weight of 0.5 it decides 54\,\% of the
+ranking. This explains why the learned weights move weight from the skills to the description: the
+skill lists extracted from offers are noisier than the recruiter's full text.
 
-\paragraph{Skill coverage is close to chance, and too strong.} Coverage separates relevant
-offers barely better than chance (AUC 0.554), while its larger spread gives it an effective
-weight of 0.55. The coverage variant thus hands most of the ranking to its weakest signal,
-which accounts for its loss of 0.080 in E2. Coverage counts a skill as matched or not:
-with offers listing a few noisy skills, one generic match (``Excel'', ``communication'')
-moves the score as much as a decisive one, a weakness that the IDF weighting reduces but
-does not remove. Coverage remains useful as an \emph{explanation} (which skills match and
-which are missing), not as a score.
+\paragraph{Skill coverage is close to chance, and too strong.} Coverage separates relevant offers barely
+better than chance (AUC 0.554), while its larger spread gives it an effective weight of 0.55. The
+coverage variant therefore gives most of the ranking to its weakest signal, which explains its loss in
+E2. With offers listing a few noisy skills, one generic match (``Excel'', ``communication'') moves the
+score as much as a decisive one. Coverage remains useful as an \emph{explanation} (which skills match
+and which are missing), not as a score.
 
-\paragraph{E5 has a compressed scale.} The similarities of E5-base all fall between 0.79
-and 0.84 (P10--P90), with an SD of 0.016 to 0.018, six to eight times smaller than the
-other models (Figure~\ref{fig:field-scale}). This is consistent with the low temperature
-of the contrastive loss used to train the E5 models~\cite{wang2024me5}. Its fields are
-not less informative (its title has the best AUC of the four models, 0.757): the
-information is there, on a much narrower scale. As long as every term of the score shares
-that scale, the ranking is unaffected, which is why E5 late fusion (cosine) works well.
-Anything added on another scale, however, overwhelms it (Table~\ref{tab:penalty-scale}):
+\paragraph{E5 has a compressed scale.} The similarities of E5-base all fall between 0.79 and 0.84, with
+an SD six to eight times smaller than the other models (Figure~\ref{fig:field-scale}). Its fields are
+not less informative (its title has the best AUC of the four models, 0.757): the information is there,
+on a much narrower scale. As long as every part of the score shares that scale, the ranking is fine,
+which is why E5 late fusion works well. But anything added on another scale overwhelms it
+(Table~\ref{tab:penalty-scale}):
 \begin{itemize}
-  \item the \textbf{coverage} score, which does not come from the model, has an SD of
-  0.099, so it decides 85\,\% of the E5 coverage ranking, and that ranking loses 0.274;
-  \item the \textbf{penalties} remove on average 0.036 from the score of the 50 best
-  offers, 7.2 times the spread of those scores; they no longer reorder close offers but
-  rank by requirement fit, only 3.6 offers of the top 10 survive them, and NDCG@10 loses
-  0.158.
+  \item the \textbf{coverage} score, which does not come from the model, decides 85\,\% of the E5
+        coverage ranking, and that ranking loses 0.274;
+  \item the \textbf{penalties} remove on average 7.2 times the spread of the scores of the 50 best
+        offers; they no longer reorder close offers but rank by requirement fit, and NDCG@10 loses
+        0.158.
 \end{itemize}
-With the main model, the same penalties remove 0.77 times the spread and keep 8.5 offers
-of the top 10 on average: the mild reordering they were designed for. The penalty
-strength $\alpha$ and the coverage weight are therefore not model-independent
-parameters: they were set on the scale of MiniLM scores, and only hold for models with a
-similar scale.
+With the main model, the same penalties remove only 0.77 times the spread: the mild reordering they
+were designed for. The penalty strength and the coverage weight are therefore not independent of the
+model: I set them on the scale of MiniLM, and they only hold for models with a similar scale.
 
 \input{tables/tab_penalty_scale}
 
-\paragraph{The early fusion of E5 fails for another reason.} A single cosine is not
-affected by its scale, yet E5 early fusion reaches only 0.335. Its full-text field is the
-least informative of the four models (AUC 0.696). A plausible cause is that E5 is trained
-for asymmetric retrieval, a short query against a passage, whereas early fusion compares
-two long documents; its late fusion compares short fields, closer to its training
-setting.
+\paragraph{The early fusion of E5 fails for another reason.} A single cosine is not affected by its
+scale, yet E5 early fusion reaches only 0.335. A plausible cause is that E5 is trained to match a short
+query with a passage, whereas early fusion compares two long documents. Its late fusion compares short
+fields, closer to what it was trained for.
 
 \subsection{Results per sector}
 \label{sec:sectors}
@@ -452,33 +377,29 @@ Table~\ref{tab:sectors} breaks NDCG@10 down by the sector of the CV.
 \input{tables/tab_sectors}
 
 \begin{itemize}
-  \item \textbf{IT is where semantic matching pays off}: 0.566 for the final configuration
-  against 0.342 for TF-IDF. IT titles and skills vary in wording for the same job
-  (``Développeur Full Stack'', ``Ingénieur logiciel'', ``Software Engineer''), the exact
-  case of vocabulary mismatch that motivated the embeddings
-  (Chapter~\ref{ch:business}). IT is also the largest sector of the test set (9 CVs), so
-  it carries the overall gain.
-  \item \textbf{Keywords hold their own in vocabulary-stable trades.} TF-IDF is the best
-  system in health and sales, and close to the best in engineering and HR: their job
-  titles are standardized (``Infirmier'', ``Commercial'', ``Comptable'') and shared word
-  for word by CVs and offers.
-  \item \textbf{Customer service is a failure of the main model}: 0.053 against 0.406 for
-  the English model and 0.521 for E5 late fusion. The two CVs concerned are analyzed
-  below.
+  \item \textbf{IT is where semantic matching pays off:} 0.566 for the chosen configuration against
+        0.342 for TF-IDF. IT job titles vary a lot for the same job (``Développeur Full Stack'',
+        ``Ingénieur logiciel'', ``Software Engineer''), exactly the problem that motivated embeddings.
+  \item \textbf{Keywords hold up well in trades with a stable vocabulary.} TF-IDF is the best system in
+        health and sales, and close to the best in engineering and HR: their job titles are
+        standardized (``Infirmier'', ``Commercial'', ``Comptable'') and written the same way in CVs
+        and offers.
+  \item \textbf{Customer service is a failure of the main model:} 0.053 against 0.406 for the English
+        model and 0.521 for E5 late fusion. The CVs concerned are analyzed below.
 \end{itemize}
-With one to five CVs per sector, these means are indicative: they point to where the
-methods differ, not to statistically established differences.
+With one to nine CVs per sector, these averages point to where the methods differ; they do not prove
+it.
 
 \subsection{Failure cases}
 \label{sec:failure-cases}
-The final configuration has an NDCG@10 below 0.1 on 4 of the 33 CVs (12\,\%).
-Table~\ref{tab:error-cases} summarizes them; their top 10 were inspected offer by offer,
-with the field similarities and the penalty factor of each offer.
+The chosen configuration has an NDCG@10 below 0.1 on 4 of the 33 CVs (12\,\%).
+Table~\ref{tab:error-cases} summarizes them. I inspected their top 10 offer by offer, with the field
+similarities and the penalty of each offer.
 
 \begin{table}[H]
   \centering
   \small
-  \caption{CVs on which the final configuration fails (NDCG@10 below 0.1)}
+  \caption{CVs on which the chosen configuration fails (NDCG@10 below 0.1)}
   \label{tab:error-cases}
   \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{2.6cm}ccc>{\raggedright\arraybackslash}X@{}}
     \toprule
@@ -492,84 +413,63 @@ with the field similarities and the penalty factor of each offer.
   \end{tabularx}
 \end{table}
 
-\paragraph{A. A profile the catalog barely covers.} The pool holds a single relevant offer
-for this energy engineering technician (a mechanical engineering technician offer), whose
-skills similarity is only 0.27; none of the three embedding configurations inspected
-ranks it in its top 100. The
-top 10 of the final configuration is filled with technician offers of other trades
-(``Technicien informatique'', ``Technicien en génie civil''), attracted by title
-similarities of 0.55 to 0.77, and with offers matching only the generic skills of the CV.
-TF-IDF reaches 0.352 on this CV, by ranking higher the offers that share its rare
-technical terms word for word. The case combines a coverage limit of
-the catalog with the weight of the title.
+\paragraph{A. A profile the catalog barely covers.} The pool holds a single relevant offer for this
+energy engineering technician. The top 10 is filled with technician offers of other trades
+(``Technicien informatique'', ``Technicien en génie civil''), attracted by close titles, and with offers
+that only match the generic skills of the CV. TF-IDF reaches 0.352 on this CV, because it ranks higher
+the offers that share its rare technical words.
 
-\paragraph{B. A false friend across languages.} The title ``Technical Support
-Specialist'' of this English CV is placed by the multilingual model next to the French
-``Technicien de maintenance'' (title similarities of 0.70 to 0.75), so that the whole top
-10 is made of technician offers (maintenance, elevators, civil engineering, IT). The
-customer support offers judged very relevant have title similarities of 0.22 to 0.65, and their skills
-similarity does not compensate: on this CV the skills field is worse than chance (AUC
-0.25). The English model, which knows less French, is not misled by the surface form and
-ranks ``Customer Service Support'' first. The cross-lingual alignment that is the
-strength of the multilingual model here becomes a weakness: it aligns words that look
-alike more readily than jobs that are alike.
+\paragraph{B. A false friend across languages.} The multilingual model places the title ``Technical
+Support Specialist'' of this English CV next to the French ``Technicien de maintenance''. As a result,
+the whole top 10 is made of technician offers (maintenance, elevators, civil engineering). The English
+model, which knows less French, is not fooled by the similar spelling and ranks ``Customer Service
+Support'' first. The cross-language alignment that is the strength of the multilingual model becomes a
+weakness here: it aligns words that look alike more easily than jobs that are alike.
 
-\paragraph{C. Service skills that also describe sales.} This CV lists 25 skills,
-mostly service and relational skills (customer satisfaction, communication, problem
-solving), which French sales and management offers also ask for: the top 10 holds
-``Commercial'', ``Manager Télévente'' (skills similarity 0.79) and a purchasing manager
-offer, and the first very relevant offer comes 10th. The description is also misleading
-on this CV (AUC 0.42). The English model and E5 reach 0.48 and 0.60 on the same CV. Cases B
-and C explain the result of the customer service sector, and they are the two English
-CVs of a sector whose relevant offers are mostly French.
+\paragraph{C. Service skills that also describe sales.} This CV lists 25 skills, mostly service and
+relational ones (customer satisfaction, communication, problem solving), which French sales offers also
+ask for. The top 10 holds ``Commercial'' and ``Manager Télévente'' offers, and the first very relevant
+offer comes 10th. The parsing evaluation showed that 20 of its 25 skills are correct: the problem is
+not the parsing, but generic skills shared by several sectors.
 
-\paragraph{D. A junior profile with an empty title.} The parser copies the title written
-on the CV, here ``Stagiaire'' (intern), which says nothing about the target job. The
-remaining signal comes from generic office skills, which match HR assistant, cashier and
-delivery offers. The relevant offers come at ranks 3, 13 and 17, the others beyond 50. The
-penalties make matters worse: the accounting offers ask for experience and are lowered by
-7 to 12\,\%, while the unqualified jobs ask for nothing and keep their score; on this CV
-the penalties remove 2.75 times the spread of the scores, and only 4 of the 10 best
-offers survive them. For a beginner, the rules favor jobs that require nothing.
+\paragraph{D. A junior profile with an empty title.} The parser copies the title written on the CV,
+here ``Stagiaire'' (intern), which says nothing about the target job. The remaining signal comes from
+generic office skills, which match HR assistant, cashier and delivery offers. The penalties make things
+worse: the accounting offers ask for experience and lose 7 to 12\,\%, while unqualified jobs ask for
+nothing and keep their score. For a beginner, the rules favor jobs that require nothing.
 
-\paragraph{Lessons.} The four cases point to four weaknesses, each with a remedy that
-could be implemented in a next iteration:
+\paragraph{Lessons.} The four cases point to four weaknesses, each with a possible remedy:
 \begin{itemize}
-  \item \textbf{The title can mislead}, when it is uninformative (D) or looks like the
-  title of another trade (A, B). The target job could be taken from the CV's objective
-  when the title is generic, as the annotation guide does.
-  \item \textbf{Generic skills dilute the skills field} (C, and the low AUC of the field in
-  general). Down-weighting the skills that appear in many sectors, already done for
-  coverage with IDF weights, could be applied to the skills vector.
-  \item \textbf{The scale of the scores differs across fields and models}, which makes the
-  weights, the penalty strength and the coverage term model-dependent. Standardizing each
-  field's similarities per CV (z-scores) before fusion would give these parameters the
-  same meaning for every model, and would let E5 benefit from the rules.
-  \item \textbf{Lexical and semantic signals are complementary}: TF-IDF wins where the
-  vocabulary is standardized and on rare technical terms (A), embeddings where wording
-  varies (IT). A hybrid score combining both is a natural extension.
+  \item \textbf{The title can mislead}, when it is empty (D) or looks like another trade's title
+        (A, B). The target job could be taken from the CV's objective when the title is generic.
+  \item \textbf{Generic skills dilute the skills field} (C). Giving less weight to skills found in many
+        sectors, as coverage already does, could be applied to the skills vector.
+  \item \textbf{The scale of the scores differs across fields and models}, which makes the weights and
+        penalties depend on the model. Standardizing each field's similarities per CV before fusion
+        would give these parameters the same meaning for every model.
+  \item \textbf{Keywords and meaning are complementary:} TF-IDF wins where the vocabulary is stable and
+        on rare technical words (A), embeddings where wording varies (IT). A hybrid score combining
+        both is a natural next step.
 \end{itemize}
+The last two remedies are the ones I tested in the improvement cycle of Section~\ref{sec:it2}.
 
 % =====================================================================
 \section{Discussion}
 \label{sec:discussion}
 
 \subsection{Which configuration wins, and why}
-No configuration dominates. E5 late fusion has the best mean NDCG@10 (0.501), the final
-configuration follows (0.482), and the two are within each other's confidence intervals;
-E5 is better than the final configuration on 15 of the 33 CVs, worse or equal on the 18
-others. The ranking of the methods with the main model, on the other hand, is consistent:
-late fusion beats early fusion, the cosine beats coverage, and the penalties do not hurt.
-The error analysis gives the reasons: the skills field is the noisiest and weighs most,
-which bounds what late fusion can gain; and the parts of the score that do not come from
-the embedding model (coverage, penalties) only behave as intended on the scale of the
-models they were tuned on.
+No configuration dominates. E5 late fusion has the best average NDCG@10 (0.501) and the configuration
+chosen during modeling follows (0.482), but the two are within each other's confidence intervals, and E5
+is better on only 15 of the 33 CVs. With the main model, however, the order of the methods is
+consistent: late fusion beats early fusion, the cosine beats coverage, and the penalties do no harm.
+The error analysis gives the reasons: the skills field is the noisiest and weighs most, and the parts of
+the score that do not come from the embedding model (coverage, penalties) only behave as intended on the
+scale of the model they were set for.
 
 \subsection{Success criteria}
-Table~\ref{tab:success-review} reviews the success criteria of
-Chapter~\ref{ch:business} that this chapter can assess; the criteria on collection,
-freshness and explainability are assessed in Chapters~\ref{ch:data-preparation}
-and~\ref{ch:deployment}.
+Table~\ref{tab:success-review} reviews the success criteria of Chapter~\ref{ch:business} that this
+chapter can assess. The criteria on collection, freshness and explainability are assessed in
+Chapters~\ref{ch:data-preparation} and~\ref{ch:deployment}.
 
 \begin{table}[H]
   \centering
@@ -580,73 +480,145 @@ and~\ref{ch:deployment}.
     \toprule
     \textbf{Dimension} & \textbf{Result} & \textbf{Target} & \textbf{Status} \\
     \midrule
-    Ranking quality & NDCG@10 0.482 and P@10 0.442, against 0.455 and 0.412 for TF-IDF (difference not significant) & Above TF-IDF & Met on average \\
+    Ranking quality & v1.0: NDCG@10 0.482 and P@10 0.442, against 0.455 and 0.412 for TF-IDF (not significant). v1.1: $+0.080$ over TF-IDF, significant (Section~\ref{sec:it2}) & Above TF-IDF & Met \\
     Fusion strategy & Early and late fusion compared with 4 models on the same test set (E2) & Comparison reported & Met \\
     CV parsing & Skill F1 0.926 [0.85, 0.98] on 10 hand-corrected CVs (precision 0.862, recall 1.000) & F1 $\geq 0.80$ & Met \\
-    Latency & About 27\,ms to rank the catalog for one CV (CPU), against 520\,ms for coverage with rules & $< 2$\,s & Met \\
+    Latency & About 27\,ms (v1.0) and 34\,ms (v1.1) to rank the catalog for one CV on a CPU & $< 2$\,s & Met \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The ranking criterion is met on average but not established statistically: with 33 CVs,
-a difference of 0.027 in NDCG@10 is well inside the noise. This is stated as it is, rather
-than presented as a win.
+For version~1.0, the ranking criterion was only met on average: with 33 CVs, a difference of 0.027 is
+well inside the noise, and I report it as such rather than as a win. The improvement cycle of
+Section~\ref{sec:it2} closes this gap.
 
 \subsection{Threats to validity}
 \begin{itemize}
-  \item \textbf{Size of the test set.} 33 evaluated CVs give confidence intervals of about
-  $\pm 0.08$, and one to nine CVs per sector.
-  \item \textbf{Annotation.} One annotator judged every pair; the second annotator covered
-  8 CVs, with a moderate agreement ($\kappa_w = 0.54$). Relevance near the boundary
-  between two grades is subjective, and another annotator would shift the absolute
-  values of the metrics, though less likely the ranking of the methods, which are judged
-  on the same labels.
-  \item \textbf{Pooling bias.} An offer that no pooled system ranked in its top 10 is
-  counted as not relevant. A new system proposing unseen offers would be disadvantaged;
-  the learned-weights configuration, with 3\,\% unjudged offers, is the only one affected.
-  \item \textbf{A single source.} All offers come from Keejob, collected over a few weeks;
-  the results describe this catalog, whose sector mix differs from the market as a whole.
+  \item \textbf{Size of the test set.} 33 evaluated CVs give confidence intervals of about $\pm 0.08$,
+        and only one to nine CVs per sector.
+  \item \textbf{Annotation.} I judged every pair, and the second annotator covered 8 CVs, with a
+        moderate agreement. Another annotator would shift the absolute values of the metrics, but less
+        likely the order of the methods, which are all judged on the same labels.
+  \item \textbf{Pooling bias.} An offer that no pooled system ranked in its top 10 counts as not
+        relevant, so a new system proposing unseen offers is disadvantaged. This is why the improvement
+        cycle added a new annotation round.
+  \item \textbf{A single source.} All offers come from Keejob, over a few weeks; the results describe
+        this catalog, whose sector mix differs from the whole market.
 \end{itemize}
 
 % =====================================================================
-\section{Final configuration}
+\section{Final configuration of version 1.0}
 \label{sec:final-config}
-The configuration deployed in the candidate interface is \textbf{late fusion with the
-skills cosine and the requirement penalties, with the multilingual MiniLM-L12 model and
-the hand-set weights} (skills 0.5, description 0.3, title 0.2, $\alpha = 0.1$ for each
-rule), behind the hard filters of Section~\ref{sec:filtering}. It was preferred to E5 late
-fusion, the best configuration on average, for five reasons:
+For version~1.0, I chose \textbf{late fusion with the skills cosine and the requirement penalties, with
+the multilingual MiniLM-L12 model and the hand-set weights} (skills 0.5, description 0.3, title 0.2,
+$\alpha = 0.1$ for each rule), behind the hard filters of Section~\ref{sec:filtering}. I preferred it to
+E5 late fusion, the best configuration on average, for five reasons:
 \begin{enumerate}
-  \item \textbf{The difference in quality is not established.} E5 late fusion is 0.019
-  higher in NDCG@10, within the confidence intervals, and better on fewer than half of the
-  CVs.
-  \item \textbf{The score must be readable.} The application shows the score out of 100
-  and lets the candidate set a minimum score. On the compressed scale of E5, an unrelated
-  offer would show about 83 and a perfect one 84, which no candidate can interpret and no
-  threshold can separate.
-  \item \textbf{The explanations must be consistent with the score.} The penalties and the
-  breakdown by field are part of the explanation of every card. They behave as designed
-  with MiniLM, and they break the E5 ranking.
-  \item \textbf{Cost.} MiniLM-L12 embeds offers four to five times faster than E5 and
-  stores half as much; the ranking takes about 27\,ms per CV.
-  \item \textbf{The weights are not overfitted.} Hand-set before any result, they lie on
-  the plateau of the weight grid, and the learned weights do not beat them on held-out
-  CVs.
+  \item \textbf{The difference in quality is not proven.} E5 late fusion is 0.019 higher, within the
+        confidence intervals, and better on fewer than half of the CVs.
+  \item \textbf{The score must be readable.} The application shows the score out of 100 and lets the
+        candidate set a minimum score. On the compressed scale of E5, an unrelated offer would show
+        about 83 and a perfect one 84, which no candidate can interpret.
+  \item \textbf{The explanations must match the score.} The penalties and the breakdown by field are
+        part of every card's explanation. They behave as designed with MiniLM, and they break the E5
+        ranking.
+  \item \textbf{Cost.} MiniLM-L12 embeds offers four to five times faster than E5 and stores half as
+        much; ranking takes about 27\,ms per CV.
+  \item \textbf{The weights are not overfitted.} Set by hand before any result, they lie on the plateau
+        of the weight grid, and learned weights do not beat them on held-out CVs.
 \end{enumerate}
-The other configurations remain available in the administration interface, which ranks a
-CV with any two configurations side by side, with the ground truth labels
-(Chapter~\ref{ch:deployment}), so that the comparison can continue on new CVs and on the
-reactions of real users.
+The other configurations remain available in the administrator area, which ranks a CV with any two
+configurations side by side (Chapter~\ref{ch:deployment}).
 
+% =====================================================================
+\section{Improvement cycle: version 1.1}
+\label{sec:it2}
+CRISP-DM is a cycle: the results of the evaluation can send the work back to modeling. After
+version~1.0, I used the lessons of the error analysis for one more iteration. Its goal was simple:
+improve the ranking without breaking what worked.
+
+\subsection{What I tried}
+I tested three ideas, each answering one lesson of Section~\ref{sec:failure-cases}:
+\begin{enumerate}
+  \item \textbf{Normalization per CV.} Before the weighted sum, each field similarity is standardized
+        over the offers of the CV (z-scores), and the fused score is rescaled between 0 and 1 before
+        the penalties. This puts all fields and all models on the same scale, so the weights and the
+        10\,\% penalties mean the same thing everywhere. Nothing is tuned.
+  \item \textbf{Rank fusion.} Reciprocal Rank Fusion (RRF) combines the rankings of three different
+        systems (the v1.0 configuration, E5 late fusion and TF-IDF) by summing $1/(60 + \text{rank})$
+        over the systems, with the usual constant of 60, not tuned.
+  \item \textbf{Hybrid score.} TF-IDF becomes a fourth field of late fusion, on normalized scores:
+        \begin{equation}
+          s_{\text{hybrid}}(c, j) = \mathrm{minmax}\Bigl((1 - \lambda) \sum_k w_k\,z_k(c, j) +
+          \lambda\, z_{\text{tfidf}}(c, j)\Bigr) \times \Bigl(1 - \sum_{r} \alpha_r \,(1 - f_r)\Bigr),
+          \label{eq:hybrid}
+        \end{equation}
+        where $z_k$ are the normalized field similarities and the hand-set weights share $1 - \lambda$.
+        The share $\lambda$ of keywords is chosen among $\{0.1, \dots, 0.5\}$ by leave-one-CV-out, as
+        for the learned weights.
+\end{enumerate}
+
+\subsection{How I decided}
+Before looking at any result, I fixed four rules that a new configuration had to pass to replace the
+v1.0 configuration:
+\begin{enumerate}
+  \item its NDCG@10 is higher, and the difference is significant after Holm correction;
+  \item at least 95\,\% of its top-10 offers are judged, so its score is not a lower bound;
+  \item no sector with two CVs or more loses more than 0.10 of NDCG@10;
+  \item it stays real-time: at most 500\,ms per CV.
+\end{enumerate}
+The new systems proposed offers that nobody had judged, so I ran a third annotation round on the pairs
+coming from them only (104 new pairs, with the same guide). This round also found a relevant offer for
+the physics CV, so all \textbf{34 CVs} are evaluated on this extended ground truth. The v1.0 labels
+were kept unchanged.
+
+\subsection{Results}
+Table~\ref{tab:it2-summary} puts the candidates side by side on the extended ground truth. On it, the
+v1.0 configuration scores 0.471.
+
+\input{tables/tab_it2_summary}
+
+\begin{itemize}
+  \item \textbf{Normalization fixes E5, but does not improve the main model.} With normalized scores,
+        E5 with rules goes from collapse to the level of the other models (+0.146, significant), which
+        confirms the scale explanation of Section~\ref{sec:field-scale}. For the main model, the gain is
+        tiny (+0.006, not significant). The full results are in Appendix~\ref{app:results}.
+  \item \textbf{Rank fusion has the best average, but is not proven.} RRF reaches 0.531, yet its gain
+        over v1.0 is not significant after correction ($p_{\text{Holm}} = 0.173$), and it is the
+        slowest, since it runs three systems.
+  \item \textbf{The hybrid is the only significant improvement.} With $\lambda = 0.1$, chosen for every
+        CV by leave-one-CV-out, it reaches 0.523 (+0.052 over v1.0, $p_{\text{Holm}} = 0.043$) and the
+        best MRR@10 (0.810). It is better on 21 CVs and worse on only 9, and it beats TF-IDF itself by
+        0.080, also significantly (Table~\ref{tab:it2-hybrid-comparisons}).
+\end{itemize}
+
+\input{tables/tab_it2_hybrid_comparisons}
+
+Table~\ref{tab:it2-sectors} shows where the gains come from. The hybrid keeps the IT level of v1.0
+(0.562 against 0.566) and gains where keywords were strong: health (0.585 against 0.411), HR (0.642
+against 0.533), and customer service (0.225 against 0.075). No sector loses more than 0.10.
+
+\input{tables/tab_it2_sectors}
+
+\subsection{Decision}
+The hybrid is the only candidate that passes the four rules: a significant gain, a fully judged top 10,
+no sector collapse, and 34\,ms per CV. I therefore adopted it in \textbf{version~1.1} of the
+application. A small amount of keywords (10\,\%) is enough: it brings back the exact words a recruiter
+wrote (a tool, a licence, a job title) without losing the synonyms that embeddings find.
+
+One design detail matters for the user. The normalized score is relative to the CV: the best offer of
+any CV scores 1, however weak the match. So the hybrid score is only used to \emph{order} the offers.
+The score shown on the cards, and the minimum-score filter, stay the absolute score of version~1.0, so a
+weak match still looks weak.
+
+% =====================================================================
 \section*{Conclusion}
-The evaluation rests on a test collection built for the project: 34 consented CVs, 2{,}203
-pooled pairs judged on a four-level scale with a written guide, and a second annotator to
-measure agreement. On it, the final configuration reaches an NDCG@10 of 0.482 and a P@10
-of 0.442, above the TF-IDF baseline on average but not significantly, with a clear gain
-in IT, where wording varies most, and a failure on two English customer service CVs. The
-error analysis turned the averages into explanations: the extracted skills are the
-noisiest field yet weigh most, skill coverage is close to chance as a score, and the
-scale of a model's similarities decides whether rules and coverage can be combined with
-them, which accounts both for the best and for the worst results of E5. The selected
-configuration balances quality, readable scores, consistent explanations and cost. The
-next chapter describes how it is deployed in the application.
+The evaluation rests on a test collection I built for the project: 34 consented CVs, 2{,}203 pairs judged
+on a four-level scale with a written guide, a second annotator to measure agreement, and a third round
+for the improvement cycle. The CV parser meets its target, with a skill F1 of 0.926. The v1.0
+configuration reaches an NDCG@10 of 0.482, above TF-IDF on average but not significantly, with a clear
+gain in IT and failures on a few profiles. The error analysis explained these averages: the extracted
+skills are the noisiest field yet weigh most, coverage is close to chance as a score, and the scale of a
+model's similarities decides whether rules can be combined with it. Using these lessons, version~1.1
+adds a small share of keywords to late fusion and improves the ranking significantly, over both v1.0 and
+TF-IDF. The next chapter describes how this configuration is designed and deployed in the application.

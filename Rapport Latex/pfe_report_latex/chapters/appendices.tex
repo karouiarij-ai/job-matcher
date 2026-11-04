@@ -100,9 +100,36 @@ Output schema:
 
 \chapter{Additional Results}
 \label{app:results}
+
+\section{Metrics at 5 (version 1.0)}
 Table~\ref{tab:results-full} completes Table~\ref{tab:results} with the metrics at 5.
 The ranking of the configurations is the same at 5 and at 10, with one exception: the
 learned weights have the best NDCG@5 of the main model (0.476) but not the best NDCG@10,
 another sign that their advantage is not stable.
 
 \input{tables/tab_results_full}
+
+\section{Improvement cycle (version 1.1)}
+\label{app:results-it2}
+This section gives the full results of the improvement cycle of Section~\ref{sec:it2}, all computed on
+the extended ground truth (34 CVs).
+
+\paragraph{Normalization per CV.} Table~\ref{tab:it2-results} compares every late-fusion method with and
+without normalization, for the four models, and Table~\ref{tab:it2-comparisons} gives its planned
+comparisons. Normalization helps most where the scales were mismatched: E5 with rules or coverage, and
+coverage in general.
+
+\input{tables/tab_it2_results}
+\input{tables/tab_it2_comparisons}
+
+\paragraph{Rank fusion.} Table~\ref{tab:it2-rrf-results} compares Reciprocal Rank Fusion with its
+sources, and Table~\ref{tab:it2-rrf-comparisons} gives its planned comparisons.
+
+\input{tables/tab_it2_rrf_results}
+\input{tables/tab_it2_rrf_comparisons}
+
+\paragraph{Hybrid score.} Table~\ref{tab:it2-hybrid-results} gives the hybrid score for each value of
+$\lambda$. The quality decreases steadily as the share of keywords grows, and leave-one-CV-out chose
+$\lambda = 0.1$ for every CV.
+
+\input{tables/tab_it2_hybrid_results}

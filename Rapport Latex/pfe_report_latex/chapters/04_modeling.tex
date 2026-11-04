@@ -2,18 +2,16 @@
 \label{ch:modeling}
 
 \section*{Introduction}
-The data preparation phase (Chapter~\ref{ch:data-preparation}) produced, for every job
-offer and every CV, the same structured fields, their skills, and one vector per field
-and per embedding model. This chapter builds the recommender on these representations.
-It first states the modeling technique and the similarity measure, then presents the
-three ranking methods compared in this project: a lexical TF-IDF baseline, early fusion,
-which compares whole documents, and late fusion, which compares field by field and
-combines the results with weights, two ways of scoring skills, and two requirement
-rules. It then follows one CV through the whole computation, describes the embedding
-models, the filters and the explanations attached to every recommendation, and closes
-with the list of configurations and the test design used in
-Chapter~\ref{ch:evaluation}. The chapter describes how each configuration works; which
-one performs best is decided by the evaluation, not here.
+The previous chapter gave every job offer and every CV the same structured fields, their skills,
+and one vector per field and per model. In this chapter, I build the recommender on top of them.
+I start with the modeling technique and the similarity measure. Then I present the three ranking
+methods I compare: a keyword baseline (TF-IDF), early fusion, which compares whole documents, and
+late fusion, which compares field by field and combines the results with weights. For late fusion,
+I also present two ways of scoring skills and two rules on experience and education. I then follow
+one CV through the whole computation, and I describe the embedding models, the filters and the
+explanations attached to each recommendation. I end with the list of configurations and the test
+plan. This chapter explains how each configuration works; which one is best is decided by the
+evaluation, in the next chapter.
 
 % =====================================================================
 \section{Modeling technique}
@@ -21,115 +19,106 @@ one performs best is decided by the evaluation, not here.
 
 \subsection{Problem formulation}
 For a candidate $c$, let $J(c)$ be the set of offers that pass the hard filters
-(Section~\ref{sec:filtering}). The recommender assigns a score $s(c, j)$ to every offer
-$j \in J(c)$ and returns the $k$ offers with the highest scores, best first. Ties are
-broken by offer identifier, so that the same input always produces the same ranking.
-The problem is therefore a ranking problem, not a classification problem: what matters
-is the order of the offers at the top of the list, which is also how the evaluation
-measures quality (NDCG@10, Chapter~\ref{ch:evaluation}).
+(Section~\ref{sec:filtering}). The recommender gives a score $s(c, j)$ to every offer
+$j \in J(c)$ and returns the $k$ offers with the highest scores, best first. When two offers have
+the same score, the one with the smaller identifier comes first, so the same input always gives
+the same ranking. This is a ranking problem, not a classification problem: what matters is the
+order of the offers at the top of the list. This is also what the evaluation measures (NDCG@10,
+Chapter~\ref{ch:evaluation}).
 
 \subsection{Choice of a content-based approach}
-Section~\ref{sec:sota} showed that content-based filtering fits the project: a new
-candidate has no history, the catalog changes every day, and a CV is itself rich
-content. The recommender is therefore a similarity model, not a model trained to
-predict relevance. Two facts confirm this choice at the modeling stage:
+Section~\ref{sec:sota} showed that content-based filtering fits the project: a new candidate has no
+history, the catalog changes every day, and a CV is already rich content. My recommender is
+therefore a similarity model, not a model trained to predict relevance. Two facts confirm this
+choice:
 \begin{itemize}
-  \item \textbf{No training data for a learned ranker.} The only relevance judgments are
-  those of the test collection: 34 CVs and the offers pooled for them
-  (Chapter~\ref{ch:evaluation}). Training a supervised ranker on them would leave nothing
-  to evaluate it on, and 34 queries are far too few to train one anyway.
-  \item \textbf{Few free parameters.} The pretrained embedding models are used as they
-  are, without fine-tuning. The only parameters fitted on labeled data are the three
-  field weights of late fusion (Section~\ref{sec:learned-weights}), and they are fitted
-  with a cross-validation that never scores a CV with weights chosen on that CV.
+  \item \textbf{No training data for a learned ranker.} The only relevance labels are those of my
+        test collection: 34 CVs and the offers judged for them. Training a supervised ranker on
+        them would leave nothing to evaluate it on, and 34 queries are far too few anyway.
+  \item \textbf{Few free parameters.} I use the pretrained embedding models as they are, without
+        fine-tuning. The only parameters fitted on labeled data are the three field weights of late
+        fusion (Section~\ref{sec:learned-weights}), and they are fitted so that a CV is never ranked
+        with weights chosen on that same CV.
 \end{itemize}
 
 \section{Similarity measure}
 \label{sec:similarity}
-The relevance of a job offer $j$ for a candidate $c$ is measured by the cosine
-similarity of their vectors:
+The relevance of an offer $j$ for a candidate $c$ is measured by the cosine similarity of their
+vectors:
 \begin{equation}
   \cos(\mathbf{c}, \mathbf{j}) = \frac{\mathbf{c} \cdot \mathbf{j}}{\lVert \mathbf{c} \rVert \, \lVert \mathbf{j} \rVert}
   \label{eq:cosine}
 \end{equation}
-All vectors are L2-normalized when they are stored
-(Section~\ref{sec:text-representation}), so Equation~\eqref{eq:cosine} reduces to a dot
-product, which the database computes directly with the inner-product operator of
-pgvector~\cite{pgvector}. The search is exact: every eligible offer is scored, and no
-approximate nearest-neighbor index is used. With about a thousand offers, a full scan
-takes a few milliseconds, and an exact search keeps the evaluation free of any
-approximation error. An index would only become useful with a catalog a hundred times
-larger.
+All vectors are stored with length one (Section~\ref{sec:text-representation}), so
+Equation~\eqref{eq:cosine} becomes a simple dot product, which the database computes directly with
+pgvector~\cite{pgvector}. The search is exact: every eligible offer is scored, with no approximate
+index. With about a thousand offers, a full scan takes a few milliseconds, and an exact search keeps
+the evaluation free of approximation errors. An index would only be useful with a catalog a hundred
+times larger.
 
 % =====================================================================
 \section{Baseline: TF-IDF}
 \label{sec:tfidf}
-The baseline is the non-neural reference point of the evaluation. It ranks offers
-exactly like early fusion (Section~\ref{sec:early}): it uses the same texts, the
-\emph{full} field of Table~\ref{tab:fields}, the same filters and the same cosine
-ranking, and changes only the representation, TF-IDF vectors~\cite{salton1988term}
-instead of sentence embeddings. Any difference between the two methods therefore comes
-from the representation alone.
+The baseline is the reference point without neural networks. It ranks offers exactly like early
+fusion (Section~\ref{sec:early}): same texts (the \emph{full} field of Table~\ref{tab:fields}), same
+filters and same cosine ranking. Only the representation changes: TF-IDF
+vectors~\cite{salton1988term} instead of sentence embeddings. Any difference between the two methods
+therefore comes from the representation alone.
 
-The vectorizer is fitted on the offer catalog, the collection being searched; a CV is a
-query projected onto that vocabulary, and its words that appear in no offer are
-ignored. Its settings were fixed before the evaluation and never tuned on the test set:
+The vectorizer is fitted on the offer catalog, the collection being searched. A CV is a query
+projected onto that vocabulary, so its words that appear in no offer are ignored. I fixed its
+settings before the evaluation and never tuned them on the test set:
 \begin{itemize}
-  \item accents are removed and text is lowercased, without stemming, which is
-  language-specific while the corpus mixes French and English;
-  \item French and English function words are removed, as well as month names and every
-  token without a letter, because experience sections are full of dates that would
-  otherwise match any offer mentioning a year; the single letters ``c'' and ``r'' are
-  kept, being programming languages, and the token pattern keeps ``c++'', ``c\#'' and
-  ``node.js'' whole;
-  \item unigrams and bigrams are used, so that ``service client'' or ``ressources
-  humaines'' are terms of their own;
-  \item terms found in a single offer (typos, names) and in more than half of the
-  offers (no ranking signal) are dropped;
-  \item term frequencies are sublinear ($1 + \log n$), so that a word repeated ten times
-  in a long description does not dominate the vector.
+  \item accents are removed and text is put in lower case, without stemming, because stemming
+        depends on the language and the corpus mixes French and English;
+  \item French and English function words, month names and tokens without letters are removed,
+        because experience sections are full of dates that would otherwise match any offer
+        mentioning a year; ``c'', ``r'', ``c++'', ``c\#'' and ``node.js'' are kept as programming
+        languages;
+  \item single words and pairs of words are used, so that ``service client'' or ``ressources
+        humaines'' are terms of their own;
+  \item terms found in a single offer (typos, names) or in more than half of the offers (no signal)
+        are dropped;
+  \item word counts are dampened ($1 + \log n$), so a word repeated ten times in a long description
+        does not dominate.
 \end{itemize}
-An offer that shares no term with the CV scores zero and is not returned, since the
-order among such offers would be arbitrary. By construction, TF-IDF cannot match a
-French CV with an English offer, nor ``comptable'' with ``accountant'': this is the
-vocabulary mismatch of Section~\ref{sec:context}, which the multilingual embeddings are
-expected to solve.
+An offer that shares no term with the CV scores zero and is not returned. By design, TF-IDF cannot
+match a French CV with an English offer, nor ``comptable'' with ``accountant'': this is exactly the
+vocabulary problem of Section~\ref{sec:context} that multilingual embeddings are expected to solve.
 
 % =====================================================================
 \section{Early fusion}
 \label{sec:early}
-Early fusion combines the fields \emph{before} comparing them~\cite{snoek2005fusion}.
-The title, skills and description of a document are concatenated into the \emph{full}
-text, which is embedded into a single vector (by chunks, Equation~\eqref{eq:chunk-pooling});
-the score of an offer is the cosine similarity of the two full vectors:
+Early fusion combines the fields \emph{before} comparing them~\cite{snoek2005fusion}. The title,
+skills and description of a document are joined into the \emph{full} text, which becomes a single
+vector (by chunks, Equation~\eqref{eq:chunk-pooling}). The score of an offer is the cosine of the
+two full vectors:
 \begin{equation}
   s_{\text{early}}(c, j) = \cos(\mathbf{c}_{\text{full}}, \mathbf{j}_{\text{full}}).
   \label{eq:early}
 \end{equation}
-The method is simple and needs one vector per document. Its weakness lies in the
-weighting of the fields, which is implicit. Since the chunk vectors are averaged with
-weights proportional to their number of tokens, each field weighs in the full vector
-roughly in proportion to its length. The description of an offer, a median of about 300
-tokens with the multilingual tokenizer (Chapter~\ref{ch:data-understanding}), thus outweighs the job title, a few
-words, and the skill list, a few dozen tokens, although the title and the skills are
-what a recruiter reads first. The same happens on the CV side, where a long experience
+The method is simple and needs only one vector per document. Its weakness is that the weight of each
+field is hidden. Since chunk vectors are averaged according to their length, each field weighs
+roughly in proportion to its length. The description of an offer, about 300 tokens, thus outweighs
+the job title, a few words, and the skill list, a few dozen tokens, even though the title and the
+skills are what a recruiter reads first. The same happens on the CV side, where a long experience
 section dominates the profile.
 
 % =====================================================================
 \section{Late fusion}
 \label{sec:late}
-Late fusion keeps the fields separate until the end~\cite{snoek2005fusion}. Each field
-$k$ of the CV is compared with the same field of the offer, and the similarities are
-combined with explicit weights:
+Late fusion keeps the fields separate until the end~\cite{snoek2005fusion}. Each field $k$ of the CV
+is compared with the same field of the offer, and the similarities are combined with explicit
+weights:
 \begin{equation}
   S(c, j) = \sum_{k} w_k \, \mathrm{sim}_k(c, j),
   \qquad \sum_k w_k = 1,
   \label{eq:late-fusion}
 \end{equation}
-where $\mathrm{sim}_k$ is the cosine similarity of the two field vectors, except for the
-skills field, which has two variants (Section~\ref{sec:skill-scoring}). Requirement
-penalties then lower $S$ to give the final score (Section~\ref{sec:rules}).
-Figure~\ref{fig:late-fusion} summarizes the computation.
+where $\mathrm{sim}_k$ is the cosine similarity of the two field vectors, except for the skills
+field, which has two variants (Section~\ref{sec:skill-scoring}). Requirement penalties then lower
+$S$ to give the final score (Section~\ref{sec:rules}). Figure~\ref{fig:late-fusion} summarizes the
+computation.
 
 \begin{figure}[H]
   \centering
@@ -163,25 +152,24 @@ Figure~\ref{fig:late-fusion} summarizes the computation.
     \node[box, right=7mm of times, minimum width=18mm] (score) {Score};
     \draw[arr] (times.east) -- (score.west);
   \end{tikzpicture}
-  \caption{Late fusion with the hand-set weights: one similarity per field, a weighted
-  sum, then the requirement penalties}
+  \caption{Late fusion with the hand-set weights: one similarity per field, a weighted sum, then the
+  requirement penalties}
   \label{fig:late-fusion}
 \end{figure}
 
 \subsection{Fields and hand-set weights}
 \label{sec:weights}
-Late fusion uses the three fields of Table~\ref{tab:fields} that describe content. Their
-initial weights are set by hand (Table~\ref{tab:late-fields}), following the order of
-importance a recruiter would give: skills first, then experience, then the job title.
+Late fusion uses the three content fields of Table~\ref{tab:fields}. I set their first weights by
+hand (Table~\ref{tab:late-fields}), following the order a recruiter would use: skills first, then
+experience, then job title.
 \begin{itemize}
-  \item The \textbf{skills} are the core of a match and the most specific evidence: two
-  candidates with the same title can master entirely different tools.
-  \item The \textbf{description} compares the candidate's summary and experience with the
-  tasks of the job. It captures the domain and the kind of work, which the skill lists
-  only partly name.
-  \item The \textbf{title} compares the current or target role with the job title. It is
-  short and decisive when it matches, but titles vary a lot for the same job
-  (``Développeur Full Stack'', ``Ingénieur logiciel''), so it weighs least.
+  \item The \textbf{skills} are the heart of a match and the most specific evidence: two candidates
+        with the same title can master completely different tools.
+  \item The \textbf{description} compares the candidate's summary and experience with the tasks of
+        the job. It captures the domain and the kind of work, which skill lists only partly name.
+  \item The \textbf{title} compares the current or target role with the job title. It is decisive
+        when it matches, but titles vary a lot for the same job (``Développeur Full Stack'',
+        ``Ingénieur logiciel''), so it weighs least.
 \end{itemize}
 
 \begin{table}[H]
@@ -199,70 +187,61 @@ importance a recruiter would give: skills first, then experience, then the job t
   \end{tabularx}
 \end{table}
 
-Education does not appear among the fields, although the initial design listed it.
-A degree is not a text to compare by meaning but a level to compare with a requirement:
-it is handled by a rule (Section~\ref{sec:rules}), as is the number of years of
-experience.
+Education is not one of the fields, although my first design included it. A degree is not a text to
+compare by meaning, but a level to compare with a requirement. It is therefore handled by a rule
+(Section~\ref{sec:rules}), like the number of years of experience.
 
-\paragraph{Missing fields.} When a field is empty on either side, for instance an offer
-whose skills could not be extracted or a CV without a title, its weight is redistributed
-over the fields both sides have, in proportion to their weights:
+\paragraph{Missing fields.} When a field is empty on one side, for example an offer with no extracted
+skill or a CV without a title, its weight is shared among the fields both sides have, in proportion
+to their weights:
 \begin{equation}
   w'_k = \frac{w_k}{\sum_{k' \in F(c, j)} w_{k'}} \quad \text{for } k \in F(c, j),
   \label{eq:redistribution}
 \end{equation}
-where $F(c, j)$ is the set of fields present in both documents. A field that the
-extraction missed is not evidence of a bad match, so it should not pull the score
-towards zero; with this rule, the effective weights still sum to one.
+where $F(c, j)$ is the set of fields present in both documents. A field that the extraction missed
+is not evidence of a bad match, so it should not pull the score toward zero.
 
 \subsection{Scoring the skills field}
 \label{sec:skill-scoring}
-The skills field is scored in two ways, both compared in the evaluation.
+I score the skills field in two ways, and the evaluation compares them.
 
-\paragraph{Cosine.} The skill lists are embedded as one text each, like the other fields,
-and compared by cosine similarity. This is the direct application of
-Equation~\eqref{eq:late-fusion}, but a long list averages into a generic vector: a CV
-lists a median of 16 skills (Table~\ref{tab:cv-parsing}), and two unrelated
-lists of skills still reach similarities of 0.55 to 0.75, which
-leaves little room to separate a good match from a poor one.
+\paragraph{Cosine.} The skill lists are embedded as one text each, like the other fields, and
+compared by cosine. This is the direct use of Equation~\eqref{eq:late-fusion}. Its drawback is that a
+long list averages into a generic vector: a CV lists a median of 16 skills
+(Table~\ref{tab:cv-parsing}), and two unrelated skill lists still reach similarities of 0.55 to 0.75.
+This leaves little room to separate a good match from a poor one.
 
-\paragraph{Skill coverage.} Each skill of the offer is checked against the candidate with
-the three rules of Section~\ref{sec:skill-matching} (same skill in the list, word-for-word
-mention in the CV text, or close skill above the calibrated threshold). The score is the
-weighted, smoothed share of the offer's skills that the candidate covers:
+\paragraph{Skill coverage.} Each skill of the offer is checked against the candidate with the three
+rules of Section~\ref{sec:skill-matching}: same skill in the list, exact mention in the CV text, or
+close skill above the calibrated threshold. The score is the weighted and smoothed share of the
+offer's skills that the candidate has:
 \begin{equation}
   \mathrm{cov}(c, j) = \frac{\sum_{s \in M(c, j)} \omega_s + 1}{\sum_{s \in R(j)} \omega_s + 2},
   \label{eq:coverage}
 \end{equation}
-where $R(j)$ is the set of skills of the offer, $M(c, j) \subseteq R(j)$ those the
-candidate covers, and $\omega_s$ the IDF weight of skill $s$
-(Equation~\eqref{eq:skill-idf}), halved for a nice-to-have skill. Three properties
-motivate this variant:
+where $R(j)$ is the set of skills of the offer, $M(c, j) \subseteq R(j)$ those the candidate has,
+and $\omega_s$ the IDF weight of skill $s$ (Equation~\eqref{eq:skill-idf}), halved for a nice-to-have
+skill. Three properties motivate this variant:
 \begin{itemize}
-  \item it is \textbf{asymmetric}, like a recruiter's question: does the candidate have
-  what the job asks for? Skills of the CV that the offer does not ask for are not
-  penalized;
-  \item \textbf{rare skills weigh more}: covering ``IFRS'' or ``Spring Boot'' counts more
-  than covering ``communication'', found in hundreds of offers;
-  \item it is \textbf{smoothed}: the $+1$ and $+2$ act as a prior of $0.5$ worth two
-  average skills (Laplace's rule of succession). One skill matched out of one gives
-  $0.67$ rather than $1$, and an offer without any extracted skill gets a neutral $0.5$
-  instead of being dropped. A small denominator is weak evidence, and the score says so.
+  \item it is \textbf{one-sided}, like a recruiter's question: does the candidate have what the job
+        asks for? CV skills that the offer does not ask for are not penalized;
+  \item \textbf{rare skills weigh more}: having ``IFRS'' or ``Spring Boot'' counts more than having
+        ``communication'', found in hundreds of offers;
+  \item it is \textbf{smoothed}: the $+1$ and $+2$ start every offer at a neutral $0.5$. One skill
+        matched out of one gives $0.67$ rather than $1$, and an offer without any skill gets $0.5$
+        instead of being dropped. Little evidence gives a cautious score.
 \end{itemize}
-Finally, the matched and missing skills that produce this score are exactly those shown
-on the recommendation card, so the explanation of the skills field is faithful to the
-ranking (Section~\ref{sec:explainability}).
+The matched and missing skills behind this score are exactly those shown on the recommendation card,
+so the explanation is faithful to the ranking (Section~\ref{sec:explainability}).
 
 \subsection{Requirement penalties}
 \label{sec:rules}
-Embeddings compare meaning, not quantities: ``3 years'' and ``Entre 2 et 5 ans'' are
-close in meaning, yet no cosine similarity says whether 3 falls inside the range. Two
-rules compare the requirements stated by an offer with the profile. On the offer side,
-Keejob gives both requirements as categories chosen from fixed lists and filled in for
-every offer (Figure~\ref{fig:eda-profile}); on
-the CV side, the years of experience are computed from the merged date ranges of the
-positions, and the education level is the highest degree recognized among the CV's
-education entries. Each rule returns a fit in $[0, 1]$.
+Embeddings compare meaning, not quantities: ``3 years'' and ``Entre 2 et 5 ans'' are close in
+meaning, but no cosine says whether 3 falls inside the range. I therefore added two rules that
+compare the requirements of an offer with the profile. On the offer side, Keejob gives both
+requirements as categories filled in for every offer (Figure~\ref{fig:eda-profile}). On the CV side,
+the years of experience come from the dated positions, and the education level is the highest degree
+recognized in the CV. Each rule returns a fit between 0 and 1.
 
 \paragraph{Experience.} For a required range $[\ell, h]$ and $y$ years of experience:
 \begin{equation}
@@ -274,115 +253,101 @@ education entries. Each rule returns a fit in $[0, 1]$.
   \end{cases}
   \label{eq:exp-rule}
 \end{equation}
-The penalty depends on the ratio rather than the difference, because one missing year
-matters more for a two-year requirement than for a ten-year one; the $+1$ keeps the
-ratio defined for a beginner. Overqualification is penalized half as much in
-logarithmic terms (the square root): a senior profile on a junior offer can do the job,
-but is less likely to want it or to be hired for it.
+The penalty uses a ratio rather than a difference, because one missing year matters more for a
+two-year requirement than for a ten-year one; the $+1$ keeps the ratio defined for a beginner.
+Overqualification is penalized less (the square root): a senior profile can do a junior job, but is
+less likely to want it or to be hired for it.
 
-\paragraph{Education.} On the ordinal scale of the Tunisian system (from secondary school
-to doctorate, with vocational training between secondary school and the baccalaureate),
-a candidate of level $e$ facing a requirement $r$ gets
+\paragraph{Education.} On the scale of the Tunisian system (from secondary school to doctorate, with
+vocational training between secondary school and the baccalaureate), a candidate of level $e$ facing
+a requirement $r$ gets
 \begin{equation}
   f_{\text{edu}}(e) = \max\bigl(0,\; 1 - 0.25 \max(0, r - e)\bigr).
   \label{eq:edu-rule}
 \end{equation}
-There is no penalty for overqualification: graduates often apply below their degree in
-the Tunisian market, and recruiters rarely reject them for it.
+There is no penalty for having a higher degree: in the Tunisian market, graduates often apply below
+their level, and recruiters rarely reject them for it.
 
-\paragraph{From fits to a penalty.} The fits lower the similarity score through a
-multiplicative factor:
+\paragraph{From fits to a penalty.} The fits lower the similarity score through a factor:
 \begin{equation}
   s(c, j) = S(c, j) \times \Bigl(1 - \sum_{r} \alpha_r \,(1 - f_r)\Bigr),
   \qquad \alpha_{\text{exp}} = \alpha_{\text{edu}} = 0.1,
   \label{eq:penalty}
 \end{equation}
-so a full mismatch on one rule removes 10\,\% of the score. When either side of a rule is
-unknown (no requirement, no dates, no recognized degree), the rule costs nothing: missing
-data is not evidence of a bad match. Two alternatives were set aside:
+so a complete mismatch on one rule removes 10\,\% of the score. When one side of a rule is unknown (no
+requirement, no dates, no recognized degree), the rule costs nothing: missing data is not evidence of
+a bad match. I considered and rejected two alternatives:
 \begin{itemize}
-  \item \textbf{Rules as extra terms of the weighted sum.} This was the first version, and
-  it failed in a revealing way: meeting the degree requirement of an unrelated job raised
-  its score as much as that of a relevant one, so a CV at the baccalaureate level saw
-  unrelated offers with low requirements overtake offers of its own field. A requirement
-  only matters for an offer whose content is relevant; as a factor, the rules can only
-  lower a score, in proportion to its relevance.
-  \item \textbf{Rules as hard filters.} Requirements are loose in practice, and an offer
-  asking for slightly more experience than the candidate has is still worth showing,
-  lower in the list.
+  \item \textbf{Rules as extra terms of the weighted sum.} This was my first version, and it failed in
+        an instructive way. Meeting the degree requirement of an unrelated job raised its score as
+        much as for a relevant one. As a result, a CV at the baccalaureate level saw unrelated offers
+        with low requirements overtake offers of its own field. A requirement only matters for an
+        offer whose content is relevant, and as a factor, the rules can only lower a score in
+        proportion to its relevance.
+  \item \textbf{Rules as hard filters.} Requirements are loose in practice. An offer asking for a
+        little more experience than the candidate has is still worth showing, lower in the list.
 \end{itemize}
-The strength $\alpha = 0.1$ is deliberately mild: it reorders offers whose content scores
-are close without letting a requirement outweigh the content. Whether the penalties
-improve the ranking is one of the planned comparisons of Chapter~\ref{ch:evaluation}.
+The strength $\alpha = 0.1$ is mild on purpose: it reorders offers whose content scores are close,
+without letting a requirement outweigh the content. Whether the penalties improve the ranking is one
+of the planned comparisons of Chapter~\ref{ch:evaluation}.
 
 \subsection{Learned weights}
 \label{sec:learned-weights}
-The hand-set weights encode a reasonable prior, but nothing guarantees that they are the
-best ones. They are therefore also learned from the labeled pairs, with a protocol that
-keeps the evaluation honest:
+The hand-set weights are a reasonable starting point, but nothing guarantees they are the best. I
+therefore also learned them from the labeled pairs, with a protocol that keeps the evaluation honest:
 \begin{itemize}
-  \item \textbf{Search space.} A grid over the simplex $w_{\text{skills}} +
-  w_{\text{description}} + w_{\text{title}} = 1$ with a step of $0.1$, which gives 66
-  weight vectors, each field weight being allowed to reach zero. The penalty strengths
-  $\alpha_r$ stay fixed, to keep the search small for 34 CVs.
-  \item \textbf{Objective.} The mean NDCG@10 over the CVs, the primary metric of the
-  evaluation.
-  \item \textbf{Validation.} Leave-one-CV-out: for each CV, the weights are chosen on the
-  other CVs and then used to rank the CV left out. The score reported for the learned
-  weights is the mean over these held-out rankings, so no CV is ever ranked with weights
-  chosen on its own labels.
+  \item \textbf{Search space.} All weight vectors with
+        $w_{\text{skills}} + w_{\text{description}} + w_{\text{title}} = 1$ and a step of $0.1$:
+        66 vectors, where a field weight can reach zero. The penalty strengths stay fixed.
+  \item \textbf{Objective.} The mean NDCG@10 over the CVs, the main metric of the evaluation.
+  \item \textbf{Validation.} Leave-one-CV-out: for each CV, the weights are chosen on the other CVs,
+        then used to rank the CV left out. The reported score is the average over these held-out
+        rankings, so no CV is ever ranked with weights chosen on its own labels.
 \end{itemize}
-The weights selected on all CVs are reported separately, as the candidate for deployment,
-together with how much they vary across the folds: weights that change a lot from one
-fold to the next would show that the data do not determine them well.
-One bias must be stated: only the offers pooled during annotation are judged, and an
-unjudged offer counts as not relevant. A weight vector that brings unjudged offers into
-the top 10 is thus slightly disadvantaged, which is why the share of judged offers is
-reported with every result.
-\paragraph{Results.} Table~\ref{tab:weights} and Figure~\ref{fig:weights-grid} give the
-outcome on the frozen ground truth (33 CVs with at least one relevant offer).
+One bias must be mentioned: only the offers judged during annotation have labels, and an unjudged
+offer counts as not relevant. A weight vector that brings unjudged offers into the top 10 is
+therefore slightly disadvantaged, so I report the share of judged offers with every result.
+
+\paragraph{Results.} Table~\ref{tab:weights} and Figure~\ref{fig:weights-grid} give the outcome on
+the 33 CVs that have at least one relevant offer.
 \begin{itemize}
-  \item \textbf{The learned weights are stable.} Every fold moves weight from the skills to
-  the description: on average $0.25$ for the skills and $0.54$ for the description, against
-  $0.5$ and $0.3$ by hand, while the title keeps $0.2$. The same vector ($0.2/0.6/0.2$) is
-  chosen in 23 of the 33 folds, and only 4 distinct vectors are chosen in all, so the data
-  do determine the direction of the change.
-  \item \textbf{They do not generalize better.} Ranked with weights chosen on the other
-  CVs, the held-out NDCG@10 is $0.471$, slightly below the $0.482$ of the hand-set
-  weights. The $0.504$ of the best vector on all CVs is an in-sample figure: it measures
-  how well 66 candidates can fit 33 CVs, not how well the winner will rank a new one. The
-  paired difference between learned and hand-set weights is not significant
-  (Table~\ref{tab:comparisons}).
-  \item \textbf{The optimum is a plateau.} Figure~\ref{fig:weights-grid} shows a broad band
-  of near-equal scores for skill weights between $0.2$ and $0.5$ and description weights
-  between $0.3$ and $0.6$; the hand-set vector lies inside it, at rank 13 of 66. The weak
-  configurations are the corners, where one field carries the whole score: the skills alone
-  ($0.30$) or the title alone ($0.33$).
+  \item \textbf{The learned weights are stable.} Every fold moves weight from the skills to the
+        description: on average $0.25$ for the skills and $0.54$ for the description, against $0.5$
+        and $0.3$ by hand, while the title keeps $0.2$. The same vector ($0.2/0.6/0.2$) is chosen in
+        23 of the 33 folds, so the data clearly point in this direction.
+  \item \textbf{They do not generalize better.} On held-out CVs, the learned weights reach an NDCG@10
+        of $0.471$, slightly below the $0.482$ of the hand-set weights. The $0.504$ of the best
+        vector on all CVs is measured on the same CVs it was chosen on, so it is optimistic. The
+        difference between learned and hand-set weights is not significant
+        (Table~\ref{tab:comparisons}).
+  \item \textbf{The best region is a plateau.} Figure~\ref{fig:weights-grid} shows a wide band of
+        near-equal scores for skill weights between $0.2$ and $0.5$ and description weights between
+        $0.3$ and $0.6$. The hand-set vector lies inside it, at rank 13 of 66. The weak vectors are
+        the corners, where one field carries the whole score: the skills alone ($0.30$) or the title
+        alone ($0.33$).
 \end{itemize}
-The shift towards the description has a plausible cause: the skill lists are produced by a
-3B-parameter model and are noisier than the descriptions they were extracted from
-(Section~\ref{sec:offer-skills}), so a recruiter's full text carries more reliable signal
-than its summary. The hand-set weights are kept for the application: they score as well on
-held-out CVs, they come from a prior stated before seeing the labels, and they leave the
-skills, the field shown on every card, a visible role in the score. Learned weights remain
-the natural choice once more labeled CVs, or the reactions logged by the application, are
-available. One caveat applies to the learned rankings only: 3\,\% of their top-10 offers
-were never pooled, hence never judged, so their NDCG@10 is a lower bound.
+The shift toward the description has a likely cause: the skill lists are produced by a small 3B model
+and are noisier than the descriptions they come from (Section~\ref{sec:offer-skills}). I kept the
+hand-set weights for the application. They score as well on held-out CVs, they were fixed before
+seeing the labels, and they give a visible role to the skills, the field shown on every card. Learned
+weights remain the natural choice once more labeled CVs, or the reactions logged by the application,
+are available. One caveat: 3\,\% of the top-10 offers of the learned rankings were never judged, so
+their NDCG@10 is a lower bound.
 
 \input{tables/tab_weights}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.7\textwidth]{fig_weights_grid.pdf}
-  \caption{Mean NDCG@10 of the 66 weight vectors of the grid on all CVs (late fusion with
-  cosine skills and rules, multilingual MiniLM-L12). The title weight is the remainder.}
+  \caption{Mean NDCG@10 of the 66 weight vectors on all CVs (late fusion with cosine skills and
+  rules, multilingual MiniLM-L12). The title weight is the remainder.}
   \label{fig:weights-grid}
 \end{figure}
 
 \subsection{Early fusion and late fusion compared}
-Table~\ref{tab:fusion} summarizes the differences between the two fusion strategies as
-implemented. Both see exactly the same texts (Table~\ref{tab:fields}); they differ only in
-where the fields are combined.
+Table~\ref{tab:fusion} summarizes the differences between the two strategies as I implemented them.
+Both see exactly the same texts (Table~\ref{tab:fields}); they only differ in where the fields are
+combined.
 
 \begin{table}[H]
   \centering
@@ -393,11 +358,11 @@ where the fields are combined.
     \textbf{Criterion} & \textbf{Early fusion} & \textbf{Late fusion} \\
     \midrule
     Vectors compared per pair & One (full text) & One per field, three in all \\
-    Field weighting      & Implicit, by text length & Explicit weights $w_k$, set by hand or learned \\
+    Field weighting      & Hidden, by text length & Explicit weights $w_k$, set by hand or learned \\
     Skills               & Part of the full text & Cosine or skill-by-skill coverage \\
     Requirements         & Not used in the score & Optional penalties \\
-    Missing field        & Absent from the text & Weight redistributed \\
-    Explainability       & One score, explained afterwards & Breakdown of the score by field \\
+    Missing field        & Absent from the text & Weight shared among the other fields \\
+    Explainability       & One score, explained afterwards & Score broken down by field \\
     Cost per ranking     & One similarity per offer & Three similarities, plus skill matching \\
     \bottomrule
   \end{tabularx}
@@ -406,22 +371,20 @@ where the fields are combined.
 % =====================================================================
 \section{A worked example}
 \label{sec:example}
-To make the computation concrete, this section follows one CV through late fusion with
-skill coverage and requirement penalties. This variant is used for the example because
-each point of its skills score can be traced back to named skills; the configuration
-deployed in the application, which scores skills by cosine, is selected in
-Chapter~\ref{ch:evaluation}. The CV is the author's own, uploaded through the application: a full-stack
-Java engineer (Spring Boot, REST APIs, Angular) written in English, with 3.2 years of
-experience computed from the dated positions and a Bac+5 level recognized among its
-education entries. The
-candidate reads Arabic, English and French, so no offer is removed by the language
-filter. Table~\ref{tab:example} gives the three best offers with the main model.
+To make the computation concrete, I follow one CV through late fusion with skill coverage and
+requirement penalties. I use this variant for the example because each point of its skills score can
+be traced back to named skills; the configuration used in the application is chosen in
+Chapter~\ref{ch:evaluation}. The CV is my own, uploaded through the application: a full-stack Java
+engineer (Spring Boot, REST APIs, Angular), written in English, with 3.2 years of experience
+computed from the dated positions and a Bac+5 level. The candidate reads Arabic, English and French,
+so the language filter removes no offer. Table~\ref{tab:example} gives the three best offers with the
+main model.
 
 \begin{table}[H]
   \centering
   \small
-  \caption{Top three offers for the author's CV: late fusion with skill coverage and
-  requirement penalties, main model}
+  \caption{Top three offers for my CV: late fusion with skill coverage and requirement penalties,
+  main model}
   \label{tab:example}
   \begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}Xccccccc@{}}
     \toprule
@@ -441,47 +404,42 @@ For the second offer, Equation~\eqref{eq:late-fusion} gives
 \[
   S = 0.5 \times 0.51 + 0.3 \times 0.74 + 0.2 \times 0.29 \approx 0.537,
 \]
-where $0.51$ is the skill coverage: four of the eight required skills are covered, and
-the missing ones are Vue.js, TypeScript and two kinds of databases. The offer asks for
-five to ten years of experience; with 3.2 years, Equation~\eqref{eq:exp-rule} gives
-$f_{\text{exp}} = (3.2 + 1)/(5 + 1) = 0.70$, and Equation~\eqref{eq:penalty} removes
-$0.1 \times (1 - 0.70) = 3\,\%$ of the score: $0.537 \times 0.97 = 0.521$. The education
-requirement (Bac+5) is met. The first offer covers nine of its fourteen required
-skills, two of them found in the text of the CV rather than in its skill list (Angular
-and SQL); its experience range of two to five years fits, and it keeps its whole score.
-The similarities in the table are rounded; the scores are computed from the exact
-values.
+where $0.51$ is the skill coverage: four of the eight required skills are covered, and the missing
+ones are Vue.js, TypeScript and two kinds of databases. The offer asks for five to ten years of
+experience. With 3.2 years, Equation~\eqref{eq:exp-rule} gives $f_{\text{exp}} = (3.2 + 1)/(5 + 1) =
+0.70$, and Equation~\eqref{eq:penalty} removes $0.1 \times (1 - 0.70) = 3\,\%$ of the score:
+$0.537 \times 0.97 = 0.521$. The education requirement (Bac+5) is met. The first offer covers nine of
+its fourteen required skills, two of them found in the text of the CV rather than in its skill list
+(Angular and SQL). Its experience range of two to five years fits, so it keeps its whole score. The
+similarities in the table are rounded; the scores use the exact values.
 
 The example shows three properties of the method:
 \begin{itemize}
-  \item \textbf{The fields disagree, and the weights arbitrate.} The second and third
-  offers have the highest description similarities (0.74 and 0.75): their descriptions
-  speak of web development, like the CV. The first offer wins on skills, the field
-  weighted most. The PHP/.NET offer shows why the description alone is not enough:
-  ``web developer'' texts are close whatever the technology, and only skill coverage
-  sees that PHP, Symfony and .NET Core are missing.
-  \item \textbf{The penalties reorder, they do not exclude.} The senior offer was already
-  second before the penalty (0.537 against 0.542); the penalty widens the gap without
-  removing an offer whose content is relevant, as intended.
-  \item \textbf{Titles are a weak signal here.} All three title similarities stay between
-  0.21 and 0.29, although the first two titles name the candidate's job. The CV title
-  is a long English phrase with technologies in parentheses, while the job titles are
-  short French ones; this is one reason for the low weight of the field.
+  \item \textbf{The fields disagree, and the weights decide.} The second and third offers have the
+        highest description similarities (0.74 and 0.75), because their descriptions speak of web
+        development, like the CV. The first offer wins on skills, the field that weighs most. The
+        PHP/.NET offer shows why the description alone is not enough: ``web developer'' texts are
+        close whatever the technology, and only skill coverage sees that PHP, Symfony and .NET Core
+        are missing.
+  \item \textbf{The penalties reorder, they do not exclude.} The senior offer was already second
+        before the penalty (0.537 against 0.542). The penalty widens the gap without removing an
+        offer whose content is relevant, as intended.
+  \item \textbf{Titles are a weak signal here.} All three title similarities stay between 0.21 and
+        0.29, although the first two titles name the candidate's job. The CV title is a long English
+        phrase with technologies in brackets, while the job titles are short French ones. This is one
+        reason for the low weight of this field.
 \end{itemize}
-Ranking the whole catalog for this CV took 763\,ms on the laptop's CPU, including the
-skill-by-skill matching of every eligible offer, within the two-second target of
-Table~\ref{tab:success}. Latency is measured systematically in
-Chapter~\ref{ch:evaluation}.
+Ranking the whole catalog for this CV took 763\,ms on the laptop's CPU, including the skill-by-skill
+matching of every eligible offer. This is within the two-second target of Table~\ref{tab:success}.
 
 % =====================================================================
 \section{Embedding models compared}
 \label{sec:models}
-Four pretrained sentence-embedding models are compared (Table~\ref{tab:models}), all
-free and run locally on a CPU. The main model, chosen at the start of the project, is
-paraphrase-multilingual-MiniLM-L12-v2. The English all-MiniLM-L6-v2 is the baseline that
-measures what multilingual training brings; the two larger multilingual models measure
-whether four to five times slower embedding (Table~\ref{tab:embeddings}) buys better
-rankings.
+I compare four pretrained sentence-embedding models (Table~\ref{tab:models}), all free and run locally
+on a CPU. The main model, chosen at the start, is paraphrase-multilingual-MiniLM-L12-v2. The English
+model all-MiniLM-L6-v2 is the baseline: it measures what multilingual training brings. The two larger
+multilingual models measure whether embedding four to five times slower (Table~\ref{tab:embeddings})
+gives better rankings.
 
 \begin{table}[H]
   \centering
@@ -500,86 +458,76 @@ rankings.
   \end{tabularx}
 \end{table}
 
-Changing the model changes three things together: the vectors of every field, the
-threshold of the vector rule of skill matching (calibrated per model,
-Section~\ref{sec:skill-matching}), and the scale of the scores. Scores of different models
-are therefore never compared directly; only their rankings are, through the metrics.
-Every other part of the pipeline (fields, chunking, filters, weights, rules) is the same
-for the four models.
+Changing the model changes three things at once: the vectors of every field, the threshold of skill
+matching (calibrated per model, Section~\ref{sec:skill-matching}), and the scale of the scores. Scores
+of different models are therefore never compared directly; only their rankings are, through the
+metrics. Everything else (fields, chunking, filters, weights, rules) is the same for the four models.
 
 % =====================================================================
 \section{Filtering and thresholding}
 \label{sec:filtering}
 
 \subsection{Hard filters}
-Before any score is computed, offers that the candidate cannot or does not want to
-apply to are removed. The filters are conditions of the same database query that
-computes the similarities (pre-filtering), and they are shared by the three methods, so
-that all of them rank exactly the same set $J(c)$:
+Before any score is computed, offers that the candidate cannot or does not want to apply to are
+removed. The filters are conditions of the same database query that computes the similarities, and
+the three methods share them, so they all rank exactly the same set $J(c)$:
 \begin{itemize}
-  \item \textbf{Catalog:} duplicates and inactive (expired) offers are never shown.
-  \item \textbf{Language of the offer:} the offer must be written in a language the
-  candidate can read, the spoken languages listed in the CV plus the language in which
-  the CV itself is written, since many CVs omit French or English from their languages
-  section. An offer whose language is unknown is kept.
-  \item \textbf{Required languages:} an offer requiring a foreign language other than
-  English (German, Italian and Spanish in the evaluation catalog; Portuguese, Russian,
-  Turkish, Dutch and Chinese are also recognized for the offers collected by the
-  periodic refresh) is hidden from a candidate who does not speak it: these are the
-  call-center offers of Chapter~\ref{ch:data-understanding}, for which the language is
-  the job. Arabic, French and English are never blocking, being near-universal in the
-  Tunisian market and often omitted from CVs.
-  \item \textbf{Candidate's choices:} optional filters on cities and contract types,
-  set in the interface.
+  \item \textbf{Catalog:} duplicates and expired offers are never shown.
+  \item \textbf{Language of the offer:} the offer must be written in a language the candidate can
+        read, that is, a spoken language listed in the CV or the language the CV itself is written
+        in, since many CVs forget to list French or English. An offer whose language is unknown is
+        kept.
+  \item \textbf{Required languages:} an offer that requires a foreign language other than English
+        (German, Italian or Spanish in the evaluation catalog, and a few others in later offers) is
+        hidden from a candidate who does not speak it. These are the call-center offers of
+        Chapter~\ref{ch:data-understanding}, where the language is the job. Arabic, French and
+        English never block an offer: they are nearly universal in Tunisia and often missing from CVs.
+  \item \textbf{Candidate's choices:} optional filters on cities and contract types, set in the
+        interface.
 \end{itemize}
-Pre-filtering was preferred to post-filtering, which ranks first and then removes the
-excluded offers from the top $k$: with a strict filter, such as a single small city,
-post-filtering would often return fewer than $k$ offers, or none, although matching
-offers exist further down the ranking. With pre-filtering, the $k$ offers returned are
-always the best of those that pass the filters.
+I apply the filters \emph{before} ranking rather than after. Filtering after ranking removes offers
+from the top $k$, so a strict filter, such as a single small city, would often return fewer than $k$
+offers, or none, even though matching offers exist further down. Filtering first guarantees that the
+$k$ offers returned are the best of those that pass the filters.
 
 \subsection{Minimum score}
-A minimum score, set by the candidate, hides weak matches. It is applied to the final
-score, after the penalties. Its scale depends on the method, since an early-fusion cosine
-and a late-fusion score with coverage do not have the same range, so a threshold is only
-meaningful for the configuration it was chosen with. The interface therefore expresses it
-on the same scale as the score shown on the cards (Section~\ref{sec:explainability}).
+A minimum score, set by the candidate, hides weak matches. It applies to the final score, after the
+penalties. Its scale depends on the method, so a threshold only makes sense for the configuration it
+was chosen with. The interface therefore uses the same scale as the score shown on the cards
+(Section~\ref{sec:explainability}).
 
 \subsection{Frozen catalog for the evaluation}
-The application ranks the current catalog, which grows every day. The evaluation cannot:
-an offer collected after the annotation was never judged, and an offer that expired in
-the meantime would disappear from the rankings. For the experiments, the filters
-therefore restrict the ranking to the catalog judged by the annotators, the offers up to
-its highest identifier, whatever their current status. The IDF statistics of TF-IDF and
-of skill coverage are computed on the same frozen catalog.
+The application ranks the current catalog, which grows every day. The evaluation cannot: an offer
+collected after the annotation was never judged, and an offer that expired since then would disappear
+from the rankings. For the experiments, the filters therefore restrict the ranking to the catalog
+judged by the annotators, whatever the current status of its offers. The statistics of TF-IDF and of
+skill coverage are computed on the same frozen catalog.
 
 % =====================================================================
 \section{Explainability}
 \label{sec:explainability}
-Every recommendation carries an explanation, built from the same objects as its score:
+Every recommendation comes with an explanation, built from the same elements as its score:
 \begin{itemize}
-  \item \textbf{Score breakdown.} With late fusion, the similarity, effective weight and
-  contribution $w'_k\,\mathrm{sim}_k$ of each field, and the score before the penalties,
-  so that the part removed by the rules is visible.
-  \item \textbf{Matched and missing skills.} The offer's required and nice-to-have skills,
-  each marked as matched or missing, with how it was matched: from the CV's skill list,
-  from its text, or through a close skill of the CV, which is named.
-  \item \textbf{Requirements.} The candidate's years of experience and degree level
-  against the offer's requirements, the fit of each rule and the share of the score it
-  removed.
+  \item \textbf{Score breakdown.} With late fusion, the similarity, weight and contribution
+        $w'_k\,\mathrm{sim}_k$ of each field, and the score before the penalties, so the part removed
+        by the rules is visible.
+  \item \textbf{Matched and missing skills.} Each skill of the offer is marked as matched or missing,
+        with how it was matched: from the CV's skill list, from its text, or through a close skill of
+        the CV, which is named.
+  \item \textbf{Requirements.} The candidate's years of experience and degree against the offer's
+        requirements, the fit of each rule and the share of the score it removed.
 \end{itemize}
-With late fusion, skill coverage and penalties, the explanation is the computation
-itself: the matched skills are those counted by Equation~\eqref{eq:coverage}, and the
-breakdown adds up to the score. With early fusion or TF-IDF, the same skills and
-requirements are computed after the ranking, for the offers returned. They then describe
-the offer accurately, but they are not what ranked it, which is a real limit of early
-fusion for an application that promises to explain its recommendations.
+With late fusion, skill coverage and penalties, the explanation is the computation itself: the matched
+skills are those counted by Equation~\eqref{eq:coverage}, and the breakdown adds up to the score. With
+early fusion or TF-IDF, the same skills and requirements are computed after the ranking. They describe
+the offer correctly, but they are not what ranked it. This is a real limit of early fusion for an
+application that promises to explain its recommendations.
 
-The score is shown out of 100 rather than as a percentage. A late-fusion score is a
-weighted mix of cosines and smoothed coverages, and an excellent match scores about 0.6,
-as in Table~\ref{tab:example}: displayed as ``54\,\%'', it would read as a mediocre
-offer. The score is a relative measure, useful to compare offers for one candidate, and
-the interface shows it with its components (Chapter~\ref{ch:deployment}).
+The score is shown out of 100 rather than as a percentage. A late-fusion score is a weighted mix of
+cosines and coverages, and an excellent match scores about 0.6, as in Table~\ref{tab:example}. Shown
+as ``54\,\%'', it would look like a mediocre offer. The score is a relative measure, useful to compare
+offers for one candidate, and the interface shows it with its components
+(Chapter~\ref{ch:deployment}).
 
 % =====================================================================
 \section{Configurations and test design}
@@ -587,10 +535,9 @@ the interface shows it with its components (Chapter~\ref{ch:deployment}).
 
 \subsection{Configurations}
 Combining the methods with the models gives the 21 configurations evaluated in
-Chapter~\ref{ch:evaluation} (Table~\ref{tab:configurations}): the TF-IDF baseline, and
-five methods for each of the four embedding models. The configuration with learned
-weights (Section~\ref{sec:learned-weights}) is evaluated in addition, for the best
-late-fusion method.
+Chapter~\ref{ch:evaluation} (Table~\ref{tab:configurations}): the TF-IDF baseline, plus five methods
+for each of the four embedding models. The learned weights (Section~\ref{sec:learned-weights}) are
+evaluated in addition, for the best late-fusion method.
 
 \begin{table}[H]
   \centering
@@ -611,34 +558,31 @@ late-fusion method.
 \end{table}
 
 \subsection{Test design}
-CRISP-DM asks to define, before building and assessing the models, how they will be
-tested~\cite{chapman2000crisp}. The test design was fixed before any result was seen:
+CRISP-DM asks to decide how the models will be tested before assessing
+them~\cite{chapman2000crisp}. I fixed the test design before seeing any result:
 \begin{itemize}
-  \item \textbf{Test collection.} 34 CVs with consent, balanced across sectors, and graded
-  relevance labels (0 to 3) for the offers pooled from the top 10 of several systems,
-  following an annotation guide, with a second annotator on a subset to measure
-  agreement (Chapter~\ref{ch:evaluation}).
-  \item \textbf{Metrics.} NDCG@10~\cite{jarvelin2002ndcg} is the primary metric, the one
-  the final configuration is chosen on, since it uses the graded labels and rewards
-  relevant offers at the top. Precision, recall and MRR at 10 are reported alongside,
-  with bootstrap confidence intervals.
-  \item \textbf{Planned comparisons.} Rather than testing every pair of configurations
-  (210 pairs, a family so large that any correction for multiple tests would hide real
-  differences), six questions are tested with paired Wilcoxon tests over the CVs and a
-  Holm correction: embeddings against TF-IDF; late against early fusion; skill coverage
-  against the skill cosine; the effect of the penalties; the multilingual model against
-  the English one; and the two larger multilingual models against the main one.
+  \item \textbf{Test collection.} 34 CVs with consent, spread across sectors, and relevance labels
+        from 0 to 3 for the offers collected from the top 10 of several systems, following an
+        annotation guide, with a second annotator on a subset to measure agreement
+        (Chapter~\ref{ch:evaluation}).
+  \item \textbf{Metrics.} NDCG@10~\cite{jarvelin2002ndcg} is the main metric, the one the final
+        configuration is chosen on: it uses the graded labels and rewards relevant offers at the top.
+        Precision, recall and MRR at 10 are reported too, with bootstrap confidence intervals.
+  \item \textbf{Planned comparisons.} Testing every pair of configurations would mean 210 tests, so
+        many that any correction for multiple tests would hide real differences. Instead, I test six
+        questions with paired Wilcoxon tests over the CVs and a Holm correction: embeddings against
+        TF-IDF; late against early fusion; skill coverage against skill cosine; the effect of the
+        penalties; the multilingual model against the English one; and the two larger multilingual
+        models against the main one.
 \end{itemize}
 
 % =====================================================================
 \section*{Conclusion}
-The modeling phase produced a family of content-based rankers that share their inputs,
-their filters and their similarity measure, and differ in one design choice at a time:
-the representation (TF-IDF or sentence embeddings, and which model), where the fields are
-combined (early or late fusion), how skills are scored (cosine or coverage), and whether
-the experience and education requirements lower the score. Late fusion makes the weight
-of each field explicit, and with skill coverage and the requirement penalties its score
-is also its own explanation, as the worked example showed on a real CV. The only
-parameters fitted on labeled data are the three field weights, learned with a
-leave-one-CV-out protocol. The next chapter evaluates these configurations on the labeled
-test collection and selects the one shown to candidates.
+This phase produced a family of content-based rankers. They share their inputs, their filters and
+their similarity measure, and differ in one choice at a time: the representation (TF-IDF or sentence
+embeddings, and which model), the moment the fields are combined (early or late fusion), how skills
+are scored (cosine or coverage), and whether the experience and education requirements lower the
+score. Late fusion makes the weight of each field explicit, and with skill coverage and penalties its
+score is also its own explanation, as the worked example showed on a real CV. The only parameters
+fitted on labeled data are the three field weights, learned without ever scoring a CV with its own
+labels. The next chapter evaluates these configurations and selects the one shown to candidates.
