@@ -1,55 +1,46 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Finding relevant offers on Tunisian job boards means repeated keyword searches,
-which miss offers worded differently or written in the other language, and
-suggestions rarely say why they were made. This end-of-study project, conducted
-with the CRISP-DM methodology, builds a web application that recommends
-Tunisian job offers matching a candidate's CV and explains each
-recommendation. Offers are collected daily from Keejob, cleaned and enriched
-with skills extracted by a local language model. CVs are pseudonymized and
-then parsed locally by Qwen2.5 3B into a structured profile that the
-candidate reviews. CVs and offers are represented field by field with
-multilingual sentence embeddings stored in PostgreSQL with pgvector, and
-offers are ranked by content-based filtering, with early and late fusion
-compared. On a test collection of 34 consented CVs and 2{,}203 judged pairs,
-21 configurations were evaluated. The selected one, late fusion with
-experience and education rules and the multilingual MiniLM-L12 model, reaches
-an NDCG@10 of 0.482 against 0.455 for a TF-IDF baseline, with a clear gain on
-IT profiles; CV skills are extracted with an F1 of 0.926, and ranking takes
-about 27\,ms per CV. The application, built with FastAPI and Angular, shows
-offers as explained cards in French and English, includes an administrator
-laboratory that reproduces the experiments, and is deployed with Docker
-Compose.
+Finding relevant offers on Tunisian job boards means repeated keyword searches, which miss offers
+worded differently or written in another language, and suggestions rarely say why they were made.
+This end-of-study project, carried out at TIC GEEK, builds a web application, also installable on a
+phone, that recommends Tunisian job offers matching a candidate's CV and explains each recommendation.
+The data science work follows CRISP-DM, and the application follows an iterative engineering process
+with UML design and automated tests. Offers are collected daily from Keejob and enriched with skills
+extracted by a local language model. CVs are pseudonymized, then parsed locally by Qwen2.5 3B into a
+profile that the candidate reviews. CVs and offers are represented field by field with multilingual
+sentence embeddings stored in PostgreSQL with pgvector, and offers are ranked by content-based
+filtering, with early and late fusion compared. On a test collection of 34 consented CVs and more than
+2{,}200 judged pairs, 21 configurations were evaluated. Late fusion with the multilingual MiniLM-L12
+model and experience and education rules reaches an NDCG@10 of 0.482 against 0.455 for TF-IDF, with a
+clear gain on IT profiles. An improvement cycle that adds a small share of keywords raises it to 0.523,
+a significant gain. CV skills are extracted with an F1 of 0.926. The application, built with FastAPI and
+Angular, shows offers as explained cards in French and English, includes an administrator laboratory,
+and is deployed with Docker Compose.
 
-\textbf{Keywords:} recommender systems, content-based filtering, sentence embeddings,
-CV parsing, web scraping, large language models, early fusion, late fusion, CRISP-DM.
+\textbf{Keywords:} recommender systems, content-based filtering, sentence embeddings, CV parsing, web
+scraping, large language models, late fusion, CRISP-DM, UML.
 
 \chapter*{R\'esum\'e}
 \addcontentsline{toc}{chapter}{R\'esum\'e}
-Trouver des offres pertinentes sur les sites d'emploi tunisiens impose des
-recherches r\'ep\'et\'ees par mots-cl\'es, qui manquent les offres formul\'ees
-autrement ou r\'edig\'ees dans l'autre langue, et les suggestions expliquent
-rarement leur choix. Ce projet de fin d'\'etudes, men\'e selon la
-m\'ethodologie CRISP-DM, r\'ealise une application web qui recommande des
-offres d'emploi tunisiennes adapt\'ees au CV d'un candidat et explique chaque
-recommandation. Les offres sont collect\'ees chaque jour sur Keejob,
-nettoy\'ees et enrichies des comp\'etences extraites par un mod\`ele de langage
-local. Les CV sont pseudonymis\'es puis analys\'es localement par Qwen2.5 3B
-en un profil structur\'e que le candidat v\'erifie. CV et offres sont
-repr\'esent\'es champ par champ par des embeddings de phrases multilingues
-stock\'es dans PostgreSQL avec pgvector, et les offres sont class\'ees par
-filtrage bas\'e sur le contenu, en comparant fusion pr\'ecoce et fusion
-tardive. Sur une collection de test de 34 CV consentis et 2\,203 paires
-jug\'ees, 21 configurations ont \'et\'e \'evalu\'ees. La configuration
-retenue, la fusion tardive avec r\`egles d'exp\'erience et de formation et le
-mod\`ele multilingue MiniLM-L12, atteint un NDCG@10 de 0,482 contre 0,455
-pour une r\'ef\'erence TF-IDF, avec un gain net sur les profils
-informatiques ; les comp\'etences des CV sont extraites avec un F1 de 0,926,
-et le classement prend environ 27\,ms par CV. L'application, d\'evelopp\'ee
-avec FastAPI et Angular, pr\'esente les offres sous forme de cartes
-expliqu\'ees en fran\c{c}ais et en anglais, comprend un laboratoire
-d'administration qui reproduit les exp\'eriences, et se d\'eploie avec Docker
-Compose.
+Trouver des offres pertinentes sur les sites d'emploi tunisiens impose des recherches r\'ep\'et\'ees
+par mots-cl\'es, qui manquent les offres formul\'ees autrement ou r\'edig\'ees dans une autre langue,
+et les suggestions expliquent rarement leur choix. Ce projet de fin d'\'etudes, r\'ealis\'e chez
+TIC GEEK, d\'eveloppe une application web, installable aussi sur t\'el\'ephone, qui recommande des
+offres d'emploi tunisiennes adapt\'ees au CV d'un candidat et explique chaque recommandation. La partie
+science des donn\'ees suit CRISP-DM, et l'application suit un processus d'ing\'enierie it\'eratif, avec
+une conception UML et des tests automatis\'es. Les offres sont collect\'ees chaque jour sur Keejob et
+enrichies des comp\'etences extraites par un mod\`ele de langage local. Les CV sont pseudonymis\'es,
+puis analys\'es localement par Qwen2.5 3B en un profil que le candidat v\'erifie. CV et offres sont
+repr\'esent\'es champ par champ par des embeddings de phrases multilingues stock\'es dans PostgreSQL avec
+pgvector, et les offres sont class\'ees par filtrage bas\'e sur le contenu, en comparant fusion pr\'ecoce
+et fusion tardive. Sur une collection de test de 34 CV consentis et plus de 2\,200 paires jug\'ees,
+21 configurations ont \'et\'e \'evalu\'ees. La fusion tardive avec le mod\`ele multilingue MiniLM-L12 et
+des r\`egles d'exp\'erience et de formation atteint un NDCG@10 de 0,482 contre 0,455 pour TF-IDF, avec un
+gain net sur les profils informatiques. Un cycle d'am\'elioration qui ajoute une petite part de
+mots-cl\'es le porte \`a 0,523, un gain significatif. Les comp\'etences des CV sont extraites avec un F1
+de 0,926. L'application, d\'evelopp\'ee avec FastAPI et Angular, pr\'esente les offres sous forme de
+cartes expliqu\'ees en fran\c{c}ais et en anglais, comprend un laboratoire d'administration et se
+d\'eploie avec Docker Compose.
 
-\textbf{Mots-cl\'es :} syst\`emes de recommandation, filtrage bas\'e sur le contenu,
-embeddings de phrases, analyse de CV, web scraping, mod\`eles de langage, fusion pr\'ecoce, fusion tardive, CRISP-DM.
+\textbf{Mots-cl\'es :} syst\`emes de recommandation, filtrage bas\'e sur le contenu, embeddings de
+phrases, analyse de CV, web scraping, mod\`eles de langage, fusion tardive, CRISP-DM, UML.

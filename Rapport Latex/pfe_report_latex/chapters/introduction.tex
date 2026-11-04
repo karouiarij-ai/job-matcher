@@ -3,80 +3,71 @@
 \markboth{General Introduction}{}
 
 \paragraph{Context.}
-Recruitment in Tunisia now goes mainly through online job boards. Generalist
-platforms such as Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob} publish
-thousands of offers in every sector and region, and Keejob alone reports a base
-of about 450{,}000 CVs~\cite{africanmanager2025keejob}. For a candidate, this
-volume is both an opportunity and a burden: finding the right offers means
-repeating keyword searches, opening many listings, and comparing each one with
-one's own profile by hand.
+In Tunisia, most job searches now happen online. Generalist job boards such as
+Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob} publish thousands of offers in every sector
+and region, and Keejob alone reports about 450{,}000 CVs~\cite{africanmanager2025keejob}. For a
+candidate, this volume is both a chance and a burden: finding the right offers means typing the
+same searches again and again, opening many listings, and comparing each one with one's own
+profile by hand.
 
 \paragraph{Problem.}
-Keyword search is a poor fit for this task. The same job is described with
-different words, so a search for ``backend developer'' misses an offer for an
-``API engineer''. Tunisian CVs and offers are also written in French and in
-English, sometimes in both, so a query in one language misses relevant offers
-written in the other. Finally, when a platform does suggest offers, the
-candidate rarely learns why: neither the skills that match nor those that are
-missing are shown, so a suggestion cannot be trusted or acted upon. The
-question this project addresses is therefore: \emph{given a candidate's CV,
-which of the currently published offers are the most relevant, and why?}
+Keyword search is a poor fit for this task. The same job is described with different words, so a
+search for ``backend developer'' misses an offer for an ``API engineer''. Tunisian CVs and offers
+are also written in French and in English, sometimes both, so a search in one language misses good
+offers written in the other. Finally, when a platform does suggest offers, it rarely says why: the
+candidate sees neither the skills that match nor those that are missing, so a suggestion can be
+neither trusted nor acted upon. My project therefore answers one question: \emph{given a
+candidate's CV, which of the offers published today are the most relevant, and why?}
 
 \paragraph{Objective.}
-The goal of this end-of-study project is an intelligent web application that
-answers this question. It collects Tunisian job offers automatically every day,
-reads the candidate's CV with a free language model running locally, represents
-CVs and offers as multilingual semantic embeddings, and ranks the offers by
-content-based filtering. Every recommendation comes with an explanation: the
-skills the candidate has, the skills still missing, and how each part of the
-profile contributes to the score. Two ways of combining the parts of a profile,
-early and late fusion, are implemented and compared, together with several
-embedding models and a TF-IDF baseline, on a test set labeled for the project.
-The result is delivered through an interface designed to be engaging, in which
-the candidate reviews the extracted profile and reacts to the offers one card
-at a time.
+I carried out this end-of-study project at TIC GEEK, a Tunisian digital agency. Its goal is an
+intelligent web application, also installable on a phone, that answers this question. The
+application collects Tunisian job offers automatically every day. It reads the candidate's CV with a
+free language model that runs locally, so no CV leaves the machine. It represents CVs and offers as
+multilingual vectors that capture meaning, and it ranks the offers by similarity to the profile.
+Every recommendation comes with an explanation: the skills the candidate has, the skills still
+missing, and how each part of the profile contributes to the score. The candidate reviews the
+extracted profile, then reacts to the offers one card at a time.
 
 \paragraph{Contributions.}
-Beyond the application itself, the project contributes:
+Beyond the application itself, the project brings:
 \begin{itemize}
-  \item a complete, local and free pipeline, from the scraping of a Tunisian
-        job board to an explained ranking, with personal identifiers removed
-        before any processing;
-  \item a test collection of 34 consented CVs and 2{,}203 offer--CV pairs
-        judged on a four-level scale, with a measured agreement between two
-        annotators;
-  \item a controlled comparison of 21 configurations (embedding models, fusion
-        strategies, skill scoring and rules), with confidence intervals,
-        significance tests and an error analysis that explains the results;
-  \item an administrator laboratory that reproduces every experiment on any CV,
-        and collects the candidates' reactions as an online signal.
+  \item a complete, local and free pipeline, from the scraping of a Tunisian job board to an
+        explained ranking, with personal identifiers removed before any processing;
+  \item a test collection of 34 consented CVs and more than 2{,}200 offer--CV pairs judged by hand on
+        a four-level scale, with a measured agreement between two annotators;
+  \item a controlled comparison of 21 configurations (embedding models, ways of combining the fields
+        of a profile, skill scoring and rules), with confidence intervals, significance tests and an
+        error analysis that explains the results;
+  \item an improvement cycle, guided by this error analysis, that adds a small share of keywords to
+        the ranking and improves it significantly (version~1.1);
+  \item an administrator laboratory that replays every experiment on any CV and collects the
+        candidates' reactions.
 \end{itemize}
 
 \paragraph{Methodology.}
-The project follows CRISP-DM~\cite{chapman2000crisp,wirth2000crisp}, the
-standard process for data science projects. Its six phases (business
-understanding, data understanding, data preparation, modeling, evaluation and
-deployment) structure both the work and this report, in which each one has its
-own chapter. The process was iterative: the evaluation results sent the work
-back to data preparation and modeling several times, for instance to calibrate
-skill matching or to add rules on experience and education. Since the
-project also delivers a full application, the software side follows an
-iterative engineering process (requirements, design, implementation and tests)
-that meets CRISP-DM at fixed points.
+The project has two sides. For the data science side, I followed CRISP-DM~\cite{chapman2000crisp,
+wirth2000crisp}, the standard process for data science projects, with its six phases: business
+understanding, data understanding, data preparation, modeling, evaluation and deployment. For the
+software side, I followed an iterative engineering process: requirements, design with UML,
+implementation and tests. The two processes meet at fixed points, and both end in the same deployed
+application.
 
 \paragraph{Report outline.}
-Chapter~\ref{ch:framework} presents the host company, studies the existing
-solutions, introduces the proposed solution and explains the methodology.
-Chapter~\ref{ch:business} defines the business problem, the objectives and the
-success criteria, and reviews the scientific background.
-Chapter~\ref{ch:data-understanding} explores the collected offers and CVs.
-Chapter~\ref{ch:data-preparation} describes the collection of offers, the
-parsing of CVs and the computation of embeddings.
-Chapter~\ref{ch:modeling} presents the recommendation models, from the TF-IDF
-baseline to late fusion with rules.
-Chapter~\ref{ch:evaluation} builds the test collection, reports the experiments
-and selects the final configuration.
-Chapter~\ref{ch:deployment} describes the deployed application, its
-architecture and its security.
-The general conclusion summarizes the results, discusses the limitations and
-opens perspectives.
+The report has seven chapters:
+\begin{itemize}
+  \item Chapter~\ref{ch:framework} presents the host company, studies the existing solutions,
+        introduces my solution and explains the methodology;
+  \item Chapter~\ref{ch:business} states the problem, the objectives and success criteria, the
+        actors and requirements of the application, and the scientific background;
+  \item Chapter~\ref{ch:data-understanding} explores the collected offers and CVs;
+  \item Chapter~\ref{ch:data-preparation} describes the collection of offers, the parsing of CVs and
+        the computation of vectors;
+  \item Chapter~\ref{ch:modeling} presents the recommendation models, from the TF-IDF baseline to late
+        fusion with rules;
+  \item Chapter~\ref{ch:evaluation} builds the test collection, reports the experiments, chooses the
+        final configuration and presents the improvement cycle;
+  \item Chapter~\ref{ch:deployment} describes the design of the application with UML, its
+        architecture, interface, security, tests and deployment.
+\end{itemize}
+The general conclusion sums up the results, discusses the limits and opens perspectives.

@@ -3,88 +3,73 @@
 \markboth{General Conclusion and Perspectives}{}
 
 \paragraph{Summary of the work.}
-This project set out to answer one question for a Tunisian job seeker: given a
-CV, which of the currently published offers are the most relevant, and why? It
-delivers a complete answer, built phase by phase with CRISP-DM. Offers are
-collected every day from Keejob, cleaned, deduplicated and enriched with the
-skills a local language model extracts from them. CVs are read locally:
-personal identifiers are removed first, then Qwen2.5 3B, run with Ollama,
-turns the text into a structured profile that the candidate can review and
-correct. CVs and offers are represented field by field with multilingual
-sentence embeddings stored in PostgreSQL with pgvector, and offers are ranked
-by content-based filtering. Each recommendation is explained by the skills the
-candidate has, the skills still missing, the experience and education checks,
-and the contribution of each field to the score. The application is an
-Angular interface in French and English, usable on phones and installable,
-backed by a FastAPI service with accounts, and it runs on any machine with
-Docker Compose.
+This project set out to answer one question for a Tunisian job seeker: given a CV, which of the
+offers published today are the most relevant, and why? I built a complete answer, phase by phase
+with CRISP-DM for the data science side and with an iterative engineering process for the
+application. Offers are collected every day from Keejob, cleaned, deduplicated and enriched with the
+skills a local language model extracts from them. CVs are read locally: personal identifiers are
+removed first, then Qwen2.5 3B, run with Ollama, turns the text into a structured profile that the
+candidate can review and correct. CVs and offers are represented field by field with multilingual
+sentence embeddings stored in PostgreSQL with pgvector, and offers are ranked by content-based
+filtering. Each recommendation is explained by the skills the candidate has, the skills still missing,
+the experience and education checks, and the contribution of each field to the score. The application
+is an Angular interface in French and English, usable on a phone and installable, backed by a FastAPI
+service with accounts. I designed it with UML, tested it with more than 700 automated tests, and it
+runs on any machine with Docker Compose.
 
 \paragraph{Main results.}
-The evaluation rests on a test collection built for the project: 34 consented
-CVs and 2{,}203 offer--CV pairs judged on a four-level scale, with a second
-annotator for a moderate agreement ($\kappa_w = 0.54$). Twenty-one
-configurations were compared. The selected one, late fusion with cosine
-similarity on skills, experience and education penalties and the multilingual
-MiniLM-L12 model, reaches an NDCG@10 of 0.482 and a P@10 of 0.442, against
-0.455 and 0.412 for TF-IDF. Late fusion improves on early fusion, though without significance,
-and the gain over keywords is concentrated in IT (0.566 against 0.342), where
-the same skill is written in many ways. Weights learned by leave-one-CV-out
-validation did not beat the hand-set ones, which were kept. CV parsing meets
-its target with a skill F1 of 0.926, the 925 collected offer pages were all
-parsed, the catalog is refreshed daily, ranking a CV takes about 27\,ms on a
-CPU, and every card carries its explanation. All the success criteria set in
-Chapter~\ref{ch:business} are met, the ranking one on average only.
+The evaluation rests on a test collection I built: 34 consented CVs and more than 2{,}200 offer--CV
+pairs judged on a four-level scale, with a second annotator and a moderate agreement
+($\kappa_w = 0.54$). I compared twenty-one configurations. The one chosen for version~1.0, late
+fusion with the multilingual MiniLM-L12 model and experience and education rules, reaches an NDCG@10
+of 0.482 against 0.455 for TF-IDF, with a clear gain in IT (0.566 against 0.342), where the same skill
+is written in many ways, but without a significant difference overall. The error analysis then showed
+that keywords and meaning fail on different CVs. Adding a small share of keywords to late fusion,
+in version~1.1, raised the NDCG@10 to 0.523 on the extended ground truth, a significant improvement
+over both version~1.0 and TF-IDF. CV parsing meets its target with a skill F1 of 0.926, all 925
+collected offer pages were parsed, the catalog is refreshed daily, ranking a CV takes a few tens of
+milliseconds on a CPU, and every card carries its explanation. All the success criteria set in
+Chapter~\ref{ch:business} are met.
 
 \paragraph{Limitations.}
-The results must be read with their limits.
+These results come with limits:
 \begin{itemize}
-  \item \textbf{Size of the test set.} With 33 evaluated CVs, the advantage of
-        the final configuration over TF-IDF is not statistically significant,
-        and some sectors are represented by one to three CVs.
-  \item \textbf{Annotation.} One annotator judged every pair and the second
-        only 8 CVs; relevance near the boundary between two grades remains
-        subjective.
-  \item \textbf{One source.} Keejob is the only source, because the other
-        Tunisian job boards examined block or forbid automated access, and its
-        catalog is dominated by sales, agri-food, health and call centers. IT, where
-        the model helps most, is a small part of it.
-  \item \textbf{Extracted skills.} The skills the small language model
-        extracts from non-technical offers are noisy (traits, working
-        conditions), which limits the skills field even though it carries the
-        largest weight.
-  \item \textbf{Known failures.} English customer service CVs are matched to
-        sales offers by the multilingual model, and degrees are the weakest
-        part of parsing (F1 0.720).
-  \item \textbf{Hardware.} Parsing a CV takes from 40 seconds to a few minutes
-        on a laptop CPU, which is acceptable once per CV but not for a public
-        service with many users.
+  \item \textbf{Size of the test set.} 34 CVs give wide confidence intervals, and some sectors have
+        only one to three CVs.
+  \item \textbf{Annotation.} I judged every pair, and the second annotator only 8 CVs; relevance near
+        the boundary between two grades remains subjective.
+  \item \textbf{One source.} Keejob is the only source, because the other Tunisian job boards I
+        examined block or forbid automated access. Its catalog is dominated by sales, agri-food, health
+        and call centers, and IT, where the model helps most, is a small part of it.
+  \item \textbf{Extracted skills.} The skills a small language model extracts from non-technical
+        offers are noisy, which limits the skills field even though it weighs the most.
+  \item \textbf{Known failures.} Some English customer service CVs are still matched with sales offers,
+        and degrees are the weakest part of parsing (F1 0.720).
+  \item \textbf{Hardware.} Parsing a CV takes from 40 seconds to a few minutes on a laptop CPU, which is
+        fine once per CV but not for a public service with many users.
+  \item \textbf{Prototype accounts.} Email addresses are not verified and there is no password reset.
 \end{itemize}
 
 \paragraph{Perspectives.}
-Several directions follow from these limits.
+Several directions follow from these limits:
 \begin{itemize}
-  \item \textbf{A larger evaluation with real users.} The likes, passes and
-        saves the application already records are an online signal; with
-        enough candidates they would allow an A/B comparison of
-        configurations, and a larger, more balanced test collection would make
-        the offline differences measurable.
-  \item \textbf{Learning to rank from feedback.} The same reactions could
-        train the fusion weights, or a learning-to-rank model on top of the
-        field similarities, instead of setting them by hand.
-  \item \textbf{Better skills.} Normalizing skills against a shared taxonomy
-        such as ESCO, and filtering the extracted ones by their frequency per
-        sector, would reduce the noise of the skills field.
-  \item \textbf{More sources.} Agreements with other job boards or employers'
-        own feeds would widen the catalog, especially in IT and engineering.
-  \item \textbf{The recruiter side.} The same representations can rank
-        candidates for an offer, and a two-sided matching would recommend
-        only where interest is likely on both sides.
-  \item \textbf{Model choices.} E5 was the best model in plain late fusion but
-        its compressed similarity scale broke the rules; rescaling each
-        model's scores before fusion would let the stronger models benefit
-        from the rules too.
+  \item \textbf{A larger evaluation with real users.} The likes, dismissals and saves the application
+        already records are an online signal. With enough candidates, they would allow an A/B
+        comparison of configurations, and a larger test collection would make offline differences
+        easier to prove.
+  \item \textbf{Learning from feedback.} The same reactions could train the fusion weights, or a
+        learning-to-rank model on top of the field similarities.
+  \item \textbf{Better skills.} Linking skills to a shared taxonomy such as ESCO, and filtering them by
+        their frequency per sector, would reduce the noise of the skills field.
+  \item \textbf{More sources.} Agreements with other job boards, or employers' own feeds, would widen
+        the catalog, especially in IT and engineering.
+  \item \textbf{The recruiter side.} The same representations can rank candidates for an offer, and a
+        two-sided matching would only recommend where interest is likely on both sides.
+  \item \textbf{A complete public service.} Email verification, password reset, a native mobile
+        version and a GPU server for parsing would turn the prototype into a public product.
 \end{itemize}
 
-Beyond its results, the project shows that a useful, explained and private
-recommendation system can be built entirely with free and local tools, and
-evaluated honestly enough to know where it works and where it does not.
+Beyond its results, this project shows that a useful, explained and private recommendation system can
+be built entirely with free and local tools, and evaluated honestly enough to know where it works and
+where it does not. On a personal level, it let me apply both sides of my training, data science and
+software engineering, to a real problem from start to finish.
