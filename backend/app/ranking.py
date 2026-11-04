@@ -16,17 +16,26 @@ from app.explain import recommendation_out
 from app.offer_details import fetch_offer_details
 from app.schemas import AppliedFilters, RecommendationsOut
 from ml.embeddings import MODELS, resolve_model
+from ml.hybrid import recommend_hybrid
 from ml.late_fusion import (DEFAULT_WEIGHTS, RULE_PENALTIES, match_offer_rules, match_offer_skills,
                             recommend_late)
 from ml.recommend import Filters, readable_languages, recommend_early
+from ml.tfidf import cached_tfidf_index
 
 
 @dataclass(frozen=True)
 class RankConfig:
     model: str = "main"                                # alias in ml.embeddings.MODELS
-    fusion: Literal["early", "late"] = "late"
+    fusion: Literal["early", "late", "hybrid"] = "late"
     skills: Literal["cosine", "coverage"] = "coverage"  # late fusion only
     rules: bool = True                                  # late fusion only
+
+    def __post_init__(self):
+        # The hybrid is one fixed configuration: cosine skills and the rules,
+        # as evaluated in iteration 2.
+        if self.fusion == "hybrid":
+            object.__setattr__(self, "skills", "cosine")
+            object.__setattr__(self, "rules", True)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -74,10 +83,14 @@ def rank(conn, candidate: dict, cfg: RankConfig, k: int, *, cities: list[str] = 
     filters = Filters(languages=(spoken or None) if language_filter else None,
                       cities=list(cities), contract_types=list(contracts), min_score=min_score,
                       catalog_max_id=catalog_max_id)
-    late = cfg.fusion == "late"
+    late = cfg.fusion in ("late", "hybrid")
     penalties = RULE_PENALTIES if late and cfg.rules else None
     n = k + len(exclude)
-    if late:
+    if cfg.fusion == "hybrid":
+        index = cached_tfidf_index(conn, catalog_max_id)
+        recs = recommend_hybrid(conn, index, candidate_id, model_name, settings.rec_hybrid_lambda,
+                                n, filters, penalties)
+    elif late:
         recs = recommend_late(conn, candidate_id, model_name, n, filters,
                               skills=cfg.skills, penalties=penalties)
     else:
@@ -92,6 +105,7 @@ def rank(conn, candidate: dict, cfg: RankConfig, k: int, *, cities: list[str] = 
         candidate_id=candidate_id, model=model_name, fusion=cfg.fusion,
         skills_mode=cfg.skills if late else None,
         weights=dict(DEFAULT_WEIGHTS) if late else None,
+        keyword_weight=settings.rec_hybrid_lambda if cfg.fusion == "hybrid" else None,
         penalties=dict(penalties) if penalties else None, k=k,
         filters=AppliedFilters(languages=filters.languages, cities=list(cities),
                                contract_types=list(contracts), min_score=min_score),

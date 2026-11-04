@@ -111,7 +111,7 @@ export class RankingColumn {
   }
 
   protected setFusion(fusion: Fusion): void {
-    this.set({ fusion });
+    this.set(fusion === 'hybrid' ? { fusion, skills: 'cosine', rules: true } : { fusion });
   }
 
   protected setSkills(skills: SkillsMode): void {

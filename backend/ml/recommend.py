@@ -68,6 +68,11 @@ class Recommendation:
     rules: object | None = None
     # Score before the requirement penalties (late fusion with rules only).
     base_score: float | None = None
+    # Hybrid only: the per-CV normalized score that orders the offers (score
+    # stays the absolute late-fusion score shown on the cards), and the
+    # TF-IDF cosine between the CV's and the offer's full texts.
+    rank_score: float | None = None
+    keyword_score: float | None = None
 
 
 def offer_languages(spoken: list[str]) -> list[str]:

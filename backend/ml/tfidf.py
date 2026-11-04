@@ -174,6 +174,28 @@ def build_tfidf_index(conn, max_offer_id: int | None = None, **params) -> TfidfI
     return TfidfIndex(ids, texts, **params)
 
 
+_index_cache: dict = {}
+
+
+def cached_tfidf_index(conn, max_offer_id: int | None = None) -> TfidfIndex:
+    """The TF-IDF index of the catalogue, rebuilt only when the catalogue changes.
+
+    For the application (the hybrid ranking): one index per catalogue cap,
+    refitted when the daily refresh adds offers (or flags new duplicates),
+    detected by the count and highest id of the non-duplicate offers, as for
+    the skill IDF weights (ml/late_fusion.skill_weights). Expired offers stay
+    in the index, like in the evaluation's; the hard filters leave them out.
+    """
+    stamp = conn.execute(
+        "SELECT count(*), max(id) FROM offers WHERE NOT is_duplicate "
+        "AND (%(max_id)s::bigint IS NULL OR id <= %(max_id)s::bigint)",
+        {"max_id": max_offer_id}).fetchone()
+    cached = _index_cache.get(max_offer_id)
+    if cached is None or cached[0] != tuple(stamp):
+        _index_cache[max_offer_id] = (tuple(stamp), build_tfidf_index(conn, max_offer_id))
+    return _index_cache[max_offer_id][1]
+
+
 def recommend_tfidf(conn, index: TfidfIndex, candidate_id: int, k: int = 10,
                     filters: Filters | None = None) -> list[Recommendation]:
     """Top-k offers for a candidate with the TF-IDF baseline."""

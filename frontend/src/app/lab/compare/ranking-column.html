@@ -18,20 +18,24 @@
                              (change)="setFusion($event.value)" [attr.aria-label]="'lab.column.fusionOf' | transloco: { side: side() }">
       <mat-button-toggle value="early">{{ 'lab.config.early' | transloco }}</mat-button-toggle>
       <mat-button-toggle value="late">{{ 'lab.config.late' | transloco }}</mat-button-toggle>
+      <mat-button-toggle value="hybrid">{{ 'lab.config.hybrid' | transloco }}</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 
-  <div class="cfg__row cfg__late" [class.is-off]="config().fusion === 'early'">
+  @let fixed = config().fusion !== 'late';
+  <div class="cfg__row cfg__late" [class.is-off]="fixed">
     <mat-button-toggle-group hideSingleSelectionIndicator [value]="config().skills"
-                             [disabled]="config().fusion === 'early'"
+                             [disabled]="fixed"
                              (change)="setSkills($event.value)" [attr.aria-label]="'lab.column.skillsOf' | transloco: { side: side() }">
       <mat-button-toggle value="coverage">{{ 'lab.config.coverage' | transloco }}</mat-button-toggle>
       <mat-button-toggle value="cosine">{{ 'lab.config.cosine' | transloco }}</mat-button-toggle>
     </mat-button-toggle-group>
-    <mat-slide-toggle [checked]="config().rules" [disabled]="config().fusion === 'early'"
+    <mat-slide-toggle [checked]="config().rules" [disabled]="fixed"
                       (change)="set({ rules: $event.checked })">{{ 'lab.config.rulesShort' | transloco }}</mat-slide-toggle>
     @if (config().fusion === 'early') {
       <span class="hint">{{ 'lab.column.lateOnly' | transloco }}</span>
+    } @else if (config().fusion === 'hybrid') {
+      <span class="hint">{{ 'lab.column.hybridFixed' | transloco }}</span>
     }
   </div>
 </header>

@@ -445,7 +445,8 @@
     "howMade": "How the score is made",
     "weight": "{{pct}}% of the score",
     "before": "{{value}} before the experience and education checks",
-    "total": "Match score"
+    "total": "Match score",
+    "keywordOrder": "Offers are ordered by this score combined with the exact words your CV shares with the offer."
   },
   "panel": {
     "kicker": "#{{rank}} for you · match {{score}} / 100",
@@ -612,7 +613,9 @@
       "coverageLower": "skill coverage",
       "cosineLower": "cosine of skills",
       "rulesOn": "rules on",
-      "rulesOff": "rules off"
+      "rulesOff": "rules off",
+      "hybrid": "Hybrid",
+      "hybridDescribe": "Hybrid: late fusion, cosine of skills, rules on, + TF-IDF"
     },
     "overview": {
       "title": "Lab overview",
@@ -723,6 +726,10 @@
       "3": "Highly relevant"
     },
     "presets": {
+      "version": {
+        "label": "v1.0 vs v1.1",
+        "question": "Late fusion (v1.0) or the hybrid that adds exact keywords (v1.1)?"
+      },
       "fusion": {
         "label": "Early vs late fusion",
         "question": "One vector per document, or one similarity per field combined with weights?"
@@ -783,7 +790,8 @@
       "onlyHere": "Only here",
       "sameRank": "Same rank",
       "notInTop": "{{side}} does not rank this offer in its top {{n}}",
-      "rankIn": "Rank {{rank}} in {{side}}"
+      "rankIn": "Rank {{rank}} in {{side}}",
+      "hybridFixed": "The hybrid uses cosine of skills and the rules, plus TF-IDF on normalized scores."
     },
     "compare": {
       "title": "Compare two rankings",

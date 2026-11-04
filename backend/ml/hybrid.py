@@ -17,15 +17,26 @@ the share of TF-IDF in the ranking.
 
 lam is taken from LAMBDAS; the evaluation chooses it by leave-one-CV-out
 (evaluation/experiments.py), so the reported score does not come from
-tuning on the CV it is measured on.
+tuning on the CV it is measured on. It chose 0.1 for every CV
+(HYBRID_LAMBDA, the configuration of the candidate interface).
+
+Ordering and displayed score are kept apart. The normalized score is
+relative to the CV's catalogue: the best offer of any CV scores 1, however
+weak a match it is. So it only orders the offers (Recommendation.rank_score);
+the score a card shows, and the minimum-score filter, are the absolute
+late-fusion score of iteration 1 (hand-set weights over the raw field
+similarities, lowered by the penalties), which keeps a weak match visibly
+weak. The two orders agree on most offers; where they do not, the TF-IDF
+term or the normalization moved an offer up.
 """
 from __future__ import annotations
 
 from ml.fields import candidate_field_texts
-from ml.late_fusion import DEFAULT_WEIGHTS, FIELDS, RULE_PENALTIES, late_inputs, rank_late
+from ml.late_fusion import DEFAULT_WEIGHTS, FIELDS, RULE_PENALTIES, fuse, late_inputs, rank_late
 from ml.recommend import Filters, Recommendation, candidate_profile, to_recommendations
 
 LAMBDAS = (0.1, 0.2, 0.3, 0.4, 0.5)
+HYBRID_LAMBDA = 0.1   # chosen by leave-one-CV-out for all 34 CVs (iteration 2)
 
 
 def hybrid_weights(lam: float) -> dict[str, float]:
@@ -48,10 +59,16 @@ def with_tfidf(rows, tfidf_scores: dict[int, float]):
             yield oid, "tfidf", tfidf_scores[oid]
 
 
-def recommend_hybrid(conn, index, candidate_id: int, model: str, lam: float, k: int = 10,
-                     filters: Filters | None = None,
+def recommend_hybrid(conn, index, candidate_id: int, model: str, lam: float = HYBRID_LAMBDA,
+                     k: int = 10, filters: Filters | None = None,
                      penalties: dict[str, float] | None = RULE_PENALTIES) -> list[Recommendation]:
-    """Top-k offers for a candidate with the hybrid score (normalized, with rule penalties)."""
+    """Top-k offers for a candidate, ordered by the hybrid score (normalized, with rule penalties).
+
+    Each recommendation's score, base_score and breakdown are those of late
+    fusion with the hand-set weights (the absolute score of the cards); its
+    rank_score is the hybrid score that ordered it, and keyword_score the
+    TF-IDF cosine. filters.min_score applies to the absolute score.
+    """
     filters = filters or Filters()
     weights = hybrid_weights(lam)
     rows, _, rules, factors = late_inputs(conn, candidate_id, model, filters, list(FIELDS),
@@ -60,11 +77,31 @@ def recommend_hybrid(conn, index, candidate_id: int, model: str, lam: float, k: 
     tfidf = {}
     if text:
         tfidf = {int(oid): float(s) for oid, s in zip(index.offer_ids, index.scores(text))}
-    ranked = rank_late(list(with_tfidf(rows, tfidf)), weights, k, filters.min_score, factors,
+    ranked = rank_late(list(with_tfidf(rows, tfidf)), weights, len(rows) + 1, None, factors,
                        normalize=True)
-    recs = to_recommendations(conn, [(oid, score) for oid, score, _ in ranked])
-    breakdowns = {oid: breakdown for oid, _, breakdown in ranked}
+    sims: dict[int, dict[str, float]] = {}
+    for oid, field, similarity in rows:
+        sims.setdefault(oid, {})[field] = float(similarity)
+    shown = []
+    for oid, rank_score, _ in ranked:
+        fused = fuse(sims[oid], DEFAULT_WEIGHTS)
+        if fused is None:
+            continue
+        base, breakdown = fused
+        score = base * factors.get(oid, 1.0)
+        if filters.min_score is not None and score < filters.min_score:
+            continue
+        shown.append((oid, score, base, breakdown, rank_score))
+        if len(shown) == k:
+            break
+    recs = to_recommendations(conn, [(oid, score) for oid, score, *_ in shown])
+    extra = {oid: (base, breakdown, rank_score) for oid, _, base, breakdown, rank_score in shown}
     for rec in recs:
-        rec.breakdown = breakdowns[rec.offer_id]
+        base, breakdown, rank_score = extra[rec.offer_id]
+        rec.breakdown = breakdown
+        rec.rank_score = rank_score
+        rec.keyword_score = tfidf.get(rec.offer_id)
         rec.rules = rules.get(rec.offer_id)
+        if rec.rules is not None:
+            rec.base_score = base
     return recs

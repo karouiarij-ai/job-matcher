@@ -100,5 +100,8 @@
       }
     </ul>
     <p class="total">{{ 'why.total' | transloco }} <strong>{{ total() }}</strong> {{ 'card.outOf100' | transloco }}</p>
+    @if (r.keyword_score !== null && r.keyword_score !== undefined) {
+      <p class="block__note">{{ 'why.keywordOrder' | transloco }}</p>
+    }
   </section>
 }

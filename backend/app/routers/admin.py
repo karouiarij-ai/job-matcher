@@ -61,8 +61,9 @@ def get_candidate(candidate_id: int, conn=Depends(get_conn)):
 def get_recommendations(
     candidate_id: int,
     model: str = Query("main", description="Model alias: " + ", ".join(MODELS)),
-    fusion: Literal["early", "late"] = Query(
-        "late", description="early: one vector per document; late: weighted per-field similarities"),
+    fusion: Literal["early", "late", "hybrid"] = Query(
+        "late", description="early: one vector per document; late: weighted per-field similarities; "
+                            "hybrid: late fusion + TF-IDF on normalized scores (cosine skills, rules)"),
     skills: Literal["cosine", "coverage"] = Query(
         "coverage", description="Late fusion: score the skills field by cosine or by skill coverage"),
     rules: bool = Query(True, description="Late fusion: lower scores by the experience and "

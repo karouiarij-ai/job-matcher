@@ -23,8 +23,14 @@ def test_candidate_configuration_comes_from_settings(monkeypatch):
 
 def test_candidates_get_the_configuration_chosen_in_the_evaluation():
     fresh = type(settings)(_env_file=None, database_url="postgresql://x")   # code defaults, not .env
-    assert (fresh.rec_model, fresh.rec_fusion, fresh.rec_skills, fresh.rec_rules) == \
-        ("main", "late", "cosine", True)
+    # v1.1: the hybrid adopted in iteration 2 (v1.0 was late fusion, cosine, rules).
+    assert (fresh.rec_model, fresh.rec_fusion, fresh.rec_skills, fresh.rec_rules,
+            fresh.rec_hybrid_lambda) == ("main", "hybrid", "cosine", True, 0.1)
+
+
+def test_the_hybrid_configuration_is_fixed_to_cosine_skills_and_rules():
+    cfg = RankConfig(fusion="hybrid", skills="coverage", rules=False)
+    assert (cfg.skills, cfg.rules) == ("cosine", True)
 
 
 def test_default_configuration_is_late_fusion_with_coverage_and_rules():

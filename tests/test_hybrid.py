@@ -134,3 +134,53 @@ def test_freeze_keeps_the_iteration1_ground_truth_once_round_3_exists(tmp_path, 
         reference = "arij"
     ak.cmd_freeze(Args())
     assert list(written) == ["qrels_it2.json"]
+
+
+# ---------------------------------------------------------------- recommend_hybrid (display score)
+class FakeIndex:
+    def __init__(self, scores):
+        import numpy as np
+        self.offer_ids = np.array(list(scores))
+        self._scores = np.array(list(scores.values()))
+
+    def scores(self, text):
+        return self._scores
+
+
+ROWS = [(1, "skills", 0.60), (1, "description", 0.60), (1, "title", 0.60),
+        (2, "skills", 0.58), (2, "description", 0.58), (2, "title", 0.58),
+        (3, "skills", 0.20), (3, "description", 0.20), (3, "title", 0.20)]
+
+
+def run_hybrid(monkeypatch, tfidf, factors=None, **kw):
+    import ml.hybrid as hy
+    from ml.recommend import Filters, Recommendation
+
+    monkeypatch.setattr(hy, "late_inputs", lambda *a, **k: (list(ROWS), {}, {}, factors or {}))
+    monkeypatch.setattr(hy, "candidate_profile", lambda conn, cid: {"title": "x"})
+    monkeypatch.setattr(hy, "candidate_field_texts", lambda p: {"full": "text"})
+    monkeypatch.setattr(hy, "to_recommendations", lambda conn, scored: [
+        Recommendation(oid, f"offer {oid}", None, None, None, None, None, score=sc) for oid, sc in scored])
+    return hy.recommend_hybrid(None, FakeIndex(tfidf), 7, "model", 0.3, filters=Filters(**kw), k=3)
+
+
+def test_hybrid_orders_by_its_score_but_shows_the_absolute_score(monkeypatch):
+    recs = run_hybrid(monkeypatch, {1: 0.02, 2: 0.40, 3: 0.01})
+    assert [r.offer_id for r in recs] == [2, 1, 3]          # TF-IDF moved offer 2 up
+    assert recs[0].score == pytest.approx(0.58)             # absolute late-fusion score
+    assert recs[1].score == pytest.approx(0.60)             # higher than the card before it
+    assert recs[0].rank_score == pytest.approx(1.0)         # normalized: the best is 1
+    assert recs[0].keyword_score == pytest.approx(0.40)
+    assert {f for f in recs[0].breakdown} == {"skills", "description", "title"}
+
+
+def test_hybrid_min_score_applies_to_the_absolute_score(monkeypatch):
+    recs = run_hybrid(monkeypatch, {1: 0.02, 2: 0.40, 3: 0.01}, min_score=0.5)
+    assert [r.offer_id for r in recs] == [2, 1]             # 3 (0.20) is filtered, the order kept
+
+
+def test_hybrid_penalties_lower_the_shown_score_and_keep_the_base(monkeypatch):
+    from ml.rules import RuleMatch  # noqa: F401  (rules are attached as given)
+    recs = run_hybrid(monkeypatch, {1: 0.0, 2: 0.0, 3: 0.0}, factors={1: 0.9})
+    one = next(r for r in recs if r.offer_id == 1)
+    assert one.score == pytest.approx(0.54)

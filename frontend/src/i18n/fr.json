@@ -445,7 +445,8 @@
     "howMade": "Comment le score est calculé",
     "weight": "{{pct}} % du score",
     "before": "{{value}} avant les vérifications d’expérience et de formation",
-    "total": "Score de correspondance"
+    "total": "Score de correspondance",
+    "keywordOrder": "Les offres sont classées selon ce score combiné aux mots exacts que votre CV partage avec l’offre."
   },
   "panel": {
     "kicker": "N° {{rank}} pour vous · score {{score}} / 100",
@@ -612,7 +613,9 @@
       "coverageLower": "couverture des compétences",
       "cosineLower": "cosinus des compétences",
       "rulesOn": "règles activées",
-      "rulesOff": "règles désactivées"
+      "rulesOff": "règles désactivées",
+      "hybrid": "Hybride",
+      "hybridDescribe": "Hybride : fusion tardive, cosinus des compétences, règles, + TF-IDF"
     },
     "overview": {
       "title": "Vue d’ensemble du labo",
@@ -723,6 +726,10 @@
       "3": "Très pertinente"
     },
     "presets": {
+      "version": {
+        "label": "v1.0 ou v1.1",
+        "question": "Fusion tardive (v1.0) ou l’hybride qui ajoute les mots-clés exacts (v1.1) ?"
+      },
       "fusion": {
         "label": "Fusion précoce ou tardive",
         "question": "Un vecteur par document, ou une similarité par champ combinée avec des poids ?"
@@ -783,7 +790,8 @@
       "onlyHere": "Seulement ici",
       "sameRank": "Même rang",
       "notInTop": "{{side}} ne classe pas cette offre dans son top {{n}}",
-      "rankIn": "Rang {{rank}} dans {{side}}"
+      "rankIn": "Rang {{rank}} dans {{side}}",
+      "hybridFixed": "L’hybride utilise le cosinus des compétences et les règles, plus TF-IDF sur des scores normalisés."
     },
     "compare": {
       "title": "Comparer deux classements",

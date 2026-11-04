@@ -14,7 +14,7 @@
     <p class="muted">{{ 'lab.overview.candidateNote' | transloco }} <code>backend/app/config.py</code>.</p>
     <dl class="config">
       <div><dt>{{ 'lab.config.model' | transloco }}</dt><dd>{{ modelLabel(d.config.candidate_config.model) }}</dd></div>
-      <div><dt>{{ 'lab.config.fusion' | transloco }}</dt><dd>{{ (d.config.candidate_config.fusion === 'late' ? 'lab.config.late' : 'lab.config.early') | transloco }}</dd></div>
+      <div><dt>{{ 'lab.config.fusion' | transloco }}</dt><dd>{{ ('lab.config.' + d.config.candidate_config.fusion) | transloco }}</dd></div>
       <div><dt>{{ 'lab.config.skills' | transloco }}</dt><dd>{{ (d.config.candidate_config.skills === 'coverage' ? 'lab.config.coverage' : 'lab.config.cosineLists') | transloco }}</dd></div>
       <div><dt>{{ 'lab.config.rules' | transloco }}</dt><dd>{{ (d.config.candidate_config.rules ? 'lab.config.on' : 'lab.config.off') | transloco }}</dd></div>
     </dl>

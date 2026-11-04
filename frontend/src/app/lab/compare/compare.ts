@@ -241,7 +241,7 @@ export class LabCompare {
     });
   }
 
-  /** Before any choice: the comparison the evaluation cares about most, early against late fusion. */
+  /** Before any choice: the comparison the evaluation cares about most, v1.0 against v1.1. */
   private fallback(side: 'a' | 'b'): LabConfig {
     const preset = PRESETS[0];
     const base = side === 'a' ? preset.a : preset.b;

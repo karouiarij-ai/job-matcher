@@ -137,9 +137,13 @@ class RecommendationOut(BaseModel):
     contract_type: str | None
     language: str | None
     url: str | None
-    score: float = Field(description="Early fusion: cosine similarity in [-1, 1]. Late fusion: "
-                                     "weighted field similarities, lowered by the requirement penalties")
-    base_score: float | None = Field(None, description="Late fusion with rules: score before penalties")
+    score: float = Field(description="Early fusion: cosine similarity in [-1, 1]. Late fusion and "
+                                     "hybrid: weighted field similarities, lowered by the requirement "
+                                     "penalties")
+    base_score: float | None = Field(None, description="Late fusion and hybrid with rules: score before penalties")
+    rank_score: float | None = Field(None, description="Hybrid: the per-CV normalized score that orders "
+                                                       "the offers (relative to the CV's best offer)")
+    keyword_score: float | None = Field(None, description="Hybrid: TF-IDF cosine between the CV and the offer")
     breakdown: list[FieldScoreOut] | None = None     # late fusion only
     skills: SkillsOut | None = None                  # when explanations are requested
     requirements: RequirementsOut | None = None      # when explanations are requested
@@ -156,9 +160,10 @@ class AppliedFilters(BaseModel):
 class RecommendationsOut(BaseModel):
     candidate_id: int
     model: str                           # full Hugging Face model name
-    fusion: Literal["early", "late"]
+    fusion: Literal["early", "late", "hybrid"]
     skills_mode: Literal["cosine", "coverage"] | None    # late fusion: how the skills field is scored
-    weights: dict[str, float] | None     # late fusion field weights
+    weights: dict[str, float] | None     # late fusion field weights (of the displayed score)
+    keyword_weight: float | None = None  # hybrid: weight of the TF-IDF term in the ordering
     penalties: dict[str, float] | None   # requirement penalties applied to the score
     k: int
     filters: AppliedFilters
@@ -260,7 +265,7 @@ class FacetsOut(BaseModel):
 
 class RankConfigOut(BaseModel):
     model: str                           # alias, e.g. "main"
-    fusion: Literal["early", "late"]
+    fusion: Literal["early", "late", "hybrid"]
     skills: Literal["cosine", "coverage"]
     rules: bool
 

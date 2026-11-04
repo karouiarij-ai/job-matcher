@@ -9,7 +9,7 @@
 export type CandidateStatus = 'processing' | 'ready' | 'failed';
 /** While processing: the step reached by the background task. */
 export type ProcessingStage = 'queued' | 'reading' | 'understanding' | 'embedding';
-export type Fusion = 'early' | 'late';
+export type Fusion = 'early' | 'late' | 'hybrid';
 export type SkillsMode = 'cosine' | 'coverage';
 export type FeedbackAction = 'like' | 'dismiss' | 'save' | 'unsave' | 'open';
 /** Every event of the log: the interface's actions, plus the undo the server writes. */
@@ -151,6 +151,10 @@ export interface RecommendationOut {
   url: string | null;
   score: number;
   base_score: number | null;
+  /** Hybrid: the per-CV normalized score that orders the offers (score stays the absolute one). */
+  rank_score?: number | null;
+  /** Hybrid: TF-IDF cosine between the CV and the offer. */
+  keyword_score?: number | null;
   breakdown: FieldScoreOut[] | null;
   skills: SkillsOut | null;
   requirements: RequirementsOut | null;
@@ -170,6 +174,8 @@ export interface RecommendationsOut {
   fusion: Fusion;
   skills_mode: SkillsMode | null;
   weights: Record<string, number> | null;
+  /** Hybrid: weight of the TF-IDF term in the ordering. */
+  keyword_weight?: number | null;
   penalties: Record<string, number> | null;
   k: number;
   filters: AppliedFilters;

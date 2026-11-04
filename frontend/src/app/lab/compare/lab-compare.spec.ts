@@ -1,5 +1,6 @@
 import { LabEvaluationOut } from '../../core/api/models';
 import {
+  HYBRID,
   PRESETS,
   decodeConfig,
   describe as describeConfig,
@@ -53,8 +54,17 @@ describe('lab configurations', () => {
     expect(presetOf(LATE, LATE)).toBeUndefined();
   });
 
-  it('compares against the configuration of the candidate interface', () => {
-    for (const p of PRESETS) expect(p.b, p.id).toEqual(LATE);
+  it('compares the design choices against v1.0, and v1.0 against v1.1 first', () => {
+    expect(PRESETS[0].id).toBe('version');
+    expect([PRESETS[0].a, PRESETS[0].b]).toEqual([LATE, HYBRID]);
+    for (const p of PRESETS.slice(1)) expect(p.b, p.id).toEqual(LATE);
+  });
+
+  it('treats the hybrid as one fixed configuration', () => {
+    expect(sameConfig(HYBRID, { ...HYBRID, skills: 'coverage', rules: false })).toBe(true);
+    expect(sameConfig(HYBRID, LATE)).toBe(false);
+    expect(decodeConfig(encodeConfig(HYBRID), ['main'], LATE)).toEqual(HYBRID);
+    expect(describeConfig(HYBRID)).toContain('TF-IDF');
   });
 
   it('round-trips through the page address and rejects bad values', () => {

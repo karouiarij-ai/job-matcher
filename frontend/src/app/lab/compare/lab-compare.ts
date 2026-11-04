@@ -30,11 +30,17 @@ export interface Preset {
 }
 
 /**
- * The configuration chosen in the evaluation and used by the candidate
- * interface (backend app/config.py): late fusion, cosine of the skill lists,
- * rules on, multilingual MiniLM. Every preset compares it with one change.
+ * The configuration chosen in the first evaluation (v1.0): late fusion,
+ * cosine of the skill lists, rules on, multilingual MiniLM. The design-choice
+ * presets compare it with one change, as in the modeling chapter.
  */
 const LATE: LabConfig = { model: 'main', fusion: 'late', skills: 'cosine', rules: true };
+
+/**
+ * The configuration of the candidate interface since v1.1 (backend
+ * app/config.py): the same late fusion plus TF-IDF on normalized scores.
+ */
+export const HYBRID: LabConfig = { model: 'main', fusion: 'hybrid', skills: 'cosine', rules: true };
 
 /**
  * One-click comparisons, one per design choice of the modeling chapter.
@@ -42,6 +48,13 @@ const LATE: LabConfig = { model: 'main', fusion: 'late', skills: 'cosine', rules
  * rankings can only come from that setting.
  */
 export const PRESETS: Preset[] = [
+  {
+    id: 'version',
+    label: 'lab.presets.version.label',
+    question: 'lab.presets.version.question',
+    a: LATE,
+    b: HYBRID,
+  },
   {
     id: 'fusion',
     label: 'lab.presets.fusion.label',
@@ -72,11 +85,14 @@ export const PRESETS: Preset[] = [
   },
 ];
 
-/** Settings that change the ranking: skills and rules only exist in late fusion. */
+/**
+ * Settings that change the ranking: skills and rules only exist in late
+ * fusion, and the hybrid is one fixed configuration (cosine skills, rules on).
+ */
 export function effective(c: LabConfig): LabConfig {
-  return c.fusion === 'early'
-    ? { model: c.model, fusion: 'early', skills: 'coverage', rules: true }
-    : c;
+  if (c.fusion === 'early') return { model: c.model, fusion: 'early', skills: 'coverage', rules: true };
+  if (c.fusion === 'hybrid') return { model: c.model, fusion: 'hybrid', skills: 'cosine', rules: true };
+  return c;
 }
 
 export function sameConfig(a: LabConfig, b: LabConfig): boolean {
@@ -95,6 +111,7 @@ export function presetOf(a: LabConfig, b: LabConfig): Preset | undefined {
 /** A configuration in plain words, without the model: "Late fusion, skill coverage, rules on". */
 export function describe(c: LabConfig): string {
   if (c.fusion === 'early') return t('lab.config.early');
+  if (c.fusion === 'hybrid') return t('lab.config.hybridDescribe');
   return t('lab.config.describe', {
     skills: t(c.skills === 'coverage' ? 'lab.config.coverageLower' : 'lab.config.cosineLower'),
     rules: t(c.rules ? 'lab.config.rulesOn' : 'lab.config.rulesOff'),
@@ -128,7 +145,7 @@ export function decodeConfig(
   return { model, fusion, skills, rules: rules === '1' };
 }
 
-const isFusion = (v: string): v is Fusion => v === 'early' || v === 'late';
+const isFusion = (v: string): v is Fusion => v === 'early' || v === 'late' || v === 'hybrid';
 const isSkills = (v: string): v is SkillsMode => v === 'cosine' || v === 'coverage';
 
 // ---------------------------------------------------------------- rank moves

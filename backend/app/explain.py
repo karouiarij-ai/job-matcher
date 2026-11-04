@@ -68,6 +68,7 @@ def recommendation_out(rec: Recommendation, penalties: dict[str, float] | None =
         offer_id=rec.offer_id, title=rec.title, company=rec.company, city=rec.city,
         contract_type=rec.contract_type, language=rec.language, url=rec.url,
         score=rec.score, base_score=rec.base_score, breakdown=breakdown,
+        rank_score=rec.rank_score, keyword_score=rec.keyword_score,
         skills=skills_out(rec.skills) if rec.skills is not None else None,
         requirements=requirements_out(rec.rules, penalties or {}) if rec.rules is not None else None,
         details=details,
