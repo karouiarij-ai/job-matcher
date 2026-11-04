@@ -1,0 +1,50 @@
+@startuml
+!include style.iuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Visitor" as V
+actor "Candidate" as C
+actor "Administrator" as A
+actor "Scheduler" as S <<system>>
+actor "Keejob" as K <<external>>
+actor "Local LLM\n(Ollama)" as L <<external>>
+
+C -up-|> V
+A -up-|> C
+
+rectangle "Khedma" {
+  usecase "Create an account" as UC1
+  usecase "Sign in / sign out" as UC2
+  usecase "Choose the language\nand the theme" as UC3
+  usecase "Upload a CV" as UC4
+  usecase "Review and correct\nthe profile" as UC5
+  usecase "Browse explained\nmatch cards" as UC6
+  usecase "Like, dismiss or\nsave an offer" as UC7
+  usecase "Filter the matches" as UC8
+  usecase "Consult saved\nand liked offers" as UC9
+  usecase "Compare two ranking\nconfigurations" as UC10
+  usecase "Follow the reactions\nper configuration" as UC11
+  usecase "Monitor the catalog\nrefresh runs" as UC12
+  usecase "Refresh the\noffer catalog" as UC13
+  usecase "Parse the CV" as UC14
+}
+
+V --> UC1
+V --> UC2
+V --> UC3
+C --> UC4
+C --> UC5
+C --> UC6
+C --> UC7
+C --> UC8
+C --> UC9
+A --> UC10
+A --> UC11
+A --> UC12
+UC4 ..> UC14 : <<include>>
+UC14 --> L
+UC13 <-- S
+UC13 --> K
+UC13 --> L
+@enduml

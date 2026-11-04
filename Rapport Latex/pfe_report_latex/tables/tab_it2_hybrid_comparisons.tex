@@ -1,0 +1,16 @@
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Iteration 2: planned comparisons on NDCG@10 (paired, over CVs)}
+  \label{tab:it2-hybrid-comparisons}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrcrrr@{}}
+    \toprule
+    \textbf{Comparison (A vs B)} & \textbf{$\Delta$} & \textbf{95\% CI} & \textbf{$r$} & \textbf{$p$} & \textbf{$p_{\text{Holm}}$} \\
+    \midrule
+    I4: hybrid + TF-IDF vs final configuration v1.0 & $+0.052$ & [$+0.008$, $+0.100$] & $+0.45$ & 0.024 & 0.043$^{*}$ \\
+    I4: TF-IDF term on normalized late fusion & $+0.046$ & [$+0.013$, $+0.084$] & $+0.48$ & 0.014 & 0.043$^{*}$ \\
+    I4: hybrid + TF-IDF vs TF-IDF & $+0.080$ & [$+0.022$, $+0.142$] & $+0.48$ & 0.014 & 0.043$^{*}$ \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip\raggedright\footnotesize $\Delta$: mean difference A $-$ B over the CVs, with its paired bootstrap interval; $r$: rank-biserial correlation (positive when A is better); $^{*}$ significant at $\alpha = 0.05$ after Holm correction.
+\end{table}

@@ -3,37 +3,37 @@
 \label{ch:business}
 
 \section*{Introduction}
-Business understanding is the first phase of CRISP-DM~\cite{chapman2000crisp}. Its role is to
-state the problem in business terms before any data is touched, to turn it into a data science
-problem, and to fix the criteria that will later decide whether the project succeeded. The
-context of the project and the existing solutions were presented in
-Chapter~\ref{ch:framework}. This chapter formulates the job recommendation problem, sets the
-business and data science objectives with their success criteria, reviews the scientific
-background, and describes the constraints of the project.
+Business understanding is the first phase of CRISP-DM~\cite{chapman2000crisp}. Its goal is
+simple: understand the problem well before touching any data. In this chapter, I state the
+problem precisely, then I set the objectives of the project and the criteria that will tell
+me, at the end, whether it succeeded. Since the project is also an application, I describe
+its users and list what it must do. I then present the scientific ideas the solution builds
+on, and I finish with the constraints that shaped my choices.
 
 % ---------------------------------------------------------------------------------------
 \section{Problem statement}
 \label{sec:problem}
 
-The project addresses the following question: \emph{given the CV of a candidate, which of the
-currently published job offers are the most relevant, and why?}
+The project answers one question: \emph{given the CV of a candidate, which of the job offers
+published today are the most relevant, and why?}
 
-Formally, let $c$ be a candidate profile extracted from a CV, and let
-$\mathcal{J} = \{j_1, \dots, j_n\}$ be the catalog of active job offers. After hard filters
-(location, contract type, language) reduce $\mathcal{J}$ to a subset
-$\mathcal{J}_c \subseteq \mathcal{J}$, the system must compute a relevance score
-$s(c, j)$ for every $j \in \mathcal{J}_c$ and return the $k$ offers with the highest scores,
-each one accompanied by an explanation (matched skills, missing skills, and the contribution of
-each part of the profile to the score).
+To make this question precise, let $c$ be a candidate profile extracted from a CV, and let
+$\mathcal{J} = \{j_1, \dots, j_n\}$ be the catalog of active job offers. Some offers are
+simply not possible for the candidate, for example because they require a language the
+candidate does not speak. Hard filters remove them and leave a subset
+$\mathcal{J}_c \subseteq \mathcal{J}$. For every offer $j$ in this subset, the system computes
+a relevance score $s(c, j)$. It then returns the $k$ offers with the highest scores, each one
+with an explanation: the skills that match, the skills that are missing, and the weight of
+each part of the profile in the score.
 
 This formulation has three practical consequences:
 \begin{itemize}
-  \item the score must capture \emph{meaning} rather than shared keywords, and must work across
-        French and English;
-  \item a new candidate must receive recommendations immediately, without any history of
-        interactions (the \emph{cold-start} situation);
-  \item the catalog changes every day, so new offers must become recommendable as soon as they
-        are published, and expired offers must disappear.
+  \item the score must capture \emph{meaning}, not only shared keywords, and it must work
+        across French and English;
+  \item a new candidate must get recommendations right away, with no history of clicks or
+        likes. This is called the \emph{cold-start} situation;
+  \item the catalog changes every day, so a new offer must be recommendable as soon as it is
+        published, and an expired offer must disappear.
 \end{itemize}
 
 % ---------------------------------------------------------------------------------------
@@ -41,33 +41,37 @@ This formulation has three practical consequences:
 \label{sec:objectives}
 
 \subsection{Business objectives}
+From the candidate's point of view, the project has four objectives:
 \begin{enumerate}
-  \item Help candidates find relevant offers faster, by replacing repeated keyword searches with
-        a ranked list built from their CV.
-  \item Make every recommendation understandable: show which skills match, which are missing,
-        and what drives the score.
-  \item Keep the catalog current through automatic, periodic collection of offers.
-  \item Offer a modern, engaging interface in which the candidate reviews the extracted profile
-        and reacts to each recommendation.
+  \item help candidates find relevant offers faster, by replacing repeated keyword searches
+        with a ranked list built from their CV;
+  \item make every recommendation understandable, by showing which skills match, which are
+        missing, and what drives the score;
+  \item keep the catalog up to date, by collecting new offers automatically every day;
+  \item offer a modern and pleasant interface, where the candidate checks the profile read
+        from the CV and reacts to each recommendation.
 \end{enumerate}
 
 \subsection{Data science objectives}
+These business objectives translate into five technical objectives:
 \begin{enumerate}
-  \item Collect job offers automatically and incrementally from Tunisian job boards, in line
-        with their terms of use and robots.txt rules.
-  \item Turn unstructured CVs and offers into a common structured representation (skills,
-        experience, education, languages, location), using a free local language model.
-  \item Represent profiles and offers as dense vectors with pretrained multilingual sentence
-        embeddings, and rank offers by cosine similarity (content-based filtering).
-  \item Implement and compare two strategies for combining profile fields: early fusion and late
-        fusion.
-  \item Compare several free embedding models against a TF-IDF baseline on a hand-labeled test
-        set, using standard ranking metrics.
+  \item collect job offers automatically and incrementally, while respecting the terms of use
+        and robots.txt rules of each website;
+  \item turn CVs and offers, which are free text, into the same structured form (skills,
+        experience, education, languages, location), using a free language model that runs
+        locally;
+  \item represent profiles and offers as vectors with pretrained multilingual models, and rank
+        the offers by similarity to the profile (content-based filtering);
+  \item implement and compare two ways of combining the fields of a profile: early fusion and
+        late fusion;
+  \item compare several free embedding models with a keyword baseline (TF-IDF), on a test set
+        that I label by hand, using standard ranking metrics.
 \end{enumerate}
 
 \subsection{Success criteria}
-Table~\ref{tab:success} lists the criteria used to judge the project. They are measurable, so
-that every design choice in the following chapters is justified by numbers.
+I fixed the success criteria at the start, before any experiment, so that the results could
+not influence them. Table~\ref{tab:success} lists them. Each one is measurable, which means
+every design choice in the next chapters can be justified with numbers.
 
 \begin{table}[H]
   \centering
@@ -96,103 +100,232 @@ that every design choice in the following chapters is justified by numbers.
 \end{table}
 
 % ---------------------------------------------------------------------------------------
+\section{Actors and requirements}
+\label{sec:requirements}
+
+The objectives above describe what the project should achieve. This section describes the
+application itself: who uses it, and what it must do for them.
+
+\subsection{Actors}
+\label{sec:actors}
+
+The application has three human actors and three non-human ones:
+\begin{itemize}
+  \item \textbf{Visitor:} anyone who opens the application without being signed in. A visitor
+        can read the home page, create an account and sign in.
+  \item \textbf{Candidate:} a signed-in job seeker. A candidate uploads a CV, checks the
+        profile, browses the recommendations and reacts to them.
+  \item \textbf{Administrator:} a candidate with extra rights. In my case, this is me: I use
+        the administrator area to compare ranking methods and to follow how the system behaves.
+  \item \textbf{Scheduler:} an internal process that refreshes the catalog of offers once a day.
+  \item \textbf{Keejob:} the external job board from which offers are collected.
+  \item \textbf{Local language model:} the model served by Ollama, which reads CVs and extracts
+        skills from offers.
+\end{itemize}
+
+A candidate can do everything a visitor can, and an administrator everything a candidate can.
+In UML, this is shown with a generalization arrow between the actors.
+
+\subsection{Use case diagram}
+Figure~\ref{fig:use-cases} gives an overview of the main use cases. The left side shows what
+people do with the application, and the right side shows the automatic refresh of the catalog
+and the systems the application depends on.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{uml/use_cases.pdf}
+  \caption{Use case diagram of the application}
+  \label{fig:use-cases}
+\end{figure}
+
+\subsection{Functional requirements}
+\label{sec:functional}
+
+Table~\ref{tab:functional} lists the functional requirements, grouped by actor. Each one is
+later implemented and checked in the application (Chapter~\ref{ch:deployment}).
+
+\begin{table}[H]
+  \centering
+  \caption{Functional requirements}
+  \label{tab:functional}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement} \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Visitor}} \\
+    FR1  & Create an account with an email address and a password. \\
+    FR2  & Sign in and sign out. \\
+    FR3  & Choose the interface language (French or English) and the theme (light or dark). \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Candidate}} \\
+    FR4  & Upload a CV in PDF or Word format, up to 5~MB, and follow the progress of its
+           analysis step by step. \\
+    FR5  & Review the profile extracted from the CV and correct it: title, skills, experiences
+           with their dates, education and languages. \\
+    FR6  & Browse the recommended offers one card at a time, each with a match score. \\
+    FR7  & See, for each offer, the matched skills, the missing skills and the contribution of
+           each part of the profile to the score. \\
+    FR8  & Like, dismiss or save an offer, and undo the last reaction. \\
+    FR9  & Filter the recommendations by city, contract type and minimum score. \\
+    FR10 & Open the full details of an offer and the original offer on the job board. \\
+    FR11 & Consult the list of saved and liked offers. \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Administrator}} \\
+    FR12 & Rank the offers for any CV with two different configurations (model, fusion
+           strategy, rules) and compare them side by side, with the labels of the test set. \\
+    FR13 & Follow the like, dismiss and save rates of each configuration. \\
+    FR14 & Monitor the daily refresh runs of the catalog and the result of each step. \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{Scheduler}} \\
+    FR15 & Every day, collect the new offers, clean them, remove duplicates, extract their
+           skills and compute their vectors; deactivate the offers that expired. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Non-functional requirements}
+\label{sec:non-functional}
+
+Non-functional requirements describe \emph{how well} the application must work.
+Table~\ref{tab:non-functional} lists them. Some of them come directly from the success
+criteria, and others from the constraints of Section~\ref{sec:constraints}.
+
+\begin{table}[H]
+  \centering
+  \caption{Non-functional requirements}
+  \label{tab:non-functional}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Quality} & \textbf{Requirement} \\
+    \midrule
+    NFR1 & Performance     & Ranking the whole catalog for one candidate takes less than 2~s on
+                             a laptop CPU, with no GPU. \\
+    NFR2 & Responsiveness  & A long task, such as parsing a CV, never blocks the interface: it
+                             runs in the background and its progress is shown. \\
+    NFR3 & Privacy         & CVs are processed only on the server, never by an external service.
+                             Names, emails, phone numbers and links are removed before matching. \\
+    NFR4 & Security        & Passwords are stored hashed; sessions use secure cookies; each
+                             candidate sees only their own data; the administrator area requires
+                             the administrator role. \\
+    NFR5 & Usability       & The interface is available in French and English, works on a
+                             computer and on a phone, and every score comes with an explanation. \\
+    NFR6 & Mobility        & The application can be installed on a phone as a progressive web app
+                             and shows a clear page when the network is lost. \\
+    NFR7 & Reliability     & A refresh that fails half-way never shows half-processed offers, and
+                             two refreshes never run at the same time. \\
+    NFR8 & Portability     & The whole system starts on one machine with a single Docker Compose
+                             command. \\
+    NFR9 & Maintainability & The code is modular and covered by automated tests; every experiment
+                             can be run again from the command line. \\
+    NFR10 & Cost           & Only free and open-source tools and models are used. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------------------
 \section{Scientific background}
 \label{sec:sota}
 
-This section reviews the scientific ideas behind the solution: the two main families of
-recommender systems, the ways of representing text, and the ways of combining several
-fields of a profile.
+Before designing the solution, I studied the scientific ideas it builds on. This section
+presents them in three parts: the main families of recommender systems, the ways of turning
+text into numbers, and the ways of combining several fields of a profile.
 
 \subsection{Recommender systems}
-Recommender systems are usually divided into two main approaches~\cite{lops2011content}:
+Recommender systems are usually split into two main approaches~\cite{lops2011content}:
 \begin{itemize}
   \item \textbf{Collaborative filtering} recommends items that similar users liked. It needs a
-        history of interactions, and suffers from the cold-start problem: a new user, or a new
-        item, has no history and therefore no recommendation.
-  \item \textbf{Content-based filtering} recommends items whose content is similar to the user's
-        profile. It needs no other users, works for a new candidate as soon as the CV is
-        uploaded, and can recommend a new offer as soon as it is collected. Its main limit is
-        over-specialization: it only suggests items close to the existing profile.
+        history of interactions. A new user, or a new item, has no history, so it gets no
+        recommendation: this is the cold-start problem.
+  \item \textbf{Content-based filtering} recommends items whose content is similar to the
+        user's profile. It needs no other users. It works for a new candidate as soon as the
+        CV is uploaded, and for a new offer as soon as it is collected. Its main weakness is
+        that it only suggests items close to the existing profile.
 \end{itemize}
 
-Content-based filtering fits this project. There is no interaction history at launch, the
-catalog changes every day, and the input of each candidate (a CV) is itself rich content.
-Collaborative signals can be added later, once user reactions have been logged.
+Content-based filtering fits my project. At launch, there is no history of interactions. The
+catalog changes every day. And each candidate already brings rich content: the CV.
+Collaborative signals can be added later, once enough reactions have been logged.
 
 \subsection{Text representation}
-Content-based filtering depends on how texts are represented. The classic representation,
-TF-IDF~\cite{salton1988term}, weights each word by its frequency in a document and its rarity in
-the corpus. It is fast and transparent, but two texts with no word in common get a similarity of
-zero, which is exactly the vocabulary mismatch described in Section~\ref{sec:context}.
+Content-based filtering depends on how texts are turned into numbers. The classic method,
+TF-IDF~\cite{salton1988term}, gives each word a weight that grows with its frequency in the
+document and with its rarity in the whole collection. It is fast and easy to explain. However,
+two texts with no word in common get a similarity of zero. This is exactly the ``different
+words for the same job'' problem of Section~\ref{sec:context}.
 
-Transformer models such as BERT~\cite{devlin2019bert} produce contextual representations of
-words, but comparing two texts with BERT directly is slow. Sentence-BERT~\cite{reimers2019sbert}
-solves this by fine-tuning a siamese network so that each sentence is mapped to a single vector,
-and semantically similar sentences get close vectors; the similarity of two texts then reduces to
-a cosine between two precomputed vectors. MiniLM~\cite{wang2020minilm} compresses large
-transformers by distillation, which gives small models, such as all-MiniLM-L6-v2, that run on a
-CPU. Multilingual sentence embeddings are obtained by knowledge
-distillation~\cite{reimers2020multilingual}: a multilingual student model learns to reproduce, for
-a sentence and its translation, the vector that an English teacher model gives to the original
-sentence. A French CV and an English offer with the same meaning therefore land close together in
-the same vector space. Retrieval-oriented multilingual models such as
-multilingual-E5~\cite{wang2024me5} go further by training explicitly for query--passage matching.
+Transformer models such as BERT~\cite{devlin2019bert} represent words according to their
+context, but comparing two texts with BERT directly is slow. Sentence-BERT~\cite{reimers2019sbert}
+solves this problem. It trains the model so that each sentence becomes a single vector, and
+sentences with similar meanings get close vectors. Comparing two texts then comes down to a
+cosine between two vectors computed in advance.
+
+Two other ideas make these models practical for my project. First, MiniLM~\cite{wang2020minilm}
+compresses large transformers into small models, such as all-MiniLM-L6-v2, that run on a normal
+CPU. Second, multilingual models are obtained by \emph{knowledge
+distillation}~\cite{reimers2020multilingual}: a multilingual ``student'' model learns to give a
+sentence and its translation the same vector that an English ``teacher'' model gives to the
+original sentence. As a result, a French CV and an English offer with the same meaning end up
+close to each other. Retrieval models such as multilingual-E5~\cite{wang2024me5} go one step
+further: they are trained specifically to match a short query with a longer passage.
 
 \subsection{Fusion strategies}
-A CV and a job offer each have several fields (skills, experience, education, job title). The
-fusion strategy decides where these fields are combined, a question first studied in multimedia
-analysis~\cite{snoek2005fusion}:
+A CV and a job offer both have several fields: skills, experience, education, job title.
+The \emph{fusion strategy} decides at which moment these fields are combined. This question
+was first studied in multimedia analysis~\cite{snoek2005fusion}, and there are two options:
 \begin{itemize}
-  \item \textbf{Early fusion} combines the fields \emph{before} computing similarity: all fields
-        are merged into one text, or one vector, giving a single score per pair.
+  \item \textbf{Early fusion} combines the fields \emph{before} comparing: all fields are merged
+        into one text, or one vector, which gives a single score per pair.
   \item \textbf{Late fusion} keeps the fields separate until the end: one similarity is computed
-        per field, and the scores are combined with weights.
+        per field, then the similarities are combined with weights.
 \end{itemize}
-Late fusion gives explicit control over the weight of each field and a per-field breakdown of the
-score, which supports explainability; early fusion is simpler. Since neither is better in
-general, both are implemented and compared experimentally in this project.
+Late fusion makes the weight of each field explicit and shows how each field contributes to the
+score, which helps to explain a recommendation. Early fusion is simpler. Neither is better in
+general, so I implemented both and compared them on my own data.
 
 % ---------------------------------------------------------------------------------------
 \section{Constraints and risks}
 \label{sec:constraints}
 
-CRISP-DM asks to assess the situation before starting: the resources, constraints and risks
-that will shape the solution~\cite{chapman2000crisp}. Table~\ref{tab:constraints} summarizes
-them.
+CRISP-DM also asks to look at the situation before starting: which resources are available,
+and which constraints and risks will shape the solution~\cite{chapman2000crisp}.
+Table~\ref{tab:constraints} summarizes them, with the answer I gave to each.
 
 \begin{table}[H]
   \centering
-  \caption{Constraints, risks and their mitigation}
+  \caption{Constraints, risks and how I handled them}
   \label{tab:constraints}
   \begin{tabularx}{\textwidth}{@{}lXX@{}}
     \toprule
     \textbf{Aspect} & \textbf{Constraint or risk} & \textbf{Response} \\
     \midrule
-    Team size   & Individual project: one person covers data, machine learning, backend
-                  and frontend
-                & Iterative delivery: thin end-to-end version first, then depth;
-                  planned scope cuts \\
+    Team size   & Individual project: I cover data, machine learning, backend and front end
+                & Iterative delivery: a thin end-to-end version first, then depth;
+                  scope cuts prepared in advance \\
     Cost        & Only free tools and models; no paid API
-                & Open-source models from Hugging Face; local LLM run with Ollama \\
+                & Open-source models from Hugging Face; local language model run with Ollama \\
     Hardware    & Laptop CPU, limited bandwidth
-                & Small embedding models (384 dimensions); a 3B-parameter LLM, twice as fast as the 7B version \\
+                & Small embedding models (384 dimensions); a 3-billion-parameter language
+                  model, twice as fast as the 7-billion version \\
     Data access & Job boards may forbid or block automated access
                 & robots.txt and terms checked; protections respected, never bypassed;
                   low request rate \\
     Privacy     & CVs contain personal data
                 & CVs collected with consent; identifiers removed before matching;
-                  processing kept local \\
-    Evaluation  & No public labeled dataset for Tunisian offers
-                & Hand-labeled test set of about 30 CVs \\
+                  all processing kept local \\
+    Evaluation  & No public labeled dataset of Tunisian offers
+                & A test set of about 30 CVs, labeled by hand \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \section*{Conclusion}
-This chapter defined the problem the project solves: ranking Tunisian job offers for a given CV
-by meaning rather than by keywords, across French and English, with an explanation for every
-recommendation. The scientific background points to content-based filtering with multilingual
-sentence embeddings as the approach that fits the cold-start setting and the bilingual data, and
-leaves an open question, early versus late fusion, to be settled experimentally. The success
-criteria and the constraints are now fixed. The next chapter turns to the data: it describes the
-sources that were selected, and explores the collected offers and CVs.
+This chapter turned the general need into a precise problem: ranking Tunisian job offers for a
+given CV by meaning, not by keywords, across French and English, with an explanation for every
+recommendation. I fixed measurable success criteria, and I described the users of the
+application with fifteen functional and ten non-functional requirements. The scientific
+background points to content-based filtering with multilingual sentence embeddings, which fits
+the cold-start situation and the bilingual data. It also leaves one open question, early versus
+late fusion, that I settle with experiments. The next chapter turns to the data: it presents the
+sources I selected and explores the offers and CVs I collected.

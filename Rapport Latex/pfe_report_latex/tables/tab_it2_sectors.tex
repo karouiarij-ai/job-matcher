@@ -1,0 +1,24 @@
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Iteration 2: NDCG@10 of each candidate per sector (descriptive)}
+  \label{tab:it2-sectors}
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+    \textbf{Sector} & \textbf{CVs} & \rotatebox{70}{TF-IDF} & \rotatebox{70}{Final v1.0 (late + rules)} & \rotatebox{70}{E5, late fusion} & \rotatebox{70}{Final v1.0, normalized} & \rotatebox{70}{E5, late + rules, normalized} & \rotatebox{70}{RRF: final + E5 + TF-IDF} & \rotatebox{70}{Hybrid: late + rules + TF-IDF} \\
+    \midrule
+    IT & 9 & 0.342 & 0.566 & \textbf{0.585} & 0.544 & 0.548 & 0.563 & 0.562 \\
+    Customer service & 3 & 0.257 & 0.075 & \textbf{0.347} & 0.077 & 0.292 & 0.278 & 0.225 \\
+    Sales \& commerce & 5 & \textbf{0.437} & 0.407 & 0.292 & 0.405 & 0.375 & 0.425 & 0.407 \\
+    Finance, banking \& insurance & 5 & 0.480 & 0.499 & 0.576 & 0.530 & 0.553 & \textbf{0.686} & 0.596 \\
+    Health & 3 & 0.568 & 0.411 & 0.395 & 0.428 & 0.398 & 0.547 & \textbf{0.585} \\
+    Engineering \& industry & 4 & 0.586 & \textbf{0.617} & 0.545 & 0.612 & 0.552 & 0.565 & 0.602 \\
+    HR \& administration & 3 & 0.627 & 0.533 & 0.525 & 0.581 & 0.510 & 0.615 & \textbf{0.642} \\
+    Marketing \& communication & 1 & 0.698 & 0.677 & 0.741 & 0.751 & 0.722 & 0.681 & \textbf{0.754} \\
+    Other & 1 & 0.000 & \textbf{0.174} & 0.168 & \textbf{0.174} & 0.167 & 0.155 & \textbf{0.174} \\
+    \midrule
+    All & 34 & 0.443 & 0.471 & 0.485 & 0.476 & 0.479 & 0.531 & 0.523 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\raggedright\footnotesize Best value of each sector in bold. Sectors have 1 to 9 CVs: the differences are descriptive, not tested.
+\end{table}
