@@ -1,23 +1,23 @@
 \begin{table}[H]
   \centering
   \small
-  \caption{Iteration 2: Reciprocal Rank Fusion against its sources ($n = 33$ CVs; NDCG@10 with its 95\% bootstrap interval)}
+  \caption{Iteration 2: Reciprocal Rank Fusion against its sources ($n = 34$ CVs; NDCG@10 with its 95\% bootstrap interval)}
   \label{tab:it2-rrf-results}
   \begin{tabular}{@{}lcccc@{}}
     \toprule
     \textbf{Method} & \textbf{P@10} & \textbf{R@10} & \textbf{MRR@10} & \textbf{NDCG@10} \\
     \midrule
-    TF-IDF & 0.412 & 0.386 & 0.660 & 0.455 {\scriptsize[0.37, 0.54]} \\
+    TF-IDF & 0.400 & 0.366 & 0.641 & 0.443 {\scriptsize[0.35, 0.53]} \\
     \midrule
     \multicolumn{5}{@{}l}{\textit{Multilingual MiniLM-L12}} \\
-    \quad Late (cosine) + rules & 0.442 & 0.407 & 0.741 & 0.482 {\scriptsize[0.39, 0.57]} \\
+    \quad Late (cosine) + rules & 0.429 & 0.387 & 0.719 & 0.471 {\scriptsize[0.38, 0.56]} \\
     \midrule
     \multicolumn{5}{@{}l}{\textit{Multilingual E5-base}} \\
-    \quad Late (cosine) & 0.452 & \textbf{0.420} & 0.756 & 0.501 {\scriptsize[0.42, 0.58]} \\
+    \quad Late (cosine) & 0.438 & 0.401 & 0.734 & 0.485 {\scriptsize[0.40, 0.57]} \\
     \midrule
-    RRF: final v1.0 + E5 late + TF-IDF & \textbf{0.461} & 0.413 & \textbf{0.793} & \textbf{0.534} {\scriptsize[0.45, 0.62]} \\
-    RRF: final v1.0 + TF-IDF & 0.442 & 0.387 & 0.744 & 0.511 {\scriptsize[0.42, 0.60]} \\
-    RRF: final v1.0 + E5 late & 0.445 & 0.401 & 0.790 & 0.503 {\scriptsize[0.43, 0.58]} \\
+    RRF: final v1.0 + E5 late + TF-IDF & \textbf{0.465} & \textbf{0.404} & \textbf{0.771} & \textbf{0.531} {\scriptsize[0.45, 0.61]} \\
+    RRF: final v1.0 + TF-IDF & 0.441 & 0.374 & 0.723 & 0.506 {\scriptsize[0.42, 0.59]} \\
+    RRF: final v1.0 + E5 late & 0.438 & 0.386 & 0.766 & 0.491 {\scriptsize[0.41, 0.57]} \\
     \bottomrule
   \end{tabular}
 \end{table}
