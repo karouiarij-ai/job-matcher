@@ -190,27 +190,27 @@ it works from the candidate's point of view.
   \begin{tikzpicture}[
       font=\small\setstretch{1},
       stp/.style={rounded corners=5pt, align=center, text width=2.6cm,
-                  minimum height=1.75cm, text=white},
-      num/.style={circle, fill=geekyellow, text=tekupnavy, font=\footnotesize\bfseries,
-                  inner sep=2pt, draw=white, line width=1pt},
-      side/.style={rounded corners=5pt, align=center, text width=5.4cm,
+                  minimum height=1.75cm, draw, fill=gray!8},
+      num/.style={circle, fill=white, draw, font=\footnotesize\bfseries,
+                  inner sep=2pt},
+      side/.style={rounded corners=5pt, align=center, inner xsep=10pt,
                    minimum height=1.1cm, thick, dashed},
       arr/.style={-{Stealth[length=2.6mm]}, very thick, gray!60!black}]
-    \node[stp, fill=tekupnavy]               (s1) at (0,0)     {\textbf{Upload}\\the CV\\(PDF or Word)};
-    \node[stp, fill=tekupnavy!75!geekcyan]   (s2) at (3.55,0)  {\textbf{Review}\\the profile read\\by a local AI};
-    \node[stp, fill=tekupnavy!45!geekcyan]   (s3) at (7.1,0)   {\textbf{Rank}\\the offers\\by meaning};
-    \node[stp, fill=geekcyan!90!black]       (s4) at (10.65,0) {\textbf{Swipe}\\explained\\match cards};
+    \node[stp]               (s1) at (0,0)     {\textbf{Upload}\\the CV\\(PDF or Word)};
+    \node[stp]   (s2) at (3.55,0)  {\textbf{Review}\\the profile read\\by a local AI};
+    \node[stp]   (s3) at (7.1,0)   {\textbf{Rank}\\the offers\\by meaning};
+    \node[stp]       (s4) at (10.65,0) {\textbf{Swipe}\\explained\\match cards};
     \foreach \n/\k in {s1/1,s2/2,s3/3,s4/4}
       \node[num] at (\n.north west) {\k};
     \draw[arr] (s1) -- (s2);
     \draw[arr] (s2) -- (s3);
     \draw[arr] (s3) -- (s4);
-    \node[side, draw=geekcyan!80!black, fill=geekcyan!8] (daily) at (5.3,-2.5)
-          {\textbf{Every day:} new offers are\\collected from Keejob and prepared};
-    \draw[arr, geekcyan!70!black] (daily.north -| s3) -- (s3.south);
-    \node[side, draw=tekupnavy!60, fill=tekupnavy!5, text width=3.2cm] (react) at (10.65,-2.5)
+    \node[side, draw, fill=white] (daily) at (4.7,-2.5)
+          {\textbf{Every day}\\new offers are collected from Keejob};
+    \draw[arr] (daily.north -| s3) -- (s3.south);
+    \node[side, draw, fill=white] (react) at (10.65,-2.5)
           {\textbf{Reactions logged}\\like, dismiss, save};
-    \draw[arr, tekupnavy!70] (s4.south) -- (react.north);
+    \draw[arr] (s4.south) -- (react.north);
   \end{tikzpicture}
   \caption{The proposed solution from the candidate's point of view}
   \label{fig:solution}
@@ -262,17 +262,16 @@ preparation and modeling.
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}[
-      phase/.style={draw=none, rounded corners, minimum width=3.4cm,
-                    minimum height=1cm, align=center, font=\small\setstretch{1}, text=white},
+      phase/.style={rounded corners, minimum width=3.4cm,
+                    minimum height=1cm, align=center, font=\small\setstretch{1}, draw, fill=gray!8},
       arrow/.style={-{Stealth[length=2.5mm]}, thick, gray!70!black}]
-    \node[phase, fill=tekupnavy]                  (bu) at (90:3.3)   {Business\\understanding};
-    \node[phase, fill=tekupnavy!80!geekcyan]      (du) at (30:3.3)   {Data\\understanding};
-    \node[phase, fill=tekupnavy!60!geekcyan]      (dp) at (-30:3.3)  {Data\\preparation};
-    \node[phase, fill=tekupnavy!40!geekcyan]      (mo) at (-90:3.3)  {Modeling};
-    \node[phase, fill=tekupnavy!20!geekcyan]      (ev) at (-150:3.3) {Evaluation};
-    \node[phase, fill=geekcyan]                   (de) at (150:3.3)  {Deployment};
-    \node[circle, fill=geekyellow, minimum size=1.6cm, font=\small\bfseries,
-          text=tekupnavy] (data) at (0,0) {Data};
+    \node[phase]                  (bu) at (90:3.3)   {Business\\understanding};
+    \node[phase]      (du) at (30:3.3)   {Data\\understanding};
+    \node[phase]      (dp) at (-30:3.3)  {Data\\preparation};
+    \node[phase]      (mo) at (-90:3.3)  {Modeling};
+    \node[phase]      (ev) at (-150:3.3) {Evaluation};
+    \node[phase]                   (de) at (150:3.3)  {Deployment};
+    \node[circle, draw, fill=gray!20, minimum size=1.6cm, font=\small\bfseries] (data) at (0,0) {Data};
     \draw[arrow] (bu) to[bend left=12] (du);
     \draw[arrow] (du) to[bend left=12] (bu);
     \draw[arrow] (du) -- (dp);
@@ -353,16 +352,16 @@ same deployed application.
   \centering
   \begin{tikzpicture}[
       font=\footnotesize\setstretch{1},
-      dsbox/.style={rounded corners=4pt, fill=tekupnavy, text=white, align=center,
+      dsbox/.style={rounded corners=4pt, draw, fill=gray!20, align=center,
                     minimum width=2.15cm, minimum height=1cm, text width=2.0cm},
-      sebox/.style={rounded corners=4pt, fill=geekcyan, text=white, align=center,
+      sebox/.style={rounded corners=4pt, draw, fill=white, align=center,
                     minimum width=2.15cm, minimum height=1cm, text width=2.0cm},
       flow/.style={-{Stealth[length=2mm]}, thick, gray!60!black},
       link/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}, thick, dashed,
-                   geekyellow!70!black}]
+                   gray!70}]
     % lane titles
-    \node[font=\small\bfseries, text=tekupnavy, anchor=west] at (-1.2,1.15) {Data and AI side (CRISP-DM)};
-    \node[font=\small\bfseries, text=geekcyan!80!black, anchor=west] at (-1.2,-4.75) {Software side (iterative process)};
+    \node[font=\small\bfseries, anchor=west] at (-1.2,1.15) {Data and AI side (CRISP-DM)};
+    \node[font=\small\bfseries, anchor=west] at (-1.2,-4.75) {Software side (iterative process)};
     % CRISP-DM lane
     \node[dsbox] (bu) at (0,0)     {Business\\understanding};
     \node[dsbox] (du) at (2.45,0)  {Data\\understanding};
