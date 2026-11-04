@@ -1,0 +1,443 @@
+%%%%%%%%%%%%%%%%%%%% FILE: chapters/00_project_framework.tex %%%%%%%%%%%%%%%%%%%%
+\chapter{General Project Framework}
+\label{ch:framework}
+
+\section*{Introduction}
+Before talking about data and models, I want to set the scene. In this chapter, I
+first present TIC GEEK, the company where I carried out this project. Then I
+describe the problem as a job seeker in Tunisia lives it, I look at the tools that
+already exist and at what they are missing, and I present the solution I built.
+I end with the methodology that organized my work from the first idea to the
+deployed application.
+
+% =====================================================================
+\section{Host organization}
+\label{sec:host}
+
+\subsection{Presentation of TIC GEEK}
+TIC GEEK is a Tunisian digital agency based in Manouba, in the Greater Tunis
+area~\cite{ticgeek}. It has more than seven years of experience in building
+digital products, and it works for clients in Tunisia, France and Belgium.
+Its slogan, \emph{Empowered by Innovation}, sums up its positioning: helping
+businesses grow through well-designed web and mobile solutions.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{logos/logo_ticgeek.png}
+  \caption{Logo of TIC GEEK}
+  \label{fig:ticgeek-logo}
+\end{figure}
+
+\todo{Add the founding year, the size of the team, and, if available, an
+organization chart showing the team I joined.}
+
+\subsection{Activities}
+The company covers the whole life of a digital product, from the first idea to
+its maintenance. Table~\ref{tab:ticgeek-services} groups its services into five
+areas~\cite{ticgeek}.
+
+\begin{table}[H]
+  \centering
+  \caption{Services offered by TIC GEEK}
+  \label{tab:ticgeek-services}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    \textbf{Area} & \textbf{Services} \\
+    \midrule
+    Strategy     & Digital strategy consulting, strategic planning and user experience (UX) \\
+    Design       & Graphic design, content creation and motion design \\
+    Development  & Websites, e-commerce platforms and mobile applications \\
+    Visibility   & Community management, search engine optimization and media \\
+    Operations   & Hosting and maintenance \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Its portfolio includes business applications such as customer relationship
+management (CRM) tools, a telemedicine platform, and online shops.
+
+\subsection{Why this project at TIC GEEK}
+TIC GEEK builds web and mobile applications for its clients, and more and more
+of these clients ask for intelligent features: search that understands meaning,
+recommendations, and automatic reading of documents. This project gave the
+company a complete, working example of such features, built only with free
+tools that run on its own machines.
+\todo{Confirm or adjust this paragraph with my company supervisor: the exact
+interest of TIC GEEK in the project and my role in the team.}
+
+% =====================================================================
+\section{Project context}
+\label{sec:context}
+
+In Tunisia, most job searches now happen online. Generalist job boards such as
+Tanitjobs~\cite{tanitjobs}, active since 2006, and Keejob~\cite{keejob}, which
+reports about 450{,}000 CVs and 40{,}000 companies~\cite{africanmanager2025keejob},
+publish thousands of offers in every sector and region. Other sites, such as
+Rekrute and the public portal emploi.nat.tn, cover narrower segments. To give an
+idea of the volume: on 2~October~2026, the home page of Tanitjobs announced
+3{,}381 active offers, and the job sitemap of Keejob listed 979.
+
+For a job seeker, this volume is both a chance and a burden. Finding the right
+offers means typing the same searches again and again, opening many listings, and
+comparing each one with one's own profile. Keyword search makes this harder in two
+ways:
+\begin{itemize}
+  \item \textbf{Different words for the same job.} A ``backend developer'' and an
+        ``API engineer'' can be the same position, but searching for one does not
+        find the other.
+  \item \textbf{Several languages.} Tunisian CVs and offers are written mainly in
+        French and English, often mixing both, and some offers are in Arabic,
+        Italian or German. A search in one language misses good offers written in
+        another.
+\end{itemize}
+
+A few platforms now advertise matching based on artificial intelligence, but they
+do not show how it works. The candidate cannot tell why an offer was suggested,
+nor what is missing from their profile to get it.
+
+% =====================================================================
+\section{Study and critique of existing solutions}
+\label{sec:existing}
+
+To position my project, I studied three families of tools that a Tunisian job
+seeker can use today: the local job boards, the large international platforms,
+and the swipe-based job applications.
+
+\subsection{Tunisian job boards}
+Tanitjobs and Keejob are the two main generalist boards. Both are built around a
+search engine: the candidate types keywords and narrows the results with filters
+such as region, sector or contract type. Both also let candidates publish their CV
+so that recruiters can find them. Tanitjobs goes one step further and advertises an
+AI-based matching between profiles and offers~\cite{tanitjobs}, without explaining
+how it works or showing the reasons behind a suggestion.
+
+These boards have one big strength: they cover the Tunisian market and are free
+for candidates. Their weakness is that the matching work stays mostly on the
+candidate's side, through keywords, with all the limits described in
+Section~\ref{sec:context}.
+
+\subsection{International platforms}
+Large platforms have started to compare profiles and offers automatically. In
+January 2025, LinkedIn launched \emph{Job Match}, which compares the candidate's
+profile with the qualifications listed in a job post and shows a summary of how
+well they fit~\cite{linkedin2025jobmatch}. The most detailed parts of the feature,
+such as a high, medium or low match level, are reserved for paying Premium
+members, and the tool was first released in English only. Indeed, for its part,
+sends AI-based job recommendations with a short generated message that explains
+why the candidate's background fits the role~\cite{indeed2024matching}.
+
+These tools are a real step forward, but they remain closed: the method is not
+published, it is not evaluated in public, and part of the explanation is behind a
+paywall. They also depend on the profile the candidate keeps on the platform, not
+on the CV the candidate already has.
+
+\subsection{Swipe-based job applications}
+A third family borrows the \emph{swipe} gesture of dating applications: the
+candidate sees one offer at a time and swipes to keep or reject it.
+Switch~\cite{techcrunch2015switch} and Jobr~\cite{techcrunch2016jobr}, the latter
+bought by Monster in 2016, made this format popular for job search, and more
+recent applications such as Sorce~\cite{yc2025sorce} combine it with AI-based
+matching. These applications show that candidates like a fast, low-effort way to
+review offers. However, they rarely explain why an offer is shown.
+
+\subsection{Critique}
+Table~\ref{tab:existing} compares the three families with the solution I propose,
+on the criteria that matter for a Tunisian job seeker.
+
+\begin{table}[H]
+  \centering
+  \caption{Comparison of existing solutions with the proposed solution}
+  \label{tab:existing}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
+    \toprule
+    \textbf{Criterion}
+      & \makecell{\textbf{Tunisian}\\\textbf{job boards}}
+      & \makecell{\textbf{International}\\\textbf{platforms}}
+      & \makecell{\textbf{Swipe}\\\textbf{apps}}
+      & \makecell{\textbf{Proposed}\\\textbf{solution}} \\
+    \midrule
+    Covers Tunisian job offers                 & \yes    & \partly  & \unknown & \yes \\
+    Recommends offers from the candidate's CV  & \partly & \partly  & \unknown & \yes \\
+    Matches meaning, not only keywords         & \partly & \yes     & \yes     & \yes \\
+    Explains matched and missing skills        & \no     & \partly  & \no      & \yes \\
+    Works across French and English            & \partly & \partly  & \unknown & \yes \\
+    Free for the candidate                     & \yes    & \partly  & \unknown & \yes \\
+    Open and measured method                   & \no     & \no      & \no      & \yes \\
+    Engaging, card-based interface             & \no     & \no      & \yes     & \yes \\
+    \bottomrule
+    \multicolumn{5}{@{}l}{\footnotesize \yes~yes \quad \partly~partly \quad
+      \no~no \quad \unknown~not publicly documented}
+  \end{tabularx}
+\end{table}
+
+Three gaps stand out. First, no tool combines the local coverage of the Tunisian
+boards with matching by meaning. Second, explanations are either missing or
+partial, so the candidate cannot trust a suggestion or learn what to improve.
+Third, none of these tools publishes how well its matching works, so there is no
+way to know whether it is better than a simple keyword search. My project targets
+these three gaps.
+
+% =====================================================================
+\section{Proposed solution}
+\label{sec:solution}
+
+My answer is a web application, also installable on a phone, that I named
+\emph{Khedma}, the Tunisian word for ``work''. Figure~\ref{fig:solution} shows how
+it works from the candidate's point of view.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      font=\small\setstretch{1},
+      stp/.style={rounded corners=5pt, align=center, text width=2.6cm,
+                  minimum height=1.75cm, text=white},
+      num/.style={circle, fill=geekyellow, text=tekupnavy, font=\footnotesize\bfseries,
+                  inner sep=2pt, draw=white, line width=1pt},
+      side/.style={rounded corners=5pt, align=center, text width=5.4cm,
+                   minimum height=1.1cm, thick, dashed},
+      arr/.style={-{Stealth[length=2.6mm]}, very thick, gray!60!black}]
+    \node[stp, fill=tekupnavy]               (s1) at (0,0)     {\textbf{Upload}\\the CV\\(PDF or Word)};
+    \node[stp, fill=tekupnavy!75!geekcyan]   (s2) at (3.55,0)  {\textbf{Review}\\the profile read\\by a local AI};
+    \node[stp, fill=tekupnavy!45!geekcyan]   (s3) at (7.1,0)   {\textbf{Rank}\\the offers\\by meaning};
+    \node[stp, fill=geekcyan!90!black]       (s4) at (10.65,0) {\textbf{Swipe}\\explained\\match cards};
+    \foreach \n/\k in {s1/1,s2/2,s3/3,s4/4}
+      \node[num] at (\n.north west) {\k};
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
+    \node[side, draw=geekcyan!80!black, fill=geekcyan!8] (daily) at (5.3,-2.5)
+          {\textbf{Every day:} new offers are\\collected from Keejob and prepared};
+    \draw[arr, geekcyan!70!black] (daily.north -| s3) -- (s3.south);
+    \node[side, draw=tekupnavy!60, fill=tekupnavy!5, text width=3.2cm] (react) at (10.65,-2.5)
+          {\textbf{Reactions logged}\\like, dismiss, save};
+    \draw[arr, tekupnavy!70] (s4.south) -- (react.north);
+  \end{tikzpicture}
+  \caption{The proposed solution from the candidate's point of view}
+  \label{fig:solution}
+\end{figure}
+
+\begin{enumerate}
+  \item The candidate creates an account and uploads a CV, in French or English.
+  \item A language model running on the server reads the CV and turns it into a
+        structured profile: skills, experiences, education, languages and
+        location. The candidate checks this profile and corrects it if needed.
+        Personal details such as the name, email and phone number are removed
+        before any matching.
+  \item The system compares the profile with every active offer by
+        \emph{meaning}, so that ``backend developer'' and ``API engineer'' are
+        recognized as close, even across languages.
+  \item The best offers appear as cards, one at a time. Each card shows a match
+        score, the skills the candidate already has, and the skills still
+        missing. The candidate likes, dismisses or saves each offer.
+\end{enumerate}
+
+In the background, the catalog is refreshed every day, so the recommendations
+stay current. The interface is available in French and English, in light and
+dark themes, on a computer or on a phone. Finally, an administrator area lets me
+compare the recommendation methods side by side on any CV and follow the
+candidates' reactions. This is how the experiments of this report can be
+replayed inside the application.
+
+% =====================================================================
+\section{Work methodology}
+\label{sec:methodology}
+
+My project has two sides. The first one is data science: collecting data,
+understanding it, preparing it, building recommendation models and measuring
+them. The second one is software engineering: turning these models into a
+reliable application that real users can work with. Each side has its own
+well-known method, so I used both and made them work together.
+
+\subsection{CRISP-DM for the data and AI side}
+\label{sec:crispdm}
+
+For the data science side, I followed CRISP-DM (Cross-Industry Standard Process
+for Data Mining)~\cite{chapman2000crisp,wirth2000crisp}, the most widely used
+process for data science projects. It splits a project into six phases
+(Figure~\ref{fig:crispdm}). The phases are not done once and in order: the arrows
+show that a result in one phase often sends the work back to an earlier one. In my
+case, for example, the evaluation results sent me back several times to data
+preparation and modeling.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      phase/.style={draw=none, rounded corners, minimum width=3.4cm,
+                    minimum height=1cm, align=center, font=\small\setstretch{1}, text=white},
+      arrow/.style={-{Stealth[length=2.5mm]}, thick, gray!70!black}]
+    \node[phase, fill=tekupnavy]                  (bu) at (90:3.3)   {Business\\understanding};
+    \node[phase, fill=tekupnavy!80!geekcyan]      (du) at (30:3.3)   {Data\\understanding};
+    \node[phase, fill=tekupnavy!60!geekcyan]      (dp) at (-30:3.3)  {Data\\preparation};
+    \node[phase, fill=tekupnavy!40!geekcyan]      (mo) at (-90:3.3)  {Modeling};
+    \node[phase, fill=tekupnavy!20!geekcyan]      (ev) at (-150:3.3) {Evaluation};
+    \node[phase, fill=geekcyan]                   (de) at (150:3.3)  {Deployment};
+    \node[circle, fill=geekyellow, minimum size=1.6cm, font=\small\bfseries,
+          text=tekupnavy] (data) at (0,0) {Data};
+    \draw[arrow] (bu) to[bend left=12] (du);
+    \draw[arrow] (du) to[bend left=12] (bu);
+    \draw[arrow] (du) -- (dp);
+    \draw[arrow] (dp) to[bend left=12] (mo);
+    \draw[arrow] (mo) to[bend left=12] (dp);
+    \draw[arrow] (mo) -- (ev);
+    \draw[arrow] (ev) -- (de);
+    \draw[arrow, dashed] (ev) to[bend left=20] (bu);
+  \end{tikzpicture}
+  \caption{The CRISP-DM process, adapted from~\cite{chapman2000crisp}}
+  \label{fig:crispdm}
+\end{figure}
+
+Each CRISP-DM phase has its own chapter in this report, as Table~\ref{tab:crispdm}
+shows.
+
+\begin{table}[H]
+  \centering
+  \caption{CRISP-DM phases applied to the project}
+  \label{tab:crispdm}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    \textbf{Phase} & \textbf{What it covers in this project} \\
+    \midrule
+    Business understanding & Problem, objectives, success criteria, requirements,
+                             scientific background, constraints
+                             (Chapter~\ref{ch:business}) \\
+    Data understanding     & Choice of sources, exploration of offers and CVs
+                             (Chapter~\ref{ch:data-understanding}) \\
+    Data preparation       & Scraping, cleaning, CV parsing, normalization, embeddings
+                             (Chapter~\ref{ch:data-preparation}) \\
+    Modeling               & Content-based recommender, early and late fusion, embedding
+                             models (Chapter~\ref{ch:modeling}) \\
+    Evaluation             & Labeled test set, ranking metrics, experiments
+                             (Chapter~\ref{ch:evaluation}) \\
+    Deployment             & Design of the application, backend, interface, scheduled
+                             scraping, containers (Chapter~\ref{ch:deployment}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{An iterative process for the software side}
+\label{sec:se-process}
+
+CRISP-DM tells me how to build and judge a model, but it says little about how to
+build the application around it. For that side, I used an iterative and
+incremental process. Each iteration adds one usable feature and goes through the
+same four activities:
+\begin{enumerate}
+  \item \textbf{Requirements:} what the feature must do, and under which
+        constraints (speed, privacy, security, usability);
+  \item \textbf{Design:} how it fits into the architecture, described with UML
+        diagrams;
+  \item \textbf{Implementation:} the code, in small steps;
+  \item \textbf{Tests:} automated tests, then a manual check in the browser.
+\end{enumerate}
+
+I chose this process because I worked alone and needed a working system at every
+stage. The first iterations built a thin version of the whole chain, from
+collection to ranking, and the next ones added depth. A few practices kept the
+work under control: Git with one branch per iteration and a version tag for each
+release (v1.0, then v1.1); more than 500 automated backend tests written with
+pytest, run before every commit; and UML diagrams written as code with PlantUML,
+so that they evolve with the project.
+
+\subsection{How the two sides meet}
+\label{sec:two-tracks}
+
+The two processes are not separate projects: they meet at fixed points, as
+Figure~\ref{fig:two-tracks} shows. The business understanding phase also produces
+the requirements of the application. The models built during modeling become
+modules of the backend. The evaluation of the models and the tests of the code
+check the same system from two angles: one asks ``are the recommendations
+good?'', the other ``does the software work?''. Finally, both sides end in the
+same deployed application.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize\setstretch{1},
+      dsbox/.style={rounded corners=4pt, fill=tekupnavy, text=white, align=center,
+                    minimum width=2.15cm, minimum height=1cm, text width=2.0cm},
+      sebox/.style={rounded corners=4pt, fill=geekcyan, text=white, align=center,
+                    minimum width=2.15cm, minimum height=1cm, text width=2.0cm},
+      flow/.style={-{Stealth[length=2mm]}, thick, gray!60!black},
+      link/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}, thick, dashed,
+                   geekyellow!70!black}]
+    % lane titles
+    \node[font=\small\bfseries, text=tekupnavy, anchor=west] at (-1.2,1.15) {Data and AI side (CRISP-DM)};
+    \node[font=\small\bfseries, text=geekcyan!80!black, anchor=west] at (-1.2,-4.75) {Software side (iterative process)};
+    % CRISP-DM lane
+    \node[dsbox] (bu) at (0,0)     {Business\\understanding};
+    \node[dsbox] (du) at (2.45,0)  {Data\\understanding};
+    \node[dsbox] (dp) at (4.9,0)   {Data\\preparation};
+    \node[dsbox] (mo) at (7.35,0)  {Modeling};
+    \node[dsbox] (ev) at (9.8,0)   {Evaluation};
+    \node[dsbox] (de) at (12.25,0) {Deployment};
+    \foreach \a/\b in {bu/du,du/dp,dp/mo,mo/ev,ev/de} \draw[flow] (\a) -- (\b);
+    % SE lane
+    \node[sebox] (rq) at (0,-2.5)     {Requirements};
+    \node[sebox] (ds) at (4.9,-2.5)   {Design};
+    \node[sebox] (im) at (7.35,-2.5)  {Implemen-\\tation};
+    \node[sebox] (ts) at (9.8,-2.5)   {Tests};
+    \node[sebox] (rl) at (12.25,-2.5) {Release};
+    \foreach \a/\b in {rq/ds,ds/im,im/ts,ts/rl} \draw[flow] (\a) -- (\b);
+    \draw[flow] (ts.south) to[bend left=28] node[below, font=\scriptsize, fill=white, inner sep=1pt] {next iteration} (rq.south);
+    % meeting points
+    \draw[link] (bu) -- (rq);
+    \draw[link] (mo) -- (im);
+    \draw[link] (ev) -- (ts);
+    \draw[link] (de) -- (rl);
+  \end{tikzpicture}
+  \caption{How the data science process and the software process meet. The dashed
+           arrows are the meeting points.}
+  \label{fig:two-tracks}
+\end{figure}
+
+\subsection{Project planning}
+\label{sec:planning}
+
+I organized the project in iterations. Table~\ref{tab:planning} lists them, with
+what each one delivered and the CRISP-DM phases it belongs to. Once version~1.0
+was complete, a final improvement cycle used the error analysis of the evaluation
+to improve the ranking, which gave version~1.1.
+
+\begin{table}[H]
+  \centering
+  \caption{Project plan by iteration}
+  \label{tab:planning}
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xl@{}}
+    \toprule
+    \textbf{Iteration} & \textbf{Content} & \textbf{Deliverable} & \textbf{CRISP-DM phase} \\
+    \midrule
+    1 & Source analysis, job offer scraper, cleaning, scheduling
+      & Offer catalog refreshed automatically & Data underst. / prep. \\
+    2 & CV text extraction, LLM-based parsing, skill normalization
+      & Structured profiles and offers & Data preparation \\
+    3 & Embeddings, vector storage, early fusion ranking
+      & First end-to-end recommendations & Data prep. / modeling \\
+    4 & Late fusion, skill matching, score explanations
+      & Explained recommendations & Modeling \\
+    5 & Labeled test set, experiments, model comparison
+      & Final configuration & Evaluation \\
+    6 & Angular interface, API integration, accounts, Docker Compose
+      & Deployed application (version 1.0) & Deployment \\
+    7 & Improvement cycle: hybrid ranking, new annotation round, re-evaluation
+      & Version 1.1 & Modeling / evaluation \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+At the start, I prepared two scope cuts in case an iteration took longer than
+planned: collecting offers from a single source, and comparing two embedding models
+instead of four. The first one was finally imposed by data access rather than by
+time, because only one of the boards I examined allows automated collection
+(Chapter~\ref{ch:data-understanding}). The second one was not needed: the four
+models are compared in Chapter~\ref{ch:evaluation}.
+
+\section*{Conclusion}
+This chapter placed the project in its setting. TIC GEEK, a digital agency that
+builds web and mobile products, hosted the work. The study of existing tools showed
+three gaps: no local tool matches offers by meaning, explanations are missing or
+partial, and no tool shows how well its matching works. The solution I propose
+targets these gaps with an application that reads the candidate's CV and
+recommends Tunisian offers with an explanation for each one. To build it, I
+combined CRISP-DM for the data science side with an iterative process for the
+software side. The next chapter starts the first CRISP-DM phase: it states the
+problem precisely and fixes the objectives and requirements of the project.
