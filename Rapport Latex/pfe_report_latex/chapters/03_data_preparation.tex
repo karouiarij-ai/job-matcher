@@ -2,32 +2,29 @@
 \label{ch:data-preparation}
 
 \section*{Introduction}
-The data understanding phase (Chapter~\ref{ch:data-understanding}) left two raw
-datasets and six decisions. This chapter turns the raw data into what the
-recommender needs: a clean catalog of job offers with their skills, structured
-candidate profiles free of personal identifiers, and dense vectors for every text
-that will be compared. It follows the data from collection to storage: the offer
-collection and cleaning pipeline, the CV parsing pipeline, the extraction of skills
-from the offers, the normalization and matching of skills, the text representation
-with sentence embeddings, and finally the protection of personal data, which
-constrains every other step. Each choice is justified by an observation of the
-previous chapter or by a measurement made on the data, and every number quoted
-comes from a script run on the collected data.
+The previous chapter showed what the raw data looks like. This chapter gets it ready for the
+recommender. By the end, I have three things: a clean catalog of job offers with their skills,
+candidate profiles with no personal identifiers, and a vector for every text I want to compare.
+I follow the data from collection to storage: first the offer pipeline, then the CV parsing,
+the extraction of skills from offers, the normalization and matching of skills, and the
+computation of vectors. I end with the protection of personal data, which shaped every other
+step. Each choice is justified by an observation of the previous chapter or by a measurement,
+and every number comes from a script run on the collected data.
 
 % =====================================================================
 \section{Job offer collection pipeline}
 \label{sec:offer-pipeline}
 
-Figure~\ref{fig:offer-pipeline} gives an overview of the pipeline. Each step reads
-the output of the previous one from disk and can be rerun on its own, so a change
-in one step never requires collecting the offers again.
+Figure~\ref{fig:offer-pipeline} gives an overview of the pipeline. Each step reads the output of
+the previous one from disk and can be run again on its own. This way, a change in one step never
+requires collecting the offers again.
 
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize\setstretch{1},
                   minimum height=11mm, text width=27mm, fill=gray!8},
-      store/.style={box, rounded corners=0pt, fill=blue!6},
+      store/.style={box, rounded corners=0pt, fill=white, double},
       arr/.style={-{Stealth[length=2mm]}, thick}]
     % row 1: collection
     \node[box]   (sitemap) at (0, 0)    {Job sitemap\\(XML)};
@@ -52,169 +49,147 @@ in one step never requires collecting the offers again.
     \draw[arr] (skills) -- (embed);
     \draw[arr] (embed) -- (vec);
   \end{tikzpicture}
-  \caption{Job offer collection and preparation pipeline}
+  \caption{Job offer collection and preparation pipeline (double borders: storage)}
   \label{fig:offer-pipeline}
 \end{figure}
 
 \subsection{Source and access policy}
-Chapter~\ref{ch:data-understanding} explained why Keejob~\cite{keejob} is the
-source of the catalog. The same principle applies to the collector itself: it
-fetches only what the site's \texttt{robots.txt} allows, at a low rate, and never
-works around a technical protection.
+Chapter~\ref{ch:data-understanding} explained why I chose Keejob~\cite{keejob}. The collector
+follows the same principle: it only fetches what the site's \texttt{robots.txt} allows, it sends
+requests slowly, and it never gets around a technical protection.
 
 \subsection{Scraping}
-The collector is a Python script based on \texttt{requests} and BeautifulSoup. The
-offer pages of Keejob are served as static HTML, so no browser automation tool such
-as Playwright was needed.
+The collector is a Python script based on \texttt{requests} and BeautifulSoup. Keejob serves its
+offer pages as static HTML, so I did not need a browser automation tool such as Playwright.
 
-\paragraph{Discovery.} Instead of paging through search results, the collector reads
-the site's job sitemap, an XML file that the site publishes for search engines and
-that lists the URL of every open offer; it listed 979 offers when the collection
-started. This is both lighter for the site (one request lists every offer) and more
-complete than the search pages. The numeric identifier of each offer is taken from
-its URL.
+\paragraph{Discovery.} Instead of going through search result pages, the collector reads the
+site's job sitemap. This XML file, published for search engines, lists the address of every open
+offer; it listed 979 offers when I started. One request is enough to list everything, which is
+lighter for the site and more complete than the search pages.
 
-\paragraph{Polite requests.} Every request goes through a client that checks the
-site's \texttt{robots.txt} rules before fetching a URL, waits at least two seconds
-after the previous request, and identifies itself with a user agent naming the
-academic project. A page that cannot be fetched or parsed is logged and skipped
-without stopping the run.
+\paragraph{Polite requests.} Before fetching an address, the client checks the robots.txt rules.
+It waits at least two seconds after the previous request, and it identifies itself with a user
+agent that names the academic project. A page that cannot be fetched or read is logged and
+skipped, without stopping the run.
 
-\paragraph{Raw pages kept.} The raw HTML of each offer is saved to disk before it is
-parsed. When the parser is improved, all offers can be parsed again from these
-files without sending a single request to the site.
+\paragraph{Raw pages kept.} The raw HTML of each offer is saved to disk before parsing. When I
+improve the parser, I can parse every offer again from these files without sending a single
+request to the site.
 
-\paragraph{Parsing.} The fields are read in order of reliability. Keejob embeds in
-each page a schema.org \texttt{JobPosting} object in JSON-LD, the structured format
-that job boards provide for search engines: the title, company, description, place
-of work, employment type and validity date are taken from it first. The fields that
-exist only in the page's ``Détails de l'annonce'' block (reference, publication date,
-work mode, required experience, education level, salary, contract type and required
-languages) are read from the HTML by their labels. The description, which contains
-HTML markup, is converted to text with one line per paragraph or list item, so that
-bold words stay inside their sentence and the list structure survives. A sanity
-check marks each offer as valid only if the reference printed on the page equals
-the identifier in its URL and the title and description are present.
+\paragraph{Parsing.} I read the fields from the most reliable source first. Keejob embeds in each
+page a schema.org \texttt{JobPosting} object in JSON-LD, a structured format meant for search
+engines. The title, company, description, place of work, employment type and validity date come
+from it. The other fields exist only in the ``Détails de l'annonce'' block of the page (reference,
+publication date, work mode, experience, education level, salary, contract type and required
+languages), so they are read from the HTML by their labels. The description is converted to plain
+text with one line per paragraph or list item, which keeps its structure. Finally, a sanity check
+marks an offer as valid only if the reference printed on the page equals the identifier in its
+address, and if the title and description are present.
 
-Table~\ref{tab:offer-pipeline} shows the result: the 925 offer pages collected all
-passed the parsing check. The company name is hidden by the employer in 177 of them
-(``entreprise anonyme''); these offers are kept, with an empty company.
+Table~\ref{tab:offer-pipeline} shows the result: all 925 offer pages passed the check. In 177 of
+them, the employer hid the company name (``entreprise anonyme''); I kept these offers with an
+empty company.
 
 \input{tables/tab_offer_pipeline}
 
 \subsection{Periodic updates}
-Each offer receives a unique key, the SHA-256 hash of its source and identifier
-(\texttt{keejob:<id>}). The key makes every step incremental: the collector fetches
-only the identifiers of the sitemap that are not yet stored, the loader inserts new
-offers and updates known ones without creating duplicates, and the embedding step
-(Section~\ref{sec:text-representation}) embeds a text only if it has no vector yet
-or if it changed. A run on an up-to-date catalog therefore costs one request for the
-sitemap and nothing more.
+Each offer gets a unique key, the SHA-256 hash of its source and identifier
+(\texttt{keejob:<id>}). This key makes every step incremental. The collector fetches only the
+offers it has not stored yet, the loader inserts new offers and updates known ones without
+creating duplicates, and the embedding step only computes a vector when the text is new or has
+changed. When the catalog is already up to date, a run costs a single request.
 
-\paragraph{Daily refresh.} A scheduled process (APScheduler) runs the whole
-pipeline once a day, at 12:30 Tunis time by default: scraping of the new sitemap
-entries, expiry, cleaning, loading, skill extraction with the local model, and
-embedding of the new offers with the four models. Each step runs only if the steps
-it depends on succeeded, and an offer becomes visible to the recommender only once
-it is embedded, so a failed run (no network, Ollama stopped) never exposes
-half-processed offers; the next run completes the work. A PostgreSQL advisory lock
-prevents two runs from overlapping, and every run is logged with the outcome of each
-step. If the machine was asleep at the scheduled time, the missed run starts when it
-wakes up, and at start-up a run is triggered when the last successful one is more
-than 20 hours old, which suits a laptop that is not always on. The refresh runs in
-its own process, outside the API, so it never slows down a candidate's request
+\paragraph{Daily refresh.} A scheduled process (APScheduler) runs the whole pipeline once a day,
+at 12:30 Tunis time by default: scraping of the new offers, expiry, cleaning, loading, skill
+extraction and computation of the vectors with the four models. I designed it to be safe:
+\begin{itemize}
+  \item each step runs only if the steps it depends on succeeded;
+  \item an offer becomes visible to the recommender only once its vectors exist, so a failed run
+        (no network, language model stopped) never shows half-processed offers, and the next
+        run finishes the work;
+  \item a PostgreSQL lock prevents two runs from overlapping, and every run is logged with the
+        outcome of each step;
+  \item if the laptop was asleep at the scheduled time, the missed run starts when it wakes up.
+\end{itemize}
+The refresh runs in its own process, outside the API, so it never slows down a candidate
 (Section~\ref{sec:architecture}).
 
-\paragraph{Expiry.} Two independent signals take an offer out of the active catalog
-(\texttt{is\_active = false}, with the date and the reason): the offer is no longer
-listed in the Keejob sitemap, which is the source's own list of open offers, or the
-closing date published with the offer has passed. The first signal is trusted only if
-the downloaded sitemap still lists at least half of the active offers: a normal day
-changes a few percent of the catalog, so losing half of it at once means a
-truncated download, not a wave of closures. An expired offer listed again with a
-future closing date is reactivated, because a recruiter can extend an offer instead
-of reposting it. Expired offers are never deleted, since the logged reactions, the
-saved offers and the evaluation refer to them.
+\paragraph{Expiry.} An offer leaves the active catalog for one of two reasons: it is no longer
+listed in the Keejob sitemap, or its published closing date has passed. I only trust the first
+signal if the sitemap still lists at least half of the active offers. A normal day changes a few
+percent of the catalog, so losing half of it at once means a broken download, not a wave of
+closures. An expired offer that comes back with a new closing date is reactivated, because
+recruiters sometimes extend an offer instead of posting it again. Expired offers are never
+deleted, since the logged reactions, the saved offers and the evaluation refer to them.
 
-\paragraph{Duplicates over time.} The duplicate flags of offers already published
-never change, so the identifiers referenced by reactions and by the ground truth stay
-valid. A new offer that reposts a known one is flagged as its duplicate: the offer
-first seen stays canonical. If the canonical offer expires while its repost is still
-open, the repost is promoted, so the opening stays visible to candidates.
+\paragraph{Duplicates over time.} The duplicate flags of offers already published never change,
+so the identifiers used by reactions and by the evaluation stay valid. A new offer that reposts a
+known one is flagged as its duplicate: the first offer seen stays the reference. If the reference
+expires while its repost is still open, the repost takes its place, so the opening stays visible.
 
-\paragraph{Frozen evaluation catalog.} The live catalog changes every day, while
-the experiments of Chapter~\ref{ch:evaluation} must be reproducible. The evaluation
-therefore uses a frozen catalog: the offers up to the highest identifier recorded
-with the ground truth, expired ones included. The refresh never changes the duplicate
-flags of these offers, and the administrator laboratory ranks this frozen catalog,
-so its metrics are those of the evaluation, while candidates are served the active
-offers.
+\paragraph{Frozen evaluation catalog.} The live catalog changes every day, but the experiments of
+Chapter~\ref{ch:evaluation} must give the same results every time. The evaluation therefore uses
+a frozen catalog: all offers up to the highest identifier recorded with the labeled test set,
+expired ones included. The administrator area ranks this frozen catalog, so its metrics match the
+evaluation, while candidates see the active offers.
 
 \subsection{Cleaning}
-Cleaning turns every text field into normalized plain text: HTML entities are
-decoded and remaining tags removed, the text is normalized to Unicode NFKC form
-(which turns non-breaking spaces and ligatures into ordinary characters), invisible
-zero-width characters are deleted, and the many bullet symbols used by employers are
-replaced by a single dash. Two things are deliberately kept. Line breaks are kept
-because the chunking of long texts (Section~\ref{sec:text-representation}) cuts at
-sentence and line boundaries. Letter case and accents are kept because the
-embedding models were trained on natural text, in which they carry meaning.
+Cleaning turns every text field into normal plain text. HTML entities are decoded and leftover
+tags removed. The text is normalized to the Unicode NFKC form, which turns special spaces and
+ligatures into ordinary characters, and invisible characters are deleted. The many bullet symbols
+used by employers are replaced by a single dash. I deliberately keep two things. Line breaks are
+kept, because the splitting of long texts (Section~\ref{sec:text-representation}) cuts at
+sentence and line boundaries. Letter case and accents are kept, because the embedding models were
+trained on natural text, where they carry meaning.
 
-\paragraph{Language detection.} The language of each offer is detected with the
-\texttt{langdetect} library~\cite{shuyo2010langdetect}, whose random seed is fixed so
-that every run gives the same result. Detection runs line by line, on lines of at
-least four words, and the votes are weighted by the number of words. A French offer
-with a requirements list in English is labeled \emph{mixed} when each language
-covers at least 20\,\% of the words, instead of being forced into one language. The
-resulting distribution, 853 offers in French and 33 in English among the 906 kept,
-is given in Table~\ref{tab:offer-languages}.
+\paragraph{Language detection.} I detect the language of each offer with the
+\texttt{langdetect} library~\cite{shuyo2010langdetect}, with a fixed random seed so that every
+run gives the same result. Detection runs line by line on lines of at least four words, and each
+line votes with its number of words. A French offer with a requirements list in English is
+labeled \emph{mixed} when each language covers at least 20\,\% of the words. Out of the 906 offers
+kept, 853 are in French and 33 in English (Table~\ref{tab:offer-languages}).
 
-\paragraph{Required languages.} The spoken languages required by the employer come
-from the details block as a list of French names (``Arabe Français Anglais'').
-They are converted to ISO~639-1 codes by a function of the database, so the
-conversion is applied to every new offer automatically. A missing value stays
-\emph{unknown} rather than being read as ``no requirement'': 171 offers state no
-language. 103 offers require German, Italian or Spanish; they feed the language
-filter described in Chapter~\ref{ch:modeling}.
+\paragraph{Required languages.} The spoken languages required by the employer come as a list of
+French names (``Arabe Français Anglais''). A database function converts them to ISO~639-1 codes,
+so every new offer is converted automatically. A missing value stays \emph{unknown} instead of
+meaning ``no requirement'': 171 offers state no language. 103 offers require German, Italian or
+Spanish; they are used by the language filter of Chapter~\ref{ch:modeling}.
 
 \subsection{Deduplication}
-An employer sometimes publishes the same position several times. Comparing every
-offer with every other would be slow and would risk merging unrelated offers, so
-the comparison is restricted in three ways:
+An employer sometimes publishes the same position several times. Comparing every offer with
+every other one would be slow and could merge unrelated offers, so I limit the comparison in
+three ways:
 \begin{itemize}
-  \item \textbf{Blocking:} only offers of the same company are compared (by title
-  when the company is hidden).
-  \item \textbf{Same city:} the same position offered in two cities is two distinct
-  openings for a candidate, so offers in different cities are never merged.
-  \item \textbf{Two similarity tests:} two offers are duplicates only if their titles
-  share at least 80\,\% of their words \emph{and} their descriptions share at least
-  85\,\% of their three-word sequences, measured with the Jaccard
-  index~\cite{broder1997resemblance}. The title test prevents merging two offers that
-  a company writes from the same template for different jobs.
+  \item \textbf{Same company:} only offers of the same company are compared (by title when the
+        company is hidden).
+  \item \textbf{Same city:} the same job in two cities is two different openings for a
+        candidate, so offers in different cities are never merged.
+  \item \textbf{Two similarity tests:} two offers are duplicates only if their titles share at
+        least 80\,\% of their words \emph{and} their descriptions share at least 85\,\% of their
+        three-word sequences, measured with the Jaccard index~\cite{broder1997resemblance}. The
+        title test avoids merging two different jobs that a company writes from the same
+        template.
 \end{itemize}
-Duplicates are grouped into clusters. In the initial collection, the most recent
-offer of each cluster is kept; offers collected afterwards follow the rule of the
-previous section, in which the offer first seen stays canonical. Duplicates are flagged, never deleted, so that they remain countable and the
-decision can be reviewed. The step flagged 19 offers and kept 906
-(Table~\ref{tab:offer-pipeline}).
+Duplicates are flagged, never deleted, so they can still be counted and the decision can be
+reviewed. In the initial collection, the most recent offer of each group was kept. The step
+flagged 19 offers and kept 906 (Table~\ref{tab:offer-pipeline}).
 
 % =====================================================================
 \section{CV parsing}
 \label{sec:cv-parsing}
 
-The CV pipeline (Figure~\ref{fig:cv-pipeline}) turns a PDF or Word file into the
-structured candidate profile used for matching. It combines rules, for what can be
-computed exactly, with a local language model, for what requires reading
-unstructured text. Personal identifiers are removed by rules before any other
-processing, so they never reach the language model or the embeddings.
+The CV pipeline (Figure~\ref{fig:cv-pipeline}) turns a PDF or Word file into a structured
+profile. It combines two tools: rules, for what can be computed exactly, and a local language
+model, for what requires reading free text. Personal identifiers are removed by rules before
+anything else, so they never reach the language model or the vectors.
 
 \begin{figure}[H]
   \centering
   \begin{tikzpicture}[
       box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize\setstretch{1},
                   minimum height=11mm, text width=23mm, fill=gray!8},
-      llm/.style={box, fill=orange!12},
-      result/.style={box, rounded corners=0pt, fill=blue!6},
+      llm/.style={box, fill=gray!25},
+      result/.style={box, rounded corners=0pt, fill=white, double},
       arr/.style={-{Stealth[length=2mm]}, thick}]
     % row 1: the raw CV, with personal identifiers
     \node[box]    (file)    at (3, 0)  {CV file\\PDF or DOCX};
@@ -233,337 +208,247 @@ processing, so they never reach the language model or the embeddings.
     \draw[arr] (llm) -- (valid);
     \draw[arr] (valid) -- (rules);
     \draw[arr] (rules) -- (profile);
-    \draw[dashed, thick, red!70!black, rounded corners=4pt]
+    \draw[dashed, thick, rounded corners=4pt]
       (-1.35, -1.75) rectangle (13.35, -3.75);
-    \node[font=\scriptsize, text=red!70!black, anchor=north west] at (-1.3, -3.75)
+    \node[font=\scriptsize\itshape, anchor=north west] at (-1.3, -3.75)
       {no personal identifier inside this frame};
   \end{tikzpicture}
-  \caption{CV parsing pipeline. Name, email, phone, links and address are removed
-  before the language model and the embeddings see the text.}
+  \caption{CV parsing pipeline. Name, email, phone, links and address are removed before the
+  language model and the embeddings see the text.}
   \label{fig:cv-pipeline}
 \end{figure}
 
 \subsection{Text extraction}
-\paragraph{PDF files.} PyMuPDF returns the text of a page as blocks with their
-positions. Read from top to bottom, a two-column CV would interleave the sidebar and
-the main column line by line, mixing for example the languages of the sidebar with
-the job titles of the experience. The extractor therefore looks for a vertical gap
-separating two columns: it tries every position between 25\,\% and 72\,\% of the page
-width, keeps those where both sides hold text blocks, each column is at least 20\,\%
-of the page wide, the empty strip is at least 8~points wide and at most a quarter of
-the blocks span the gap, and chooses the position with the fewest spanning blocks
-and the widest gap. Blocks that span both columns, such as a title across the page,
-divide the page into bands, and each band is read left column first. A two-column
-layout was detected on at least one page of 9 of the 31 PDF files of the test set
-(12 of their 41 pages; Table~\ref{tab:cv-redaction}), which confirms that reading
-order matters on real CVs.
+\paragraph{PDF files.} PyMuPDF returns the text of a page as blocks with their positions. Read
+from top to bottom, a two-column CV would mix the sidebar and the main column line by line, for
+example the languages of the sidebar with the job titles of the experience. My extractor
+therefore looks for an empty vertical strip that separates two columns, and reads the left column
+before the right one (the exact rules are given in Appendix~\ref{app:prep-columns}). A two-column
+layout was found on at least one page of 9 of the 31 PDF files (12 of their 41 pages;
+Table~\ref{tab:cv-redaction}), which confirms that reading order matters on real CVs.
 
-\paragraph{Word files.} python-docx reads paragraphs and tables in document order;
-merged table cells, which the library returns once per spanned column, are kept
-once.
+\paragraph{Word files.} python-docx reads paragraphs and tables in document order. Merged table
+cells, which the library returns once per column, are kept only once.
 
-\paragraph{Scanned files.} A PDF with fewer than 100 characters of embedded text per
-page is treated as a scan: up to four pages are rendered at 200~dpi and read with
-Tesseract OCR~\cite{smith2007tesseract} in French and English. No CV of the test set
-needed it, so this fallback was only validated on a CV converted to an image.
+\paragraph{Scanned files.} A PDF with fewer than 100 characters of text per page is treated as a
+scan. Up to four pages are converted to images at 200~dpi and read with Tesseract
+OCR~\cite{smith2007tesseract} in French and English. No CV of the test set needed it, so I only
+validated this fallback on a CV converted to an image.
 
 \subsection{Redaction of personal identifiers}
 \label{sec:redaction}
-Before anything else reads the text, rules remove the candidate's name, email
-addresses, phone numbers, links and street address. They are returned separately,
-for display on the candidate's own profile screen, and are never written to the
-database, sent to the language model or embedded. Emails, links and phone numbers
-have a fixed form and are found with regular expressions; sequences of years
-(``2018 -- 2021'') are not taken for phone numbers. The address is removed only from
-the header and contact parts of the CV, so that a street name in a job description
-(``agency on Avenue Habib Bourguiba'') is kept. The city is kept, since it feeds the
-location filter.
+Before anything else reads the text, rules remove the candidate's name, email addresses, phone
+numbers, links and street address. These details are returned separately, to be displayed on the
+candidate's own profile screen, and they are never written to the database, sent to the language
+model or turned into vectors. Emails, links and phone numbers have a fixed form, so regular
+expressions find them. The address is only removed from the header and contact parts of the CV,
+so that a street name inside a job description is kept. The city is kept, because the location
+filter needs it.
 
-The name has no fixed form, which makes it the hardest identifier. It is located in
-two ways:
-\begin{enumerate}
-  \item \textbf{From the CV's own identifiers.} The profile handles
-  (\texttt{jane-doe}) and the local part of the email address, as in
-  \texttt{jane.doe95}, usually contain the name. The name line is the first short line, made only of
-  letters, whose words are mostly found among these identifier words, either as
-  written or once the spaces between letters are removed. Comparing letters without spaces also finds names written with
-  spaced letters (``J~A~N~E~~D~O~E''), a common design in CV templates.
-  \item \textbf{From the layout.} Otherwise, the name is the first line among the
-  first fifteen that has two to four capitalized words and no job word (a first line
-  ``Développeur Java'' is a title, not a name), or the name part of a title line
-  such as ``CV -- Jane Doe -- Comptable''.
-\end{enumerate}
-Once located, every occurrence is removed: the name line wherever it is repeated,
-and every run of two or more name words inside a line, regardless of accents, case,
-order or punctuation (``DOE Jane'', ``Hélène Ben-Ali'' written ``HELENE BEN ALI'').
-A single name word alone is kept, since it may be a company or a place. A profile
-handle printed alone on a line, without its URL, is removed as a link.
+The name is the hardest identifier, because it has no fixed form. I locate it in two ways. The
+first uses the CV's own identifiers: the email address and profile handles (such as
+\texttt{jane.doe95}) usually contain the name, so the name line is a short line whose words appear
+in them. The second uses the layout: the name is often the first short line made of two to four
+capitalized words with no job word in it. Once located, every occurrence of the name is removed,
+whatever its accents, case or word order. Appendix~\ref{app:prep-redaction} gives the detailed
+rules.
 
-\paragraph{Audit of the redaction.} The first version located the name only from
-the layout. During the annotation of the test set, real names were noticed in the
-text of a few CVs, and a dedicated check was written: it runs the redaction on every
-test CV and searches the redacted text and the stored profile for each removed
-identifier. It found that 3 of the 34 names had not been detected, in two-column
-templates whose name was letter-spaced or placed after the whole sidebar, and whose
-LinkedIn handle, printed alone next to an icon, escaped the URL rule; in a fourth
-CV, a second occurrence of the name written with other accents had survived. The
-identifier-based search, the removal of handles and the accent-insensitive removal
-described above were added, each with a unit test reproducing the layout. After the
-correction, the name is located in all 34 CVs, 26 times from the identifiers and 8
-times from the layout, and no removed identifier, nor any name word taken from the
-email or handles, remains in any redacted text or stored profile
-(Table~\ref{tab:cv-redaction}). The stored profiles had never contained the names,
-but the undetected names had been part of the text sent to the local language model
-during the first parsing; nothing had left the machine.
+\paragraph{Audit of the redaction.} My first version located the name only from the layout.
+While annotating the test set, I noticed real names in the text of a few CVs, so I wrote a check
+that runs the redaction on every CV and searches the result for each removed identifier. It
+showed that 3 of the 34 names had been missed, in two-column templates with unusual layouts, and
+that a fourth CV kept a second occurrence of its name written with other accents. I fixed the
+rules, adding a unit test for each layout. After the fix, the name is found in all 34 CVs, and no
+removed identifier remains in any redacted text or stored profile (Table~\ref{tab:cv-redaction}).
+The stored profiles had never contained the names. The missed names had only been part of the
+text sent to the local language model during the first parsing, so nothing had left the machine.
+Appendix~\ref{app:prep-redaction} describes the failures and the fixes in detail.
 
 \input{tables/tab_cv_redaction}
 
 \subsection{Section splitting}
-The redacted text is split into sections by recognizing headings: short lines that
-match a list of section titles in French and English, after removing accents, case
-and connectors (``Expériences professionnelles'', ``Work experience'',
-``E~X~P~E~R~I~E~N~C~E''). Text before the first heading forms the header. Splitting
-has two purposes. It keeps the prompt short, which matters on a CPU where reading
-the prompt dominates the processing time, by leaving out the interests and contact
-sections, which hold no skill and may hold personal details. And it lets the rules
-read only the relevant part, for example the dates of the experience section only,
-so that the dates of a degree are never counted as work experience. On the test
-set, an experience section was found in all 34 CVs, a skills section in 33 and an
-education section in 32.
+The redacted text is split into sections by recognizing headings: short lines that match a list
+of section titles in French and English (``Expériences professionnelles'', ``Work experience'',
+``E~X~P~E~R~I~E~N~C~E''). Text before the first heading forms the header. Splitting has two
+goals. First, it keeps the prompt short, which matters on a CPU, by leaving out the interests and
+contact sections, which hold no skill and may hold personal details. Second, it lets the rules
+read only the relevant part: for example, only the dates of the experience section are counted,
+so the dates of a degree never count as work experience. On the test set, an experience section
+was found in all 34 CVs, a skills section in 33 and an education section in 32.
 
 \subsection{Information extraction with a local language model}
-\paragraph{Choice of model.} The project requires a free model running
-locally, so that no CV text is sent to an external service. The model runs with
-Ollama on the project laptop (CPU only, 31~GB of memory). On this machine, Qwen~2.5
-with 7~billion parameters~\cite{qwen2024qwen25} generated about 5.5 tokens per
-second and its 3-billion-parameter version about 11.2. The 3B model was chosen: twice
-as fast, and accurate enough once its output is constrained by a schema and checked
-by rules, as described below.
+\paragraph{Choice of model.} The project requires a free model that runs locally, so that no CV
+text is sent to an external service. I ran it with Ollama on my laptop (CPU only, 31~GB of
+memory). On this machine, Qwen~2.5 with 7~billion parameters~\cite{qwen2024qwen25} generated
+about 5.5 tokens per second, and its 3-billion version about 11.2. I chose the 3B model: it is
+twice as fast, and accurate enough once its output is constrained and checked by rules.
 
-\paragraph{Constrained output.} The model receives the CV sections in a fixed order
-(header, summary, skills, experience, projects, education, certifications,
-languages), limited to 7,000 characters, and a system prompt describing the fields
-to return (Appendix~\ref{app:prompt}). Its answer is constrained by a JSON schema
-generated from the Pydantic model of Listing~\ref{lst:schema}: Ollama only lets the
-model produce output that matches the schema, so the answer always has the expected
-keys and types. The model runs at temperature~0, so the same CV always gives the same
-profile. If the answer still fails validation, the request is repeated once with a
-repetition penalty, which breaks the loops that a small model sometimes falls into
-on long lists.
+\paragraph{Constrained output.} The model receives the CV sections in a fixed order (header,
+summary, skills, experience, projects, education, certifications, languages), limited to 7,000
+characters, together with instructions describing the fields to return
+(Appendix~\ref{app:prompt}). Its answer is constrained by a JSON schema built from the profile
+model of Listing~\ref{lst:schema} (Appendix~\ref{app:prep-schema}). Ollama only lets the model
+produce text that matches this schema, so the answer always has the expected fields and types.
+The model runs at temperature~0, so the same CV always gives the same profile. If the answer still
+fails validation, the request is repeated once with a repetition penalty, which stops the loops a
+small model sometimes falls into on long lists.
 
-\paragraph{Division of work between the model and the rules.} The model returns
-only short fields that require reading: the current or target job title, the
-skills, the title and company of each past position, the degrees, the spoken
-languages and the location. Everything that can be computed exactly is computed by
-rules:
+\paragraph{Sharing the work between the model and the rules.} The model only returns short fields
+that require reading: the current or target job title, the skills, the title and company of each
+past position, the degrees, the spoken languages and the location. Everything that can be computed
+exactly is computed by rules:
 \begin{itemize}
-  \item \textbf{Years of experience}, from the date ranges of the experience
-  section, in French and English formats (``Aug 2023 -- Present'', ``Sept. 2021 --
-  Févr. 2022'', ``08/2023 -- 06/2024''). Overlapping periods are merged, so two jobs
-  held at the same time count once; ``present'' means the current month; a range
-  cannot end in the future; a year without a month starts in January and ends in
-  December; a single date without a range is not counted, since its duration is
-  unknown. A CV without any date gets an unknown value, not zero.
-  \item \textbf{Spoken languages}, mapped to ISO codes for the language filter.
+  \item \textbf{Years of experience}, from the date ranges of the experience section, in French
+        and English formats (``Aug 2023 -- Present'', ``Sept. 2021 -- Févr. 2022'',
+        ``08/2023 -- 06/2024''). Overlapping periods are merged, so two jobs held at the same
+        time count once. A CV without any date gets an unknown value, not zero. The detailed
+        rules are given in Appendix~\ref{app:prep-dates}.
+  \item \textbf{Spoken languages}, converted to ISO codes for the language filter.
   \item \textbf{Written language} of the CV, detected as for the offers.
 \end{itemize}
-Long texts, the summary and the experience section, are copied verbatim from the
-CV and never rewritten by the model: generating them would be slow on a CPU and
-could alter their content.
+Long texts, the summary and the experience section, are copied word for word from the CV and
+never rewritten by the model: generating them would be slow on a CPU and could change their
+content.
 
-\paragraph{Filtering the model's skills.} A 3B model does not respect every
-instruction of its prompt, so its skill list is filtered by rules: the category
-labels of the skills section (``Backend:'', ``Databases''), spoken languages listed
-as skills (moved to the languages), job titles, items longer than 60 characters and
-duplicates are removed. When fewer than eight skills remain, typically because the
-skills section shows logos instead of text, a second request asks the model for the
-skills used in the experience and projects only.
+\paragraph{Filtering the skills.} A 3B model does not follow every instruction, so its skill
+list is filtered by rules. Category labels (``Backend:'', ``Databases''), spoken languages, job
+titles, very long items and duplicates are removed. When fewer than eight skills remain, usually
+because the skills section shows logos instead of text, a second request asks the model for the
+skills used in the experience and projects.
 
-\begin{lstlisting}[caption={Candidate profile produced by the parser (Pydantic model)},label={lst:schema}]
-class Experience(BaseModel):
-    title: str
-    company: str | None = None
-
-class CandidateProfile(BaseModel):
-    title: str | None                  # current or target job
-    language: str                      # language of the CV
-    skills: list[str]
-    experiences: list[Experience]
-    education: list[str]
-    languages: list[str]               # spoken, as written
-    language_codes: list[str]          # ISO 639-1 (rules)
-    location: str | None
-    years_of_experience: float | None  # None = unknown
-    experience_text: str | None        # verbatim
-    summary: str | None                # verbatim
-    parse_meta: dict                   # model, timing, tokens
-\end{lstlisting}
-
-\paragraph{Results.} Table~\ref{tab:cv-parsing} summarizes the parser's output on
-the 34 test CVs. Every CV was parsed at the first attempt and none had to be
-truncated. The median profile has 16 skills, 3 positions and 1 degree. The second
-skills pass was needed for 19 CVs, which shows how often skills sections are
-graphical rather than textual. The median parse takes 47.8~seconds on the laptop,
-acceptable for a CV that is parsed once at upload, in the background.
+\paragraph{Results.} Table~\ref{tab:cv-parsing} summarizes the output on the 34 test CVs. Every CV
+was parsed at the first attempt. The median profile has 16 skills, 3 positions and 1 degree. The
+second skills request was needed for 19 CVs, which shows how often skills sections are graphical
+rather than textual. The median parsing time is 47.8~seconds on the laptop. This is acceptable
+for a CV that is parsed once, in the background, right after upload.
 
 \input{tables/tab_cv_parsing}
 
-Two limitations of the date rules bias the years of experience upward. A position
-marked ``Présent'' counts until the current month even if the CV is old, and a start
-date given as a year only counts from January. The accuracy of every field, the skills, the degrees and the years of
-experience included, is measured against hand-corrected profiles in
+Two date rules tend to overestimate the years of experience: a position marked ``Présent'' counts
+until today even if the CV is old, and a start date given as a year only counts from January. I
+measure the accuracy of every field against hand-corrected profiles in
 Section~\ref{sec:parsing-eval}.
 
 % =====================================================================
 \section{Skill extraction from job offers}
 \label{sec:offer-skills}
-Keejob has no field listing the required skills: they are written inside the
-description (Chapter~\ref{ch:data-understanding}). The same local model extracts
-them, with a prompt adapted to offers that defines a skill as something a person
-knows or can use (software, tools, techniques, standards, certifications, specific
-know-how) and lists what must never be returned: duties, personality traits,
-degrees, years of experience, spoken languages, job titles, benefits and working
-conditions. The answer is constrained to two lists, required skills and
-\emph{nice-to-have} skills (described as a plus or optional); a skill found in both
-is kept as required. Descriptions are limited to 3,000 characters to bound the
-prompt length.
+Keejob has no field listing the required skills: they are written inside the description
+(Chapter~\ref{ch:data-understanding}). The same local model extracts them, with a prompt adapted
+to offers. The prompt defines a skill as something a person knows or can use (software, tools,
+techniques, standards, certifications, specific know-how), and lists what must never be returned:
+duties, personality traits, degrees, years of experience, spoken languages, job titles, benefits
+and working conditions. The answer is constrained to two lists: required skills and
+\emph{nice-to-have} skills. Descriptions are limited to 3,000 characters.
 
-As for the CVs, the model's raw output is filtered by rules: degrees, traits
-(``sens de\ldots'', ``esprit de\ldots''), generic words (``communication'',
-``rigueur'', ``gestion''), spoken languages and enumerations are removed, filler
-prefixes are stripped (``Connaissances en comptabilité'' becomes
-``comptabilité''), and each list is capped at 15 skills. The raw output is stored
-next to the filtered lists, so that the rules can be improved without running the
-model again. When the model's answer is not valid JSON, the request is repeated with
-a repetition penalty.
+As for the CVs, rules filter the model's answer. They remove degrees, traits (``sens de\ldots'',
+``esprit de\ldots''), generic words (``communication'', ``rigueur''), spoken languages and
+enumerations, strip filler words (``Connaissances en comptabilité'' becomes ``comptabilité''), and
+cap each list at 15 skills. The raw answer is stored next to the filtered lists, so I can improve
+the rules without running the model again.
 
 \input{tables/tab_offer_skills}
 
-Table~\ref{tab:offer-skills} gives the result. Every one of the 906 offers was
-processed. The log records 34 failed attempts during the run, 33 invalid JSON answers
-and one timeout, all recovered by rerunning the step, which skips offers already
-done. The rule filter removed 31\,\% of the items returned by the model (3,106 of
-10,011), which shows how often a small model returns words that are not skills
-despite its instructions. The median offer has 4 required and 2 nice-to-have
-skills; 14 offers have no skill left, and 27 reach the cap of 15 required skills.
-The median processing time is 18.1~seconds per offer. The quartiles are reported
-instead of the extremes because the run was interrupted when the laptop went to
-sleep, which left one offer with a meaningless processing time of several hours.
+Table~\ref{tab:offer-skills} gives the result. All 906 offers were processed. The log records 34
+failed attempts during the run (33 invalid answers and one timeout), all recovered by running the
+step again. The rules removed 31\,\% of the items returned by the model (3,106 of 10,011), which
+shows how often a small model returns words that are not skills despite its instructions. The
+median offer has 4 required and 2 nice-to-have skills; 14 offers have no skill left. The median
+processing time is 18.1~seconds per offer.
 
-The remaining noise, visible in the generic words at the top of the offer skill
-list (\emph{Dynamique}, \emph{équipe}), is not removed by adding rules by hand, which
-would be arbitrary and endless. It is handled statistically in the next section: a
-word found in hundreds of offers carries little weight.
+Some noise remains, such as \emph{Dynamique} or \emph{équipe}. I did not try to remove it by
+adding rules by hand, which would be arbitrary and endless. Instead, I handle it with statistics
+in the next section: a word found in hundreds of offers gets very little weight.
 
 % =====================================================================
 \section{Normalization and skill matching}
 \label{sec:skill-matching}
 
 \subsection{Normalization}
-Skills are compared through a normalized key: accents removed, letter case folded,
-spaces collapsed and surrounding punctuation trimmed, so that ``Comptabilité'' and
-``comptabilite'' are the same skill. This key merges 25 more spellings than the
-case-only comparison of Chapter~\ref{ch:data-understanding}: the offers contain
-3,713 distinct skills and the CVs 538, of which only 159 appear on both sides.
+Skills are compared through a normalized key: no accents, lower case, single spaces and no
+surrounding punctuation, so that ``Comptabilité'' and ``comptabilite'' are the same skill. With
+this key, the offers contain 3,713 distinct skills and the CVs 538, of which only 159 appear on
+both sides.
 
-The initial design planned to map skills to the ESCO taxonomy~\cite{esco}, which
-would give each skill a canonical identifier. This was considered and set aside:
-the extracted skills are free-text phrases, often specific French formulations
-(``recouvrement de créances'', ``chaudières industrielles''), and linking them
-reliably to ESCO concepts would itself be a multilingual matching problem, with its
-own errors. The project instead compares skills by meaning, with the same embedding
-models as the rest of the system, and keeps the mapping to ESCO as a perspective.
+My initial plan was to map skills to the ESCO taxonomy~\cite{esco}, which gives each skill a
+standard identifier. I set this idea aside. The extracted skills are free phrases, often specific
+French wordings (``recouvrement de créances'', ``chaudières industrielles''), and linking them
+reliably to ESCO would itself be a difficult multilingual matching problem. Instead, I compare
+skills by meaning, with the same embedding models as the rest of the system, and I keep ESCO as a
+perspective.
 
-\paragraph{Skill weights.} Each skill weighs its inverse document frequency (IDF)
-over the catalog~\cite{salton1988term}, in the smoothed form used by scikit-learn:
+\paragraph{Skill weights.} Each skill is weighted by its inverse document frequency (IDF) over the
+catalog~\cite{salton1988term}, in the smoothed form used by scikit-learn:
 \begin{equation}
   \mathrm{idf}(s) = \ln\frac{N + 1}{\mathrm{df}(s) + 1} + 1,
   \label{eq:skill-idf}
 \end{equation}
-where $N$ is the number of offers and $\mathrm{df}(s)$ the number of offers listing
-skill $s$. The weights are divided by their mean over all skill occurrences, so an
-average skill weighs~1; a skill never seen in the catalog gets the weight of the
-rarest ones, and a nice-to-have skill counts half. Generic words found in many
-offers (\emph{équipe}, \emph{communication}) thus weigh little, and specific skills
-(Sage, IFRS) a lot. How these weights enter the score is described in
-Chapter~\ref{ch:modeling}.
+where $N$ is the number of offers and $\mathrm{df}(s)$ the number of offers listing skill $s$. The
+weights are divided by their average, so a typical skill weighs~1, and a nice-to-have skill counts
+half. Generic words found in many offers (\emph{équipe}, \emph{communication}) therefore weigh
+little, and specific skills (Sage, IFRS) weigh a lot. Chapter~\ref{ch:modeling} explains how these
+weights enter the score.
 
 \subsection{Skill matching}
-To explain a recommendation, each skill of an offer is checked against the
-candidate, in this order:
+To explain a recommendation, I check each skill of the offer against the candidate, in this order:
 \begin{enumerate}
   \item \textbf{List:} the CV's skill list contains the same normalized skill.
-  \item \textbf{Text:} the skill is mentioned word for word in the CV's title,
-  summary or experience. Many CVs list only tools in their skills section (Excel,
-  Sage) while the domain itself (\emph{comptabilité}) appears in the experience. An
-  exact mention is reliable evidence, so this rule is lexical; keys shorter than
-  three characters (``R'', ``C\#'') are not searched, since they occur by accident
-  inside ordinary text.
-  \item \textbf{Vector:} the cosine similarity between the embedding of the offer's
-  skill and that of the closest skill of the CV is above a threshold.
+  \item \textbf{Text:} the skill is written word for word in the CV's title, summary or
+        experience. Many CVs list only tools in their skills section (Excel, Sage), while the
+        domain itself (\emph{comptabilité}) appears in the experience.
+  \item \textbf{Vector:} the cosine similarity between the vector of the offer's skill and that of
+        the closest CV skill is above a threshold.
 \end{enumerate}
-The skill is \emph{matched} by the first rule that applies and \emph{missing}
-otherwise; these matched and missing skills are the ones shown on each
-recommendation card. Every distinct skill of the offers and CVs is embedded once
-per model and stored by its normalized key: 4,092 skills.
+The skill is \emph{matched} by the first rule that applies, and \emph{missing} otherwise. These
+matched and missing skills are the ones shown on each recommendation card. Every distinct skill of
+the offers and CVs is embedded once per model: 4,092 skills in total.
 
 \subsection{Threshold calibration}
-The vector rule needs a threshold, and a fixed value cannot serve all models,
-because their similarity scales differ. The threshold of each model was therefore
-calibrated on 84 hand-written pairs of skills, without looking at the test set, so
-that it is independent of the evaluation:
+The vector rule needs a threshold, and one value cannot serve all models, because their
+similarity scales differ. I therefore calibrated a threshold for each model on 84 skill pairs that
+I wrote by hand, without looking at the test set:
 \begin{itemize}
-  \item 42 \emph{equivalent} pairs, which a recruiter would accept one for the
-  other: spelling variants (Spring Boot / SpringBoot), abbreviations (JavaScript /
-  JS), synonyms and French--English translations (Comptabilité / accounting);
-  \item 42 \emph{different} pairs, related but distinct skills of the same field,
-  often with similar words. These are the hard cases: unrelated pairs (Java /
-  nursing) are trivially separated and would make the threshold look better than it
-  is.
+  \item 42 \emph{equivalent} pairs, which a recruiter would accept one for the other: spelling
+        variants (Spring Boot / SpringBoot), abbreviations (JavaScript / JS), synonyms and
+        translations (Comptabilité / accounting);
+  \item 42 \emph{different} pairs: related but distinct skills of the same field. These are the
+        hard cases. Unrelated pairs (Java / nursing) are easy to separate and would make the
+        threshold look better than it is.
 \end{itemize}
-The pairs cover the sectors of the catalog. For each model, the threshold maximizes
-the balanced accuracy, the mean of the share of equivalent pairs above it and the
-share of different pairs below it; among equally good values, the middle of the
-interval is kept, which leaves the largest margin on both sides.
-Table~\ref{tab:skill-thresholds} and Figure~\ref{fig:skill-thresholds} give the
-result for the four models compared in this project: the main model
-paraphrase-multilingual-MiniLM-L12-v2, the baseline all-MiniLM-L6-v2,
-paraphrase-multilingual-mpnet-base-v2 and multilingual-e5-base, abbreviated as in
-the tables.
+For each model, the threshold maximizes the balanced accuracy, that is, the average of the share of
+equivalent pairs above it and the share of different pairs below it. Table~\ref{tab:skill-thresholds}
+and Figure~\ref{fig:skill-thresholds} give the result for the four models compared in this project:
+the main model paraphrase-multilingual-MiniLM-L12-v2, the baseline all-MiniLM-L6-v2,
+paraphrase-multilingual-mpnet-base-v2 and multilingual-e5-base.
 
 \input{tables/tab_skill_thresholds}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{prep_skill_thresholds.pdf}
-  \caption{Cosine similarity of the equivalent and different skill pairs for each
-  model, with the calibrated threshold}
+  \caption{Cosine similarity of the equivalent and different skill pairs for each model, with the
+  calibrated threshold}
   \label{fig:skill-thresholds}
 \end{figure}
 
-Three observations follow. The multilingual models separate the two kinds of pairs
-well: the main model keeps 90\,\% of the equivalent pairs and rejects 83\,\% of the
-different ones, and MPNet reaches the highest balanced accuracy (0.893). The
-English baseline keeps only 52\,\% of the equivalent pairs, because it misses
-almost every French--English translation, which confirms on skills what
-Chapter~\ref{ch:data-understanding} showed on whole texts. Finally, the scale of
-multilingual-e5-base is very compressed: different pairs already reach a median
-similarity of 0.850, against 0.922 for equivalent pairs, so its threshold is 0.897.
-Using the main model's threshold with E5 would match nearly every skill, which is
-why the code refuses a model without a calibrated threshold instead of falling back
-on another model's value.
+Three observations stand out. First, the multilingual models separate the two kinds of pairs well:
+the main model keeps 90\,\% of the equivalent pairs and rejects 83\,\% of the different ones, and
+MPNet reaches the best balanced accuracy (0.893). Second, the English baseline keeps only 52\,\% of
+the equivalent pairs, because it misses almost every French--English translation. Third, the
+scale of multilingual-e5-base is very compressed: different pairs already reach a median similarity
+of 0.850, against 0.922 for equivalent pairs, so its threshold is 0.897. Using the main model's
+threshold with E5 would match nearly every skill. This is why the code refuses a model without its
+own calibrated threshold.
 
 % =====================================================================
 \section{Text representation}
 \label{sec:text-representation}
 
 \subsection{Fields embedded}
-CVs and offers are described by the same four fields, so that each field of a CV is
-compared with its counterpart in an offer (Table~\ref{tab:fields}). Late fusion
-compares the three separate fields; early fusion compares the \emph{full} field,
-which concatenates the same three texts. Building both from the same pieces keeps the
-comparison of the two methods fair: they see exactly the same content and differ
-only in where the fields are combined (Chapter~\ref{ch:modeling}).
+CVs and offers are described by the same four fields, so that each field of a CV is compared with
+the matching field of an offer (Table~\ref{tab:fields}). Late fusion compares the three separate
+fields; early fusion compares the \emph{full} field, which joins the same three texts. Because both
+methods see exactly the same content, the comparison between them is fair: they differ only in the
+moment the fields are combined (Chapter~\ref{ch:modeling}).
 
 \begin{table}[H]
   \centering
@@ -582,71 +467,58 @@ only in where the fields are combined (Chapter~\ref{ch:modeling}).
 \end{table}
 
 \subsection{Sentence embeddings}
-Each text is embedded with a sentence-transformer~\cite{reimers2019sbert}, a
-pretrained transformer fine-tuned so that texts with similar meaning get close
-vectors. All vectors are L2-normalized, so the cosine similarity of two vectors
-equals their dot product and can be computed directly by the database. The E5
-model was trained with prefixes indicating which side of a search a text is
-on~\cite{wang2024me5}: CVs, which are the queries, receive the prefix ``query:'',
-offers, which are searched, receive ``passage:'', and skills, compared with skills,
-receive ``query:'' on both sides. The other models were trained without prefixes and
-get none.
+Each text is turned into a vector with a sentence-transformer~\cite{reimers2019sbert}, a
+pretrained model trained so that texts with similar meanings get close vectors. All vectors are
+normalized to length one, so the cosine similarity of two vectors equals their dot product and the
+database can compute it directly. The E5 model was trained with prefixes that say which side of a
+search a text is on~\cite{wang2024me5}: CVs, the queries, get the prefix ``query:'', and offers,
+the searched texts, get ``passage:''. The other models were trained without prefixes and get none.
 
 \subsection{Handling long texts}
-Chapter~\ref{ch:data-understanding} showed that the main model, which reads at most
-128 tokens, would truncate 90.2\,\% of the descriptions (Table~\ref{tab:token-length}).
-Each text is therefore embedded in chunks:
+Chapter~\ref{ch:data-understanding} showed that the main model, which reads at most 128 tokens,
+would cut 90.2\,\% of the descriptions (Table~\ref{tab:token-length}). I therefore embed each text
+in chunks:
 \begin{enumerate}
-  \item the text is split into sentences, at punctuation, line breaks and bullet
-  points;
-  \item whole sentences are packed greedily into chunks that fit the model's input,
-  counting tokens with the model's own tokenizer. The budget is the input limit
-  minus the two special tokens added by the model and minus the prefix, so that no
-  chunk is ever truncated; a sentence longer than the budget is cut between words;
-  \item each chunk is embedded, and the chunk vectors $\mathbf{e}_i$ are averaged,
-  weighted by their number of tokens $n_i$, so that a short leftover chunk does not
-  weigh as much as a full one:
-  \begin{equation}
-    \mathbf{d} = \frac{\sum_i n_i\,\mathbf{e}_i}{\left\lVert \sum_i n_i\,\mathbf{e}_i
-    \right\rVert}.
-    \label{eq:chunk-pooling}
-  \end{equation}
+  \item the text is split into sentences, at punctuation, line breaks and bullet points;
+  \item whole sentences are packed into chunks that fit the model's input, counting tokens with
+        the model's own tokenizer, so that no chunk is ever cut;
+  \item each chunk is embedded, and the chunk vectors $\mathbf{e}_i$ are averaged, weighted by
+        their number of tokens $n_i$, so that a short leftover chunk weighs less than a full one:
+        \begin{equation}
+          \mathbf{d} = \frac{\sum_i n_i\,\mathbf{e}_i}{\left\lVert \sum_i n_i\,\mathbf{e}_i
+          \right\rVert}.
+          \label{eq:chunk-pooling}
+        \end{equation}
 \end{enumerate}
 
 \input{tables/tab_embeddings}
 
-Table~\ref{tab:embeddings} shows the consequences. A description is cut into 3.4
-chunks on average for the main model and for MPNet, 2.2 for the baseline, which
-reads 256 tokens, and 1.2 for E5, which reads 512. The main model and MPNet produce
-exactly the same chunks: they share the same tokenizer and the same input limit. On
-the CPU of the laptop, embedding 1,000 descriptions took about 65~seconds with the
-main model and four to five times longer with the two larger models (768
-dimensions). These times come from a sample of 200 offers and vary with the load of
-the machine, an earlier run giving values up to twice as high, so only their ratios
-are meaningful. They are weighed against ranking quality in
-Chapter~\ref{ch:evaluation}.
+Table~\ref{tab:embeddings} shows the effect. A description is cut into 3.4 chunks on average for
+the main model and for MPNet, 2.2 for the baseline, which reads 256 tokens, and 1.2 for E5, which
+reads 512. On the laptop's CPU, embedding 1,000 descriptions took about 65~seconds with the main
+model, and four to five times longer with the two larger models (768 dimensions). These times vary
+with the load of the machine, so only their ratios are meaningful. Chapter~\ref{ch:evaluation}
+weighs them against ranking quality.
 
 \subsection{Vector storage}
-Vectors are stored in PostgreSQL with the pgvector extension~\cite{pgvector}, in
-three tables: offer embeddings and candidate embeddings, with one row per document,
-model and field, and skill embeddings, with one row per model and normalized skill.
-For each of the four models, the database holds 906 vectors per offer field (892
-for the skills field, since 14 offers have no skill) and four vectors for each of
-the 34 test CVs. Three design choices keep this storage consistent:
+Vectors are stored in PostgreSQL with the pgvector extension~\cite{pgvector}, in three tables:
+offer vectors and candidate vectors, with one row per document, model and field, and skill vectors,
+with one row per model and skill. For each of the four models, the database holds 906 vectors per
+offer field (892 for the skills field, since 14 offers have no skill) and four vectors for each of
+the 34 test CVs. Three choices keep this storage consistent:
 \begin{itemize}
-  \item the \textbf{model name} is stored with every vector and every query filters
-  on it, so models of different sizes (384 and 768 dimensions) share the same tables
-  and changing model never mixes vectors from two models;
-  \item a \textbf{hash of the embedded text} is stored with every vector: when the
-  text of a field changes, only that field is embedded again;
-  \item the number of \textbf{chunks} is stored, for the analysis above.
+  \item the \textbf{model name} is stored with every vector and every query filters on it, so
+        models of different sizes share the same tables and vectors of two models are never mixed;
+  \item a \textbf{hash of the embedded text} is stored with every vector, so when a field changes,
+        only that field is embedded again;
+  \item the \textbf{number of chunks} is stored, for the analysis above.
 \end{itemize}
 
 % =====================================================================
 \section{Privacy and data protection}
 \label{sec:privacy}
-CVs are personal data. The measures taken throughout the pipeline are summarized
-in Table~\ref{tab:privacy}.
+CVs are personal data, so I took protection measures at every step of the pipeline.
+Table~\ref{tab:privacy} summarizes them.
 
 \begin{table}[H]
   \centering
@@ -656,72 +528,61 @@ in Table~\ref{tab:privacy}.
     \toprule
     \textbf{Measure} & \textbf{Implementation} \\
     \midrule
-    Consent & The 34 test CVs were collected with the explicit consent of their
-              owners, for this project only. \\
-    Local processing & Parsing (Ollama), embeddings (models in the local cache) and
-              storage run on the project machine; no CV text is sent to an external
-              service. \\
-    Redaction first & Name, emails, phones, links and street address are removed
-              before parsing (Section~\ref{sec:redaction}); they never reach the
-              language model, the database or the embeddings. \\
-    Minimal prompt & The contact and interests sections are never sent to the
-              language model. \\
-    Pseudonymous identifiers & Each CV is referred to by \texttt{cv\_} followed by
-              the first 8 hexadecimal characters of the SHA-256 hash of its file
-              name. The mapping file that links identifiers to file names, which
-              often contain the candidate's name, stays on the local machine and is
-              never committed or shared. \\
-    No data in the repository & CVs, offers and parsed profiles are excluded from
-              the Git repository. \\
-    Annotation & The annotation tool shows the redacted CV text and masks every word
-              of the detected name again, as a second layer. \\
-    Verification & A script checks, for every test CV, that no removed identifier
-              remains in the redacted text or the stored profile
-              (Table~\ref{tab:cv-redaction}). \\
-    Independent check & A second script, which does not reuse the redaction rules,
-              collects name candidates directly from the original files and searches
-              every stored profile for them (see below). \\
+    Consent & The 34 test CVs were collected with the explicit consent of their owners, for
+              this project only. \\
+    Local processing & Parsing, embeddings and storage run on the project machine; no CV text
+              is sent to an external service. \\
+    Redaction first & Name, emails, phones, links and street address are removed before parsing
+              (Section~\ref{sec:redaction}); they never reach the language model, the database
+              or the vectors. \\
+    Minimal prompt & The contact and interests sections are never sent to the language model. \\
+    Pseudonymous identifiers & Each CV is named \texttt{cv\_} followed by 8 characters of the
+              hash of its file name. The file that links these names to the original files
+              stays on the local machine and is never shared. \\
+    No data in the repository & CVs, offers and parsed profiles are excluded from the Git
+              repository. \\
+    Annotation & The annotation tool shows the redacted CV text and masks the detected name
+              again, as a second layer. \\
+    Verification & A script checks, for every test CV, that no removed identifier remains in the
+              redacted text or the stored profile (Table~\ref{tab:cv-redaction}). \\
+    Independent check & A second script, which does not reuse the redaction rules, collects name
+              candidates from the original files and searches every stored profile for them. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The audit of Section~\ref{sec:redaction} showed why verification matters: rules
-written from a few CVs failed on templates that had not been seen, and only a
-systematic check on every CV revealed it. The check is now part of the statistics
-script and is rerun whenever CVs are added.
+The audit of Section~\ref{sec:redaction} showed why verification matters: rules written from a few
+CVs failed on templates I had not seen, and only a systematic check revealed it. However, that
+check searches for the identifiers the redaction itself removed, so it cannot see a name that the
+redaction never found. The independent check closes this gap. It reads the first page of each
+original CV, takes as name candidates the start of every email address and the words of the short
+lines at the top of the page, and searches the 34 stored profiles for them. No candidate's name was
+found in any profile. The only matches were place or institution names that belong in the profiles,
+such as the city of Ben Arous.
 
-That check, however, searches for the identifiers that the redaction itself
-removed, so it cannot see a name that the redaction never located. The independent
-check closes this gap. It reads the first page of each original CV, takes as name
-candidates the local part of every email address and the words of the short lines
-at the top of the page, and searches the 34 stored profiles for each candidate,
-regardless of accents and case. No candidate's name was found in any profile. The
-only name-like matches were place or institution names that belong in the profiles
-(the city of Ben Arous, a school and an accounting firm named after a person), and
-the names otherwise appear only in the local mapping file, which holds them by
-design.
-
-\paragraph{Pseudonymization, not anonymization.} The stored profiles carry no direct
-identifier, but they are pseudonymized rather than anonymized: the mapping file can
-link each identifier back to its owner, and the free-text fields (summary,
-experience) keep indirect details, such as an employer, a city and dates, that could
-let someone who knows a candidate recognize the profile. This is the distinction
-drawn by the GDPR between pseudonymized data, which remain personal data, and
-anonymous data~\cite{gdpr2016}, and the CVs are handled as personal data in the
-sense of the Tunisian law on personal data protection~\cite{tunisia2004law}: they
-are processed only for this project, on the project machine, and are never
-published. Removing the indirect details as well would also remove the experience
-descriptions that the matching relies on, so this residual risk is accepted and
-contained by keeping all CV data local.
+\paragraph{Pseudonymization, not anonymization.} The stored profiles carry no direct identifier,
+but they are pseudonymized rather than anonymized. The mapping file can link each profile back to
+its owner, and the free-text fields (summary, experience) keep indirect details, such as an
+employer, a city and dates, that could let someone who knows a candidate recognize the profile. The
+GDPR makes the same distinction: pseudonymized data are still personal data~\cite{gdpr2016}. I
+therefore handle the CVs as personal data in the sense of the Tunisian law on personal data
+protection~\cite{tunisia2004law}: they are processed only for this project, on the project machine,
+and are never published. Removing the indirect details as well would also remove the experience
+descriptions that matching relies on, so I accept this remaining risk and contain it by keeping all
+CV data local.
 
 % =====================================================================
 \section*{Conclusion}
-At the end of the data preparation phase, the project has a clean catalog of 906
-job offers, each with its language requirements and a median of four required and
-two nice-to-have skills extracted by a local model and filtered by rules; 34 structured candidate profiles,
-pseudonymized, with every direct identifier removed and verified to be absent;
-4,092 distinct skills weighted by their rarity and comparable across languages
-through calibrated thresholds; and, for each of four embedding models, one vector
-per field of every offer and CV, computed by chunking so that no text is truncated.
-Every step is incremental and can be rerun on its own when the catalog grows. The
-next chapter builds the recommendation models on these representations.
+At the end of this phase, the data is ready for modeling:
+\begin{itemize}
+  \item a clean catalog of 906 job offers, each with its language requirements and a median of four
+        required and two nice-to-have skills, extracted by a local model and filtered by rules;
+  \item 34 structured candidate profiles, pseudonymized, with every direct identifier removed and
+        checked;
+  \item 4,092 distinct skills, weighted by their rarity and comparable across languages thanks to
+        calibrated thresholds;
+  \item for each of the four embedding models, one vector per field of every offer and CV, computed
+        in chunks so that no text is cut.
+\end{itemize}
+Every step is incremental and can run again on its own when the catalog grows. The next chapter
+builds the recommendation models on top of these representations.
