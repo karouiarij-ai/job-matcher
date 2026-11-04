@@ -32,3 +32,4 @@ scratch_*.py
 report_notes.md
 backend/before_*.txt
 backend/after_*.txt
+/*.pdf
