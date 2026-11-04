@@ -34,3 +34,7 @@ skinparam ComponentBorderColor black
 skinparam ComponentBackgroundColor #F2F2F2
 skinparam ArtifactBackgroundColor white
 skinparam ArtifactBorderColor black
+skinparam CloudBackgroundColor white
+skinparam CloudBorderColor black
+skinparam StorageBackgroundColor white
+skinparam StorageBorderColor black

@@ -1,27 +1,22 @@
-\chapter{Deployment}
+\chapter{Design and Deployment}
 \label{ch:deployment}
 
 \section*{Introduction}
-The previous chapters produced a catalog of job offers, structured candidate
-profiles and a ranking configuration chosen on a labeled test set. The
-deployment phase turns them into an application that a candidate can use: a
-web interface where a CV is uploaded, reviewed and matched against offers that
-are refreshed every day. This chapter describes the overall architecture and
-the technology stack (Sections~\ref{sec:architecture}
-and~\ref{sec:stack}), the REST API that exposes the pipeline
-(Section~\ref{sec:api}), the user interface (Section~\ref{sec:ui}), the
-protection of accounts and personal data (Section~\ref{sec:security}), and the
-packaging of the whole system with Docker Compose
-(Section~\ref{sec:containerization}).
+The previous chapters produced a catalog of offers, structured candidate profiles and a ranking
+configuration chosen on a labeled test set. In this last phase, I turn them into an application that
+a candidate can actually use: a CV is uploaded, reviewed, and matched every day against fresh offers.
+This chapter covers the software side of the project. I first present the architecture and justify my
+technology choices. I then describe the detailed design with UML diagrams: the data model and the
+main scenarios. Next come the API, the user interface and the security of accounts. I end with how I
+tested the system and how it is packaged and deployed with Docker Compose.
 
 % =====================================================================
 \section{System architecture}
 \label{sec:architecture}
 
-The system has five components (Figure~\ref{fig:architecture}): the web
-interface, the API, the database, the daily refresh, and the local language
-model. The API and the daily refresh share the same Python code base and the
-same container image, but run as two separate processes.
+The system has five components (Figure~\ref{fig:architecture}): the web interface, the API, the
+database, the daily refresh, and the local language model. The API and the daily refresh share the
+same Python code and the same container image, but they run as two separate processes.
 
 \begin{figure}[H]
   \centering
@@ -69,91 +64,186 @@ same container image, but run as two separate processes.
     \draw[arr] (sched.south east) .. controls +(1.5,-1.0) and +(-0.5,-1.4) ..
       node[lab, pos=0.55, below] {offer skills} (ollama.south);
   \end{tikzpicture}
-  \caption{Overall system architecture. Solid boxes are the containers of the
-           Compose deployment; dashed boxes run outside it.}
+  \caption{Overall system architecture. Solid boxes are the containers of the Compose deployment;
+           dashed boxes run outside it.}
   \label{fig:architecture}
 \end{figure}
 
-\paragraph{Web interface.} The Angular application runs in the browser and
-can be installed as a progressive web app. In production, nginx serves its
-compiled files and forwards every request under \texttt{/api} to the API, so
-the page and the API share one origin: the session cookie needs no
-cross-origin configuration, and the browser never talks to the API port
-directly.
+\paragraph{Web interface.} The Angular application runs in the browser and can be installed as a
+progressive web app. In production, nginx serves its compiled files and forwards every request under
+\texttt{/api} to the API. The page and the API therefore share one address, so the session cookie
+needs no cross-origin setup, and the browser never talks to the API port directly.
 
-\paragraph{API.} A single FastAPI service exposes the application and runs the machine-learning modules of
-Chapters~\ref{ch:data-preparation} and~\ref{ch:modeling} in the same
-process. The embedding models are loaded once at start-up and kept in
-memory, so ranking the catalog for a CV costs about 27~ms
-(Section~\ref{sec:final-config}). Parsing an uploaded CV takes close to a
-minute on the CPU (Table~\ref{tab:cv-parsing}), so it runs as a background task and the upload request
-returns at once (Section~\ref{sec:api}).
+\paragraph{API.} A single FastAPI service exposes the application and runs the machine learning code of
+Chapters~\ref{ch:data-preparation} and~\ref{ch:modeling} in the same process. The embedding models are
+loaded once at start-up and kept in memory, so ranking the catalog for a CV takes a few tens of
+milliseconds. Parsing an uploaded CV takes close to a minute on the CPU (Table~\ref{tab:cv-parsing}),
+so it runs as a background task and the upload request returns at once (Section~\ref{sec:api}).
 
-\paragraph{Database.} PostgreSQL stores the offers, candidates, accounts,
-sessions and logged reactions; the pgvector extension stores the embeddings
-of every offer field and CV field next to the rows they describe, so a
-ranking is one SQL query that joins the filters, the vectors and the offer
-details.
+\paragraph{Database.} PostgreSQL stores the offers, candidates, accounts, sessions and reactions. The
+pgvector extension stores the vectors next to the rows they describe, so a ranking is a single SQL query
+that combines the filters, the vectors and the offer details.
 
-\paragraph{Daily refresh.} A separate process runs the collection pipeline
-of Section~\ref{sec:offer-pipeline} once a day: new offers of the Keejob
-sitemap are scraped, cleaned, deduplicated, their skills extracted and their
-fields embedded with the four models; offers that left the sitemap or passed
-their closing date are deactivated. Keeping it out of the API means a long
-refresh never slows down a candidate's request, and a PostgreSQL advisory lock
-guarantees two refreshes never overlap. An offer becomes visible to the
-recommender only once it is embedded, so a refresh that fails half-way never
-shows half-processed offers; every run and the outcome of each of its steps
-are logged and shown in the administrator laboratory.
+\paragraph{Daily refresh.} A separate process runs the collection pipeline of
+Section~\ref{sec:offer-pipeline} once a day. Keeping it out of the API means that a long refresh never
+slows down a candidate's request.
 
-\paragraph{Local language model.} Ollama runs on the host machine, outside
-the containers, and serves qwen2.5:3b for CV parsing and offer skill
-extraction. No CV text leaves the machine (Section~\ref{sec:privacy}).
+\paragraph{Local language model.} Ollama runs on the host machine, outside the containers, and serves
+qwen2.5:3b for CV parsing and offer skill extraction. No CV text leaves the machine
+(Section~\ref{sec:privacy}).
 
 % =====================================================================
-\section{Technology stack}
+\section{Technology choices}
 \label{sec:stack}
 
-Table~\ref{tab:stack} lists the technologies of each layer. All of them are
-free and open source, and the whole system runs on one laptop without a GPU.
+All the technologies I used are free and open source, and the whole system runs on one laptop without a
+GPU. Table~\ref{tab:stack} lists them, with the main alternative I considered and the reason for my
+choice.
 
 \begin{table}[H]
   \centering
-  \caption{Technology stack}
+  \caption{Technology choices and their justification}
   \label{tab:stack}
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+  \small\setstretch{1.0}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Layer} & \textbf{Technologies} \\
+    \textbf{Layer} & \textbf{Choice} & \textbf{Alternative} & \textbf{Why this choice} \\
     \midrule
-    Front end   & Angular 22, Angular Material, Transloco (French and English),
-                  Angular service worker (progressive web app) \\
-    Backend API & Python 3.12, FastAPI, Uvicorn, Pydantic, psycopg 3 with a
-                  connection pool \\
-    Machine learning & sentence-transformers (PyTorch, CPU), scikit-learn
-                  (TF-IDF), Ollama with qwen2.5:3b \\
-    Document processing & PyMuPDF, python-docx, Tesseract OCR, langdetect \\
-    Scraping    & requests, BeautifulSoup, lxml; APScheduler for the daily
-                  schedule \\
-    Storage     & PostgreSQL 16 with pgvector; file storage for uploaded CVs \\
-    Security    & argon2-cffi (Argon2id), HttpOnly session cookies \\
-    Deployment  & Docker Compose, nginx \\
-    Quality     & pytest (backend), Angular unit tests, Playwright (screenshots) \\
+    Backend API & Python 3.12, FastAPI, Uvicorn, Pydantic
+      & Spring Boot, Flask
+      & The machine learning code is in Python, so the API runs it in the same process with no extra
+        service. FastAPI validates every request with Pydantic and generates the API documentation. \\
+    Front end & Angular 22, Angular Material, Transloco
+      & React
+      & A complete framework (routing, forms, HTTP, tests) that I already master; ready-made accessible
+        components; French and English translations. \\
+    Mobile & Progressive web app (Angular service worker)
+      & Native Android app
+      & One code base for computer and phone, installable from the browser, no app store. \\
+    Database & PostgreSQL 16 + pgvector
+      & A separate vector database (FAISS, Qdrant)
+      & Offers, profiles and vectors in one place: one SQL query filters and ranks, with transactions
+        and no synchronization between two stores. \\
+    Embeddings & sentence-transformers (PyTorch, CPU)
+      & Paid embedding APIs
+      & Free models that run locally: no cost and no CV text sent outside. \\
+    Language model & Ollama with qwen2.5:3b
+      & Cloud LLM APIs
+      & Free, local and private; output constrained by a JSON schema; twice as fast as the 7B version. \\
+    Keyword baseline & scikit-learn (TF-IDF)
+      & Elasticsearch
+      & Enough for a catalog of about a thousand offers, with no extra server. \\
+    Documents & PyMuPDF, python-docx, Tesseract OCR, langdetect
+      & Paid parsing services
+      & Gives the positions of text blocks, needed to read two-column CVs; works offline. \\
+    Scraping & requests, BeautifulSoup, lxml
+      & Playwright, Scrapy
+      & Keejob serves static HTML, so a browser is not needed. \\
+    Scheduling & APScheduler
+      & cron, Celery
+      & Runs in Python, catches up a run missed while the laptop was asleep, with no message broker. \\
+    Security & argon2-cffi (Argon2id), HttpOnly cookies
+      & JSON Web Tokens
+      & See Section~\ref{sec:security}. \\
+    Deployment & Docker Compose, nginx
+      & Kubernetes
+      & One command on one machine, which is the size of the project. \\
+    Quality & pytest, Angular unit tests, Playwright, Git
+      & --
+      & Automated tests at every level; screenshots of the report taken by a script. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 % =====================================================================
+\section{Detailed design}
+\label{sec:design}
+
+This section describes the design with UML diagrams. The diagrams are written as text with PlantUML and
+kept in the repository next to the report, so they can be updated with the code.
+
+\subsection{Data model}
+\label{sec:class-diagram}
+
+Figure~\ref{fig:class-diagram} shows the classes of the data model, which match the tables of the
+database. A few points deserve an explanation:
+\begin{itemize}
+  \item a \textbf{User} can own several \textbf{Candidates}, one per uploaded CV. The test-set CVs have
+        no owner, which is why the association is optional on the user side;
+  \item the vectors are separate classes (\textbf{CandidateEmbedding}, \textbf{OfferEmbedding}), with one
+        object per model and per field. This lets several models live side by side, and the text hash
+        tells when a vector must be recomputed;
+  \item \textbf{SkillEmbedding} stores one vector per model and per normalized skill, shared by all offers
+        and CVs, so each skill is embedded only once;
+  \item a \textbf{Feedback} records each reaction with the rank, the score and the configuration shown, so
+        the reactions can later be compared per configuration. An undo is itself a feedback that points to
+        the reaction it cancels, so nothing is ever deleted;
+  \item an \textbf{Offer} can be the duplicate of another one, and a \textbf{ScrapeRun} logs each refresh
+        with statistics for every step.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{uml/class_diagram.pdf}
+  \caption{Class diagram of the data model}
+  \label{fig:class-diagram}
+\end{figure}
+
+\subsection{Uploading and parsing a CV}
+Figure~\ref{fig:seq-upload} shows what happens when a candidate uploads a CV. The key design choice is
+that parsing runs in the background. The API checks the file, creates the candidate and answers
+\texttt{202 Accepted} right away. The interface then asks for the status every few seconds and shows the
+real step reached: reading, understanding with the language model, or computing the vectors. A file
+already uploaded by the same user is not parsed twice.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{uml/seq_upload.pdf}
+  \caption{Sequence diagram: uploading and parsing a CV}
+  \label{fig:seq-upload}
+\end{figure}
+
+\subsection{Getting recommendations}
+Figure~\ref{fig:seq-recommend} shows how the deck of cards is built with the configuration of
+version~1.1. The API first checks that the CV belongs to the signed-in user and is ready. A single
+database query then applies the hard filters and computes the field similarities of every eligible
+offer. The TF-IDF index, kept in memory, adds the keyword similarity. The scores are normalized,
+combined and lowered by the penalties, and the offers are ordered by this hybrid score. Each card keeps
+the absolute score of version~1.0 for display, with its explanation. When the candidate swipes a card,
+the reaction is logged with its rank and score.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{uml/seq_recommend.pdf}
+  \caption{Sequence diagram: getting recommendations and reacting to a card}
+  \label{fig:seq-recommend}
+\end{figure}
+
+\subsection{Refreshing the catalog}
+Figure~\ref{fig:seq-refresh} shows the daily refresh. The scheduler starts the pipeline at 12:30. A
+PostgreSQL lock guarantees that two runs never overlap. New offers are collected slowly, expired ones are
+deactivated, and new offers only become visible once their skills and vectors exist. A run that fails
+half-way therefore never shows a half-processed offer, and the next run finishes the work. Every run is
+logged, and the administrator area shows the history.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{uml/seq_refresh.pdf}
+  \caption{Sequence diagram: daily refresh of the catalog}
+  \label{fig:seq-refresh}
+\end{figure}
+
+% =====================================================================
 \section{Backend API}
 \label{sec:api}
 
-The API follows REST conventions and is grouped into four routers by
-audience (Table~\ref{tab:api}). FastAPI generates its OpenAPI description
-from the code, and the interactive documentation at \texttt{/docs} served as
-the contract between the backend and the Angular client.
+The API follows REST conventions and is split into four groups by audience (Table~\ref{tab:api}).
+FastAPI generates its OpenAPI description from the code, and the interactive documentation at
+\texttt{/docs} served as the contract between the backend and the Angular client.
 
 \begin{table}[H]
   \centering
-  \caption{Main API endpoints (paths relative to each router's prefix)}
+  \caption{Main API endpoints (paths relative to each group's prefix)}
   \label{tab:api}
   \small
   \begin{tabularx}{\textwidth}{@{}l>{\ttfamily\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}X@{}}
@@ -171,7 +261,7 @@ the contract between the backend and the Angular client.
     PUT   & /\{id\}/profile & Save the reviewed profile; re-embeds the changed fields \\
     GET   & /\{id\}/recommendations & Top-$k$ explained offers, with city, contract and
                                      minimum-score filters \\
-    POST  & /\{id\}/feedback & Log a like, pass, save or open \\
+    POST  & /\{id\}/feedback & Log a like, dismiss, save or open \\
     POST  & /\{id\}/feedback/\{event\}/\allowbreak undo & Undo the last reaction \\
     GET   & /\{id\}/saved, /\{id\}/liked & Saved and liked offers \\
     \midrule
@@ -190,74 +280,55 @@ the contract between the backend and the Angular client.
 
 Four design choices shape the API:
 \begin{itemize}
-  \item \textbf{Asynchronous CV processing.} Parsing with the local LLM takes
-        about a minute, longer than an HTTP request should wait. The upload
-        endpoint only validates and stores the file, answers
-        \texttt{202 Accepted} with the new candidate, and starts a background
-        task. The client polls the candidate, whose \texttt{stage} field
-        reports the real step reached (queued, reading, understanding,
-        embedding); this is what the upload page displays. One CV is processed
-        at a time, because Ollama runs one model on the CPU. CVs interrupted by
-        a server stop are marked as failed at the next start-up and can be
+  \item \textbf{Background processing of CVs.} Parsing takes about a minute, longer than an HTTP request
+        should wait, so the upload only validates and stores the file, then starts a background task
+        (Figure~\ref{fig:seq-upload}). One CV is processed at a time, because Ollama runs one model on
+        the CPU. CVs interrupted by a server stop are marked as failed at the next start and can be
         uploaded again.
-  \item \textbf{Validation at the boundary.} Every request and response body
-        is a Pydantic model, so malformed input is rejected with a clear
-        \texttt{422} before reaching the pipeline. An upload is accepted only
-        if it is at most 5~MB and if its extension \emph{and} its first bytes
-        agree (\texttt{\%PDF} for a PDF, a ZIP header for a DOCX). The same
-        file uploaded twice by one account returns the existing candidate
-        instead of being parsed again; uploaded by two accounts, it gives two
-        separate candidates, so nobody can obtain another person's profile by
+  \item \textbf{Validation at the entrance.} Every request and response body is a Pydantic model, so
+        malformed input is rejected with a clear \texttt{422} error before it reaches the pipeline. An
+        upload is accepted only if it is at most 5~MB and if its extension \emph{and} its first bytes
+        agree (\texttt{\%PDF} for a PDF, a ZIP header for a DOCX). The same file uploaded by two
+        accounts gives two separate candidates, so nobody can obtain another person's profile by
         uploading the same file.
-  \item \textbf{Explicit states.} Asking for the recommendations of a CV that
-        is still being processed returns \texttt{409 Conflict} rather than an
-        empty list, and an unknown or foreign CV returns \texttt{404}, so the
-        interface can show the right message in each case.
-  \item \textbf{One ranking code path.} The candidate route ranks with the
-        final configuration, read from the server settings; the laboratory
-        route calls the same ranking function with the configuration chosen
-        on the page. The administrator therefore sees exactly the rankings a
-        candidate would get with each setting, and the offers already swiped
-        are left out of the candidate deck by default.
+  \item \textbf{Clear states.} Asking for the recommendations of a CV still being processed returns
+        \texttt{409 Conflict} rather than an empty list, and an unknown or foreign CV returns
+        \texttt{404}, so the interface can show the right message.
+  \item \textbf{One ranking code.} The candidate route ranks with the configuration read from the server
+        settings; the laboratory route calls the same ranking function with the configuration chosen on
+        the page. The administrator therefore sees exactly what a candidate would get with each setting.
 \end{itemize}
 
 % =====================================================================
 \section{User interface}
 \label{sec:ui}
 
-The interface is an Angular single-page application built with Angular
-Material. It has two audiences: \emph{candidates}, who upload a CV and browse
-the offers ranked for it with the configuration chosen in
-Section~\ref{sec:final-config}, and the \emph{administrator}, who gets a
-laboratory to compare every configuration of Chapter~\ref{ch:modeling} on any
-CV. The screenshots in this section were taken by a script (Playwright) on
-the running application with the real catalog and the author's own
-account, at phone (390~px) and desktop (1440~px) widths.
+The interface is an Angular single-page application built with Angular Material. It has two audiences:
+\emph{candidates}, who upload a CV and browse the offers ranked for it, and the \emph{administrator},
+who gets a laboratory to compare every configuration on any CV. The screenshots of this section were
+taken by a script (Playwright) on the running application with the real catalog and my own account, at
+phone (390~px) and desktop (1440~px) widths. They were taken with version~1.0. Version~1.1 only changes
+the order of the offers, so the cards look the same.
 
 Four principles guided the design:
 \begin{itemize}
-  \item \textbf{Explain every recommendation.} A score alone does not tell a
-        candidate whether to apply. Every card shows the skills the candidate
-        already has, the skills still missing, and how the score was built
-        (Section~\ref{sec:explainability}).
-  \item \textbf{One decision at a time.} Offers are shown as a deck of cards,
-        as in swipe-based job apps, instead of a long result list: the
-        candidate judges one offer, reacts, and the next one comes up. Each
-        reaction is also logged as an implicit relevance signal.
-  \item \textbf{The candidate stays in control of the profile.} What the
-        local LLM extracted from the CV is shown for review and correction
-        before it is used for matching.
-  \item \textbf{Same product on every device.} The layout adapts to phones
-        and desktops, supports light and dark themes, and runs in French or
-        English.
+  \item \textbf{Explain every recommendation.} A score alone does not tell a candidate whether to apply.
+        Every card shows the skills the candidate has, the skills still missing, and how the score was
+        built (Section~\ref{sec:explainability}).
+  \item \textbf{One decision at a time.} Offers are shown as a deck of cards, as in swipe-based job apps,
+        instead of a long list: the candidate judges one offer, reacts, and the next one comes up. Each
+        reaction is also logged as a signal of relevance.
+  \item \textbf{The candidate controls the profile.} What the language model extracted from the CV is
+        shown for review and correction before it is used.
+  \item \textbf{The same product on every device.} The layout adapts to phones and computers, offers
+        light and dark themes, and runs in French or English.
 \end{itemize}
 
 \subsection{Home page and accounts}
 
-The home page (Figure~\ref{fig:ui-home}) states what the service does in
-three steps and shows an example match card, drawn by the same component as
-the real cards, so a visitor sees exactly what a candidate gets before
-signing up. The example uses the real weights of the final configuration.
+The home page (Figure~\ref{fig:ui-home}) explains the service in three steps and shows an example match
+card, drawn by the same component as the real cards, so a visitor sees exactly what a candidate gets
+before signing up.
 
 \begin{figure}[H]
   \centering
@@ -266,52 +337,41 @@ signing up. The example uses the real weights of the final configuration.
   \label{fig:ui-home}
 \end{figure}
 
-An account is required before uploading a CV, because a CV is personal
-data: each CV belongs to one account, and the API answers ``not found'' to
-anyone else who asks for it. Failed sign-ins show one generic message
-(Figure~\ref{fig:ui-sign-in}), which does not reveal whether the address has
-an account, and repeated failures on one address are throttled. The security
-measures behind these screens are detailed in Section~\ref{sec:security}.
+An account is required before uploading a CV, because a CV is personal data: each CV belongs to one
+account, and the API answers ``not found'' to anyone else. A failed sign-in shows one general message
+(Figure~\ref{fig:ui-sign-in}), which does not reveal whether the address has an account, and repeated
+failures on one address are slowed down. Section~\ref{sec:security} details these measures.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{ui/ui_sign_in_error.png}
-  \caption{Sign-in page after a failed attempt: one message whether the
-           address or the password is wrong}
+  \caption{Sign-in page after a failed attempt: one message whether the address or the password is
+           wrong}
   \label{fig:ui-sign-in}
 \end{figure}
 
 \subsection{Profile review}
 
-After the upload, the page follows the real stages of the background task
-(reading the file, understanding it with the local LLM, computing the
-embeddings), reported by the API as the work progresses, then opens the profile review (Figure~\ref{fig:ui-profile}). Skills,
-degrees and languages are editable chips. Each position carries its own
-start and end dates, and a timeline shows how the years of
-experience are counted: overlapping positions count only once, with the
-same interval merging as the parser (Section~\ref{sec:cv-parsing}). Saving
-the profile re-embeds only the fields whose text changed, so the next
-ranking uses the corrected profile at a small cost; the original text of the CV is kept unchanged.
+After the upload, the page follows the real steps of the background task, then opens the profile review
+(Figure~\ref{fig:ui-profile}). Skills, degrees and languages are editable chips. Each position has its
+own start and end dates, and a timeline shows how the years of experience are counted: overlapping
+positions count only once, as in the parser. Saving the profile recomputes only the vectors of the
+fields that changed, so the next ranking uses the corrected profile at a small cost.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{ui/ui_profile.png}
-  \caption{Profile review: editable skills, positions with their dates and
-           the experience timeline}
+  \caption{Profile review: editable skills, positions with their dates and the experience timeline}
   \label{fig:ui-profile}
 \end{figure}
 
 \subsection{Match cards}
 
-The deck (Figure~\ref{fig:ui-matches}) shows one offer per card, ranked by
-the final configuration: late fusion with cosine similarity of the skill
-lists, the experience and education penalties, and the hand-set weights on
-the multilingual MiniLM. The front of the card answers the first questions
-a candidate has: the score out of 100 as a ring, the rank, the offer's
-title, company, city, contract and work mode, then a summary of the skills
-the candidate has and the skills to build. The candidate likes, passes or
-saves the offer by swiping the card (right, left, up), with the buttons
-under it, or with the keyboard arrows; the last reaction can be undone.
+The deck (Figure~\ref{fig:ui-matches}) shows one offer per card. The front of the card answers the first
+questions a candidate has: the score out of 100 in a ring, the rank, the offer's title, company, city,
+contract and work mode, then a summary of the skills the candidate has and the skills to build. The
+candidate likes, dismisses or saves the offer by swiping the card (right, left, up), with the buttons
+under it, or with the keyboard arrows, and the last reaction can be undone.
 
 \begin{figure}[H]
   \centering
@@ -320,23 +380,15 @@ under it, or with the keyboard arrows; the last reaction can be undone.
   \label{fig:ui-matches}
 \end{figure}
 
-The card never scrolls inside itself, which would conflict with the swipe
-gesture. The full information is one tap away, in a panel that opens as a
-dialog on desktop and as a bottom sheet on phones:
+The card never scrolls inside itself, which would conflict with the swipe gesture. The full information
+is one tap away, in a panel that opens as a dialog on a computer and as a bottom sheet on a phone:
 \begin{itemize}
-  \item \textbf{The offer} (Figure~\ref{fig:ui-details}): sector, city,
-        contract, work mode, salary when disclosed, publication and closing
-        dates, the languages the offer requires compared with the CV, and the
-        full description. A link opens the original listing on Keejob.
-  \item \textbf{Why this offer} (Figure~\ref{fig:ui-why}): every required
-        skill, matched or missing (dashed outlines mark nice-to-have
-        skills), the experience and education requirements with the penalty
-        they apply, and the score broken down by field. This breakdown is the
-        weighted sum of Equation~\eqref{eq:late-fusion}, which only late
-        fusion can provide. In the final configuration, the contribution of the
-        skills is the cosine of the two skill lists; the matched and missing
-        skills listed next to it detail that comparison skill by skill, with
-        the matching rules of Section~\ref{sec:skill-matching}.
+  \item \textbf{The offer} (Figure~\ref{fig:ui-details}): sector, city, contract, work mode, salary when
+        given, publication and closing dates, the languages the offer requires compared with the CV, and
+        the full description. A link opens the original offer on Keejob.
+  \item \textbf{Why this offer} (Figure~\ref{fig:ui-why}): every required skill, matched or missing, the
+        experience and education requirements with the penalty they apply, and the score broken down by
+        field, as in Equation~\eqref{eq:late-fusion}.
 \end{itemize}
 
 \begin{figure}[H]
@@ -357,23 +409,18 @@ dialog on desktop and as a bottom sheet on phones:
   \label{fig:ui-panel}
 \end{figure}
 
-In the example of Figure~\ref{fig:ui-why}, the first offer for the author's
-Full Stack Java profile is an infrastructure and security position with a
-score of only 46/100: the candidate has 2 of its 9 required skills and less
-experience than requested. The explanation makes such a weak first match
-understandable instead of misleading: the live catalog held few Java
-offers at that moment, and the card shows it rather than hiding it behind a
-high score.
+In the example of Figure~\ref{fig:ui-why}, the first offer for my Full Stack Java profile is an
+infrastructure and security position with a score of only 46/100: I have 2 of its 9 required skills and
+less experience than requested. The explanation makes such a weak first match understandable instead of
+misleading: the live catalog held few Java offers at that moment, and the card shows it rather than
+hiding it behind a high score.
 
 \subsection{Filters and saved offers}
 
-The filters (Figure~\ref{fig:ui-filters}) restrict the deck by city,
-contract type and minimum score, the hard filters and threshold of
-Section~\ref{sec:filtering}. Each choice shows the number of offers it
-keeps in the catalog, so a candidate never builds a filter that returns
-nothing. The saved offers page (Figure~\ref{fig:ui-saved}) gathers the
-offers kept for later and the liked ones, each with a link to the original
-listing, where the candidate applies.
+The filters (Figure~\ref{fig:ui-filters}) restrict the deck by city, contract type and minimum score.
+Each choice shows how many offers it keeps, so a candidate never builds a filter that returns nothing.
+The saved offers page (Figure~\ref{fig:ui-saved}) gathers the offers kept for later and the liked ones,
+each with a link to the original offer, where the candidate applies.
 
 \begin{figure}[H]
   \centering
@@ -394,18 +441,15 @@ listing, where the candidate applies.
 
 \subsection{Phones, themes and languages}
 
-On phones, the navigation moves to a tab bar at the bottom of the screen,
-within reach of the thumb, and the card fills the width
-(Figure~\ref{fig:ui-phone}). The application can be installed on the home
-screen as a progressive web app, and it detects when the connection is lost.
-Light and dark themes follow the system setting and can be switched by hand.
+On a phone, the navigation moves to a tab bar at the bottom of the screen, within reach of the thumb, and
+the card fills the width (Figure~\ref{fig:ui-phone}). The application can be installed on the home
+screen as a progressive web app, and it shows a clear page when the connection is lost. Light and dark
+themes follow the system setting and can be switched by hand.
 
-The interface is available in French and English (Transloco). It opens in
-the browser's language, and a signed-in user's choice is saved with the
-account. Offers and CVs are deliberately \emph{not} translated: a translated
-offer would no longer be the text the recruiter published, and the
-multilingual embedding model already matches a French CV with an English
-offer and the reverse.
+The interface is available in French and English. It opens in the browser's language, and a signed-in
+user's choice is saved with the account. Offers and CVs are deliberately \emph{not} translated: a
+translated offer would no longer be the text the recruiter published, and the multilingual model already
+matches a French CV with an English offer.
 
 \begin{figure}[H]
   \centering
@@ -430,37 +474,30 @@ offer and the reverse.
 
 \subsection{Administrator laboratory}
 
-The laboratory, reserved to accounts with the administrator role, turns the
-experiments of Chapter~\ref{ch:evaluation} into an interactive tool for
-analysis and for the defense. The \emph{Compare} page
-(Figure~\ref{fig:ui-compare}) ranks one CV with two configurations side by
-side. One-click presets each change a single setting from the final
-configuration (fusion, model, skill scoring, rules), so any difference
-between the two columns comes from that setting alone. On a test-set CV,
-each offer carries its label from the ground truth, the page computes
-NDCG@10, P@10, R@10 and MRR for both columns on the frozen catalog, and
-arrows show how far each offer moved between the two rankings.
+The laboratory, reserved to accounts with the administrator role, turns the experiments of
+Chapter~\ref{ch:evaluation} into an interactive tool. The \emph{Compare} page
+(Figure~\ref{fig:ui-compare}) ranks one CV with two configurations side by side. One-click presets each
+change a single setting (fusion, model, skill scoring, rules), so any difference between the two columns
+comes from that setting alone; a ``v1.0 vs v1.1'' preset compares the two versions. On a test CV, each
+offer carries its label from the ground truth, the page computes the metrics for both columns, and arrows
+show how far each offer moved between the two rankings.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{ui/ui_lab_compare.png}
-  \caption{Laboratory: one test CV ranked by early fusion (A) and by the
-           final configuration (B), with the ground-truth labels and metrics}
+  \caption{Laboratory: one test CV ranked by early fusion (A) and by late fusion (B), with the
+           ground-truth labels and metrics}
   \label{fig:ui-compare}
 \end{figure}
 
-In Figure~\ref{fig:ui-compare}, for a full-stack engineer's CV, late fusion
-raises NDCG@10 from 0.40 to 0.52 and puts a relevant offer first (MRR from
-0.33 to 1.00), while early fusion ranks a non-relevant offer first. This is
-the per-CV view of the aggregate comparison of
-Section~\ref{sec:experiments}.
+In Figure~\ref{fig:ui-compare}, for a full-stack engineer's CV, late fusion raises NDCG@10 from 0.40 to
+0.52 and puts a relevant offer first (MRR from 0.33 to 1.00), while early fusion ranks a non-relevant
+offer first. This is the view, for one CV, of the comparison of Section~\ref{sec:experiments}.
 
-The \emph{Reactions} page (Figure~\ref{fig:ui-reactions}) aggregates the
-logged reactions per ranking configuration: the shares of liked, passed and
-saved cards, each with a 95\,\% Wilson confidence interval, and the average
-rank of the liked offers. It is the online signal planned from the start of
-the project. With only a few testers so far, the intervals overlap widely,
-and the page says so instead of declaring a winner.
+The \emph{Reactions} page (Figure~\ref{fig:ui-reactions}) groups the logged reactions per configuration:
+the shares of liked, dismissed and saved cards, each with a 95\,\% Wilson confidence interval, and the
+average rank of the liked offers. With only a few testers so far, the intervals overlap widely, and the
+page says so instead of declaring a winner.
 
 \begin{figure}[H]
   \centering
@@ -469,14 +506,13 @@ and the page says so instead of declaring a winner.
   \label{fig:ui-reactions}
 \end{figure}
 
+% =====================================================================
 \section{Account security}
 \label{sec:security}
 
-A CV contains a person's career, education and, before redaction, their
-contact details. Once the application accepts uploads from the public, every
-CV must be reachable only by the person who uploaded it. Accounts were added
-for this reason, and each measure in Table~\ref{tab:security} answers a
-specific attack.
+A CV contains a person's career, education and, before redaction, contact details. Once the application
+accepts uploads from the public, every CV must be reachable only by the person who uploaded it. I added
+accounts for this reason, and each measure of Table~\ref{tab:security} answers a specific attack.
 
 \begin{table}[H]
   \centering
@@ -487,74 +523,110 @@ specific attack.
     \toprule
     \textbf{Measure} & \textbf{Implementation} & \textbf{Attack prevented} \\
     \midrule
-    Password hashing & Argon2id (argon2-cffi defaults, the OWASP
-      recommendation), with a salt and the parameters stored in each hash;
-      older hashes are upgraded at the next sign-in &
-      Cheap brute force of a stolen users table \\
-    Password rules & 8 to 128 characters, not equal to the email address, no
-      composition rules (NIST SP 800-63B) &
-      Trivial passwords; unbounded hashing work \\
-    Session token & 256-bit random token in a cookie; only its SHA-256 is
-      stored, with a 30-day expiry &
-      Account takeover from a leaked sessions table \\
-    HttpOnly cookie & The token cannot be read by JavaScript &
-      Session theft by an injected script (XSS) \\
-    SameSite=Lax cookie & Another site cannot make the browser send the cookie
-      with a POST &
-      Cross-site request forgery (CSRF) \\
-    Uniform sign-in failure & Same message and same work for an unknown
-      address and a wrong password (a dummy hash is verified) &
-      Discovering who has an account \\
-    Sign-in throttle & 5 failures per address within 15 minutes, then
-      \texttt{429} with a waiting time &
-      Online password guessing \\
-    CV ownership & Every candidate route checks that the CV belongs to the
-      signed-in user and answers \texttt{404} otherwise &
-      Reading another person's CV by changing the identifier in the URL \\
-    Administrator role & The laboratory routes require the \texttt{admin} role,
-      checked on the server for the whole router &
-      A candidate reaching the test set or other users' data \\
-    Upload checks & Size limit, extension and file signature must agree &
-      Oversized or disguised files \\
+    Password hashing & Argon2id (argon2-cffi defaults, the OWASP recommendation), with a salt and the
+      parameters stored in each hash & Cheap brute force of a stolen users table \\
+    Password rules & 8 to 128 characters, not equal to the email address, no composition rules
+      (NIST SP 800-63B) & Trivial passwords; unbounded hashing work \\
+    Session token & 256-bit random token in a cookie; only its SHA-256 is stored, with a 30-day expiry
+      & Account takeover from a leaked sessions table \\
+    HttpOnly cookie & The token cannot be read by JavaScript & Session theft by an injected script
+      (XSS) \\
+    SameSite=Lax cookie & Another site cannot make the browser send the cookie with a POST
+      & Cross-site request forgery (CSRF) \\
+    Same sign-in failure & Same message and same work for an unknown address and a wrong password
+      & Discovering who has an account \\
+    Sign-in throttle & 5 failures per address within 15 minutes, then \texttt{429} with a waiting time
+      & Online password guessing \\
+    CV ownership & Every candidate route checks that the CV belongs to the signed-in user and answers
+      \texttt{404} otherwise & Reading another person's CV by changing the number in the address \\
+    Administrator role & The laboratory routes require the \texttt{admin} role, checked on the server
+      & A candidate reaching the test set or other users' data \\
+    Upload checks & Size limit, extension and file signature must agree & Oversized or disguised files \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Three choices deserve a justification.
+Three choices deserve a word of explanation.
 
-\paragraph{Server-side sessions rather than JSON Web Tokens.} A token stored in
-the browser's local storage can be read by any script running on the page,
-whereas an HttpOnly cookie cannot. A server-side session can also be ended at
-once (sign-out deletes its row), while a signed token stays valid until it
-expires. The cost, one indexed database lookup per request, is negligible next
-to the ranking itself. Because the token is long and random, a plain SHA-256
-hash is enough to protect it at rest; the slow Argon2id hash is only needed
-for passwords, which people choose and attackers can guess.
+\paragraph{Server sessions rather than JSON Web Tokens.} A token stored in the browser's local storage can
+be read by any script running on the page, whereas an HttpOnly cookie cannot. A server session can also
+be ended at once (signing out deletes it), while a signed token stays valid until it expires. The cost,
+one database lookup per request, is negligible next to the ranking. Because the token is long and random,
+a simple SHA-256 hash is enough to protect it; the slow Argon2id hash is only needed for passwords, which
+people choose and attackers can guess.
 
-\paragraph{Not found rather than forbidden.} Candidate identifiers are
-sequential, so a user could try the neighboring numbers. Answering
-\texttt{404} for a CV that exists but belongs to someone else, exactly as for
-a CV that does not exist, reveals nothing about other users. The test-set CVs
-have no owner and are reachable only from the laboratory. A verification
-script, run against the real database, checks these rules route by route
-(12 checks, all passed).
+\paragraph{Not found rather than forbidden.} Candidate identifiers are sequential, so a user could try the
+neighboring numbers. Answering \texttt{404} for a CV that exists but belongs to someone else, exactly as
+for a CV that does not exist, reveals nothing about other users.
 
-\paragraph{Limits of the prototype.} The throttle counter is kept in the
-memory of the API process: a restart resets it, which can only lift a limit,
-never open an account, and it is sufficient for a single API process. Email
-addresses are not verified, because the prototype has no mail server, and
-there is no password reset for the same reason. The cookie is marked
-\texttt{Secure} by a setting that must be turned on wherever the application
-is served over HTTPS. These points are listed among the perspectives.
+\paragraph{Limits of the prototype.} The throttle counter lives in the memory of the API process, so a
+restart resets it. Email addresses are not verified and there is no password reset, because the prototype
+has no mail server. The cookie must be marked \texttt{Secure} wherever the application is served over
+HTTPS. These points are listed among the perspectives.
 
 % =====================================================================
-\section{Containerization}
+\section{Testing and quality}
+\label{sec:testing}
+
+I tested the system at four levels, from single functions to the running application.
+
+\paragraph{Backend unit and integration tests.} The backend has 509 automated tests written with pytest,
+in 42 test files. I wrote them alongside the code and ran them throughout development. Table~\ref{tab:tests}
+shows how they are spread across the parts of the system. Many tests reproduce a real case met during the
+project, such as a CV layout that broke the name detection or a date format the rules did not read, so the
+same problem cannot come back.
+
+\begin{table}[H]
+  \centering
+  \caption{Automated backend tests by part of the system}
+  \label{tab:tests}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+    \toprule
+    \textbf{Part} & \textbf{What is tested} & \textbf{Tests} \\
+    \midrule
+    Offer collection & Cleaning, language codes, skill extraction, refresh, expiry, run log & 58 \\
+    CV processing & Text extraction, two-column layouts, sections, dates, parsing, profile editing,
+      uploads & 111 \\
+    Matching & Embeddings, skill matching, TF-IDF, early and late fusion, rules, hybrid, explanations,
+      learned weights & 147 \\
+    Evaluation & Metrics, experiments, annotation tools, agreement, pooling, parsing evaluation, error
+      analysis, statistics & 137 \\
+    Application & Accounts, access control, reactions, laboratory & 56 \\
+    \midrule
+    \textbf{Total} & & \textbf{509} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Front-end tests.} The Angular application has 200 unit tests in 19 test files. They cover the
+services (authentication, API client, installation as an app) and the main components.
+
+\paragraph{Access control check.} A dedicated script runs against the real database and checks the
+security rules route by route, including attempts to read another user's CV or to reach the
+administrator routes without the role. All 12 checks pass.
+
+\paragraph{Manual checks and screenshots.} Each iteration ended with a check in the browser, on a computer
+screen and at phone width. The screenshots of this chapter are taken by a Playwright script, so they can be taken again
+in one command after a change of the interface.
+
+\paragraph{Version control.} The code is managed with Git and hosted on GitHub. Each release is marked with a tag: v1.0 for the first complete version, and v1.1 for the improvement
+cycle, which was developed on its own branch and merged once its tests passed.
+
+% =====================================================================
+\section{Containerization and deployment}
 \label{sec:containerization}
 
-The whole application is described in one Docker Compose file, so it starts
-on any machine with a single command:
-\texttt{docker compose up -d --build}. Table~\ref{tab:compose} lists its
-services.
+The whole application is described in one Docker Compose file, so it starts on any machine with a single
+command: \texttt{docker compose up -d --build}. Figure~\ref{fig:deployment} shows the deployment, and
+Table~\ref{tab:compose} lists the services.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{uml/deployment.pdf}
+  \caption{Deployment diagram}
+  \label{fig:deployment}
+\end{figure}
 
 \begin{table}[H]
   \centering
@@ -565,75 +637,52 @@ services.
     \toprule
     \textbf{Service} & \textbf{Image} & \textbf{Role} \\
     \midrule
-    \texttt{db}        & pgvector/\allowbreak pgvector:pg16 & Database; the SQL migrations
-                         run at the first start; data in a named volume \\
-    \texttt{models}    & Backend image & One-shot job: downloads the embedding
-                         models into a volume, then exits \\
-    \texttt{api}       & Backend image & FastAPI on port 8000, started once the
-                         database is healthy and the models are present \\
-    \texttt{web}       & Angular build + nginx & Interface on port 8080, proxy of
-                         \texttt{/api} to the API \\
-    \texttt{scheduler} & Backend image & Daily refresh; optional (Compose
-                         profile \texttt{scheduler}) \\
+    \texttt{db}        & pgvector/\allowbreak pgvector:pg16 & Database; the SQL migrations run at the
+                         first start; data in a named volume \\
+    \texttt{models}    & Backend image & One-shot job: downloads the embedding models into a volume,
+                         then stops \\
+    \texttt{api}       & Backend image & FastAPI on port 8000, started once the database is healthy and
+                         the models are present \\
+    \texttt{web}       & Angular build + nginx & Interface on port 8080, forwards \texttt{/api} to the
+                         API \\
+    \texttt{scheduler} & Backend image & Daily refresh; optional (Compose profile
+                         \texttt{scheduler}) \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 The main choices are the following:
 \begin{itemize}
-  \item \textbf{One backend Dockerfile for three services.} The API, the
-        scheduler and the model download are built from the same Dockerfile
-        and run the same code with a different command, so they can never
-        disagree on a library version. The layers are built once and shared
-        by the three images, each of which only has its own name. The image
-        installs the CPU-only build of PyTorch, which avoids several gigabytes
-        of GPU libraries that a laptop without an NVIDIA card never uses, and
-        the versions are pinned to those of the development environment, on
-        which every result of this report was obtained.
-  \item \textbf{Models in a volume, not in the image.} The embedding models
-        are downloaded once into a named volume by the \texttt{models} job,
-        and the API then runs with the Hugging Face hub in offline mode.
-        Rebuilding the image after a code change therefore never downloads the
-        models again, and the API starts the same way without network access.
-  \item \textbf{Ordered, health-checked start-up.} The API waits for the
-        database health check and for the successful end of the
-        \texttt{models} job; the interface waits for the API health check,
-        which verifies the database, the pgvector extension and the loaded
+  \item \textbf{One backend image for three services.} The API, the scheduler and the model download are
+        built from the same Dockerfile and run the same code with a different command, so they can never
+        disagree on a library version. The image installs the CPU-only build of PyTorch, which avoids
+        several gigabytes of GPU libraries that a laptop never uses.
+  \item \textbf{Models in a volume, not in the image.} The models are downloaded once into a volume, and
+        the API then runs offline. Rebuilding the image after a code change never downloads them again.
+  \item \textbf{Ordered start-up.} The API waits for the database and for the model download; the
+        interface waits for the API, whose health check verifies the database, pgvector and the loaded
         models. A candidate never reaches a half-started system.
-  \item \textbf{Two-stage interface image.} A Node image compiles the Angular
-        application; only the compiled files are copied into a small nginx
-        image. nginx serves \texttt{index.html} and the service worker files
-        without caching, so a new version reaches installed apps, and
-        everything else, whose file names contain a content hash, with
-        caching.
-  \item \textbf{Ollama on the host.} The language model stays outside Docker
-        and is reached at \texttt{host.docker.internal}. On a laptop, Docker
-        runs in a virtual machine that receives only part of the memory and
-        CPU, which would slow parsing down; the 2~GB model also stays out of
-        the images and volumes. Parsing results and times are the same as on
-        the development machine.
-  \item \textbf{Least exposure.} The containers run as an unprivileged user,
-        the ports are published on \texttt{127.0.0.1} only, and the database
-        password comes from an environment file that is not in the
-        repository.
-  \item \textbf{Opt-in refresh.} The scheduler is started only with its
-        profile, because a refresh keeps the CPU busy for a long time, which
-        is unwelcome on a demonstration laptop.
+  \item \textbf{Small interface image.} A Node image compiles the Angular application, and only the
+        compiled files are copied into a small nginx image. nginx never caches \texttt{index.html} and the
+        service worker files, so a new version reaches installed apps.
+  \item \textbf{Ollama on the host.} The language model stays outside Docker. On a laptop, Docker runs in
+        a virtual machine that gets only part of the memory and CPU, which would slow parsing down, and the
+        2~GB model stays out of the images.
+  \item \textbf{Least exposure.} The containers run as an unprivileged user, the ports are only open on
+        the machine itself (\texttt{127.0.0.1}), and the database password comes from an environment file
+        that is not in the repository.
+  \item \textbf{Optional refresh.} The scheduler only starts with its profile, because a refresh keeps the
+        CPU busy for a long time, which is unwelcome on a demonstration laptop.
 \end{itemize}
 
-The data are moved between machines with a PostgreSQL dump: the offers,
-embeddings, candidates and accounts of the development machine are restored
-into the \texttt{db} container, so the deployed application ranks the same
-catalog with the same vectors.
+The data are moved between machines with a PostgreSQL dump, so the deployed application ranks the same
+catalog with the same vectors as the development machine.
 
-The setup was tested on a second machine that had never run the project: a
-personal laptop with an Intel Core i3-8130U (2 cores, 4 threads), 8~GB of
-memory and Docker Desktop on WSL~2, which gives the containers 3.5~GB.
-Table~\ref{tab:compose-test} reports the measurements. Once the dump was
-restored, the six checks of the application passed: signing in, the ranked
-deck, the switch to French, the administrator laboratory with the frozen
-ground truth, and the upload and parsing of a new CV through the Ollama
-instance of the host.
+I tested the setup on a second machine that had never run the project: a personal laptop with an Intel
+Core i3-8130U (2 cores, 4 threads), 8~GB of memory and Docker Desktop on WSL~2, which gives the
+containers 3.5~GB. Table~\ref{tab:compose-test} reports the measurements. Once the dump was restored, the
+six checks of the application passed: signing in, the ranked deck, the switch to French, the
+administrator laboratory, and the upload and parsing of a new CV through Ollama on the host.
 
 \begin{table}[H]
   \centering
@@ -656,28 +705,20 @@ instance of the host.
   \end{tabularx}
 \end{table}
 
-The build is paid once: later code changes reuse the cached layers, and the
-models stay in their volume. The API dominates memory because it keeps two
-embedding models loaded, the main model and the English baseline, so that an
-uploaded CV is embedded with both and can be compared in the laboratory; the whole
-application uses about a third of what Docker receives, which leaves room
-for the scheduler during a refresh. The interface image is small because
-only the compiled files reach it. The CPU is the limit on this laptop:
-parsing a CV with the local language model is slower than on the
-development machine, while ranking, which only reads vectors from the
-database, is not affected.
+The build is paid once: later code changes reuse the cached layers, and the models stay in their volume.
+The API uses the most memory because it keeps two embedding models loaded, so that an uploaded CV can be
+compared with both in the laboratory. The whole application uses about a third of the memory Docker
+receives. On this laptop, the CPU is the limit: parsing a CV is slower than on the development machine,
+while ranking, which only reads vectors from the database, is not affected.
 
 % =====================================================================
 \section*{Conclusion}
-The deployment phase delivered a complete application. Candidates create an
-account, upload a CV, review what the local language model extracted, and
-receive a deck of offers ranked by the configuration selected in
-Chapter~\ref{ch:evaluation}, each with an explanation of its score. The
-catalog refreshes itself every day, the interface works on phones and
-desktops, in two languages and two themes, and can be installed as an app.
-The administrator laboratory makes every experiment of the evaluation
-reproducible on any CV and collects the candidates' reactions as an online
-signal. Personal data are protected at each level: CVs are parsed locally,
-each one is visible only to its owner, and accounts follow current password
-and session practices. Finally, Docker Compose packages the five services so
-that the system starts on another machine with one command.
+This phase delivered a complete application. Candidates create an account, upload a CV, review what the
+local language model extracted, and receive a deck of offers ranked by the configuration of
+version~1.1, each with an explanation of its score. The catalog refreshes itself every day, and the
+interface works on phones and computers, in two languages and two themes, and can be installed as an app.
+I designed the system with UML, chose each technology for a stated reason, and tested it with more than
+700 automated tests and a route-by-route security check. The administrator laboratory makes every
+experiment reproducible on any CV and collects the candidates' reactions. Personal data are protected at
+every level, and Docker Compose packages the five services so that the system starts on another machine
+with one command.

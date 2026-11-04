@@ -1,0 +1,44 @@
+@startuml
+!include style.iuml
+skinparam nodesep 40
+skinparam ranksep 50
+
+node "Candidate or administrator device" as client {
+  artifact "Browser or installed PWA\n(Angular, service worker)" as pwa
+}
+
+node "Host machine (laptop, CPU only)" as host {
+  node "Docker Compose" as compose {
+    node "web\n<<container>>" as web {
+      artifact "nginx\nstatic files + /api proxy" as nginx
+    }
+    node "api\n<<container>>" as api {
+      artifact "FastAPI + Uvicorn\nembedding models in memory" as fastapi
+    }
+    node "scheduler\n<<container, optional>>" as sched {
+      artifact "APScheduler\ndaily refresh" as aps
+    }
+    node "models\n<<one-shot job>>" as models {
+      artifact "model download" as dl
+    }
+    database "db <<container>>\nPostgreSQL 16 + pgvector" as db
+    storage "volumes\npgdata, hf_models, appdata" as vol
+  }
+  node "Ollama\n<<host service>>" as ollama {
+    artifact "qwen2.5:3b" as qwen
+  }
+}
+
+cloud "Keejob\n<<external>>" as keejob
+
+pwa --> nginx : HTTPS :8080
+nginx --> fastapi : HTTP /api
+fastapi --> db : SQL :5432
+aps --> db : SQL
+fastapi --> ollama : HTTP :11434
+aps --> ollama : HTTP :11434
+aps --> keejob : HTTPS
+dl ..> vol : writes models
+fastapi ..> vol : reads models
+db ..> vol
+@enduml
