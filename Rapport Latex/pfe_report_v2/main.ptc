@@ -1,0 +1,129 @@
+\babel@toc {english}{}\relax 
+\contentsline {chapter}{Acknowledgements}{iii}{chapter*.2}%
+\contentsline {chapter}{Abstract}{iv}{chapter*.3}%
+\contentsline {chapter}{R\'esum\'e}{v}{chapter*.4}%
+\contentsline {chapter}{List of Acronyms}{xiv}{chapter*.8}%
+\contentsline {chapter}{General Introduction}{1}{chapter*.9}%
+\contentsline {chapter}{\numberline {1}Business Understanding}{3}{chapter.1}%
+\ttl@starttoc {chapters@1}
+\contentsline {section}{\numberline {1.1}Host organization}{4}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Context and problem statement}{4}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Study of existing solutions}{5}{section.1.3}%
+\contentsline {subsection}{\numberline {1.3.1}Existing platforms and applications}{5}{subsection.1.3.1}%
+\contentsline {subsection}{\numberline {1.3.2}Comparison and limitations}{5}{subsection.1.3.2}%
+\contentsline {section}{\numberline {1.4}Proposed solution}{5}{section.1.4}%
+\contentsline {subsection}{\numberline {1.4.1}Solution overview}{5}{subsection.1.4.1}%
+\contentsline {subsection}{\numberline {1.4.2}Objectives and success criteria}{6}{subsection.1.4.2}%
+\contentsline {section}{\numberline {1.5}Requirements analysis}{6}{section.1.5}%
+\contentsline {subsection}{\numberline {1.5.1}Actors and functional requirements}{6}{subsection.1.5.1}%
+\contentsline {subsection}{\numberline {1.5.2}Non-functional requirements}{8}{subsection.1.5.2}%
+\contentsline {section}{\numberline {1.6}Methodology and planning}{8}{section.1.6}%
+\contentsline {chapter}{\numberline {2}Data Understanding and Data Preparation}{10}{chapter.2}%
+\ttl@stoptoc {chapters@1}
+\ttl@starttoc {chapters@2}
+\contentsline {section}{\numberline {2.1}Data collection}{11}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Job offers}{11}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}CVs}{13}{subsection.2.1.2}%
+\contentsline {section}{\numberline {2.2}Data exploration}{14}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Job offers analysis}{14}{subsection.2.2.1}%
+\contentsline {paragraph}{Geography and sectors.}{14}{paragraph*.21}%
+\contentsline {paragraph}{Required profile.}{14}{paragraph*.23}%
+\contentsline {paragraph}{Languages.}{14}{paragraph*.25}%
+\contentsline {paragraph}{Text length.}{15}{paragraph*.27}%
+\contentsline {subsection}{\numberline {2.2.2}CVs and skills analysis}{15}{subsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.2.3}Data quality issues}{16}{subsection.2.2.3}%
+\contentsline {section}{\numberline {2.3}Job offer preparation}{17}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Cleaning and deduplication}{17}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Skill extraction}{18}{subsection.2.3.2}%
+\contentsline {section}{\numberline {2.4}CV processing}{19}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Text extraction and anonymization}{19}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Information extraction and normalization}{20}{subsection.2.4.2}%
+\contentsline {paragraph}{Extraction.}{20}{paragraph*.34}%
+\contentsline {paragraph}{Normalization and skill matching.}{21}{paragraph*.36}%
+\contentsline {section}{\numberline {2.5}Text representation}{22}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}Sentence embeddings and long texts}{22}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Vector storage}{23}{subsection.2.5.2}%
+\contentsline {chapter}{\numberline {3}Modeling}{24}{chapter.3}%
+\ttl@stoptoc {chapters@2}
+\ttl@starttoc {chapters@3}
+\contentsline {section}{\numberline {3.1}Background}{25}{section.3.1}%
+\contentsline {paragraph}{Recommender systems.}{25}{paragraph*.40}%
+\contentsline {paragraph}{Text representation.}{25}{paragraph*.41}%
+\contentsline {paragraph}{Fusion strategies.}{25}{paragraph*.42}%
+\contentsline {section}{\numberline {3.2}Recommendation approach}{26}{section.3.2}%
+\contentsline {paragraph}{Similarity.}{26}{paragraph*.43}%
+\contentsline {paragraph}{Hard filters.}{26}{paragraph*.44}%
+\contentsline {paragraph}{Minimum score.}{26}{paragraph*.45}%
+\contentsline {section}{\numberline {3.3}Ranking methods}{27}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}TF-IDF baseline}{27}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Early fusion}{27}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}Late fusion and weight tuning}{27}{subsection.3.3.3}%
+\contentsline {paragraph}{Hand-set weights.}{28}{paragraph*.47}%
+\contentsline {paragraph}{Weight tuning.}{28}{paragraph*.49}%
+\contentsline {subsection}{\numberline {3.3.4}Skill coverage and requirement rules}{28}{subsection.3.3.4}%
+\contentsline {paragraph}{Skill coverage.}{28}{paragraph*.50}%
+\contentsline {paragraph}{Experience and education.}{28}{paragraph*.51}%
+\contentsline {subsection}{\numberline {3.3.5}Hybrid ranking}{29}{subsection.3.3.5}%
+\contentsline {section}{\numberline {3.4}Embedding models compared}{30}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Explainability}{30}{section.3.5}%
+\contentsline {chapter}{\numberline {4}Evaluation}{32}{chapter.4}%
+\ttl@stoptoc {chapters@3}
+\ttl@starttoc {chapters@4}
+\contentsline {section}{\numberline {4.1}Evaluation protocol}{33}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Test set and relevance annotation}{33}{subsection.4.1.1}%
+\contentsline {paragraph}{Frozen catalog.}{33}{paragraph*.54}%
+\contentsline {paragraph}{Pooling.}{33}{paragraph*.55}%
+\contentsline {paragraph}{Relevance scale.}{33}{paragraph*.56}%
+\contentsline {paragraph}{Agreement.}{33}{paragraph*.57}%
+\contentsline {subsection}{\numberline {4.1.2}Metrics and statistical tests}{34}{subsection.4.1.2}%
+\contentsline {section}{\numberline {4.2}Recommendation results}{35}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Comparison of configurations}{35}{subsection.4.2.1}%
+\contentsline {paragraph}{Combined methods.}{37}{paragraph*.61}%
+\contentsline {subsection}{\numberline {4.2.2}Learned weights}{38}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}Embedding models}{39}{subsection.4.2.3}%
+\contentsline {section}{\numberline {4.3}Error analysis}{39}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Informativeness and scale of the fields}{39}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Results per sector}{41}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Failure cases}{41}{subsection.4.3.3}%
+\contentsline {section}{\numberline {4.4}CV parsing evaluation}{42}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Final configuration}{43}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Deployment}{45}{chapter.5}%
+\ttl@stoptoc {chapters@4}
+\ttl@starttoc {chapters@5}
+\contentsline {section}{\numberline {5.1}Architecture and technology choices}{46}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}System architecture}{46}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}Technology choices}{47}{subsection.5.1.2}%
+\contentsline {section}{\numberline {5.2}Design}{48}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Class diagram}{48}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Sequence diagrams}{49}{subsection.5.2.2}%
+\contentsline {section}{\numberline {5.3}Backend and data pipeline}{50}{section.5.3}%
+\contentsline {paragraph}{Daily refresh.}{51}{paragraph*.78}%
+\contentsline {section}{\numberline {5.4}User interface}{53}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Candidate interface}{53}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Administrator interface}{56}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Mobile and bilingual versions}{58}{subsection.5.4.3}%
+\contentsline {section}{\numberline {5.5}Security and containerization}{59}{section.5.5}%
+\contentsline {paragraph}{Account security.}{59}{paragraph*.88}%
+\contentsline {paragraph}{Testing.}{60}{paragraph*.90}%
+\contentsline {paragraph}{Containerization.}{60}{paragraph*.91}%
+\contentsline {chapter}{General Conclusion and Perspectives}{62}{chapter*.93}%
+\contentsline {chapter}{Bibliography}{64}{section*.94}%
+\contentsline {chapter}{\numberline {A}Language Model Prompts}{A-1}{appendix.A}%
+\contentsline {section}{\numberline {A.1}CV parsing}{A-1}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Second pass for CV skills}{A-2}{section.A.2}%
+\contentsline {section}{\numberline {A.3}Skill extraction from job offers}{A-2}{section.A.3}%
+\contentsline {chapter}{\numberline {B}Additional Results}{B-1}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Metrics at 5}{B-1}{section.B.1}%
+\contentsline {section}{\numberline {B.2}Combined methods}{B-2}{section.B.2}%
+\contentsline {paragraph}{Standardization per CV.}{B-2}{paragraph*.97}%
+\contentsline {paragraph}{Rank fusion.}{B-4}{paragraph*.100}%
+\contentsline {paragraph}{Hybrid ranking.}{B-4}{paragraph*.103}%
+\contentsline {chapter}{\numberline {C}Data Preparation Details}{C-1}{appendix.C}%
+\contentsline {section}{\numberline {C.1}Reading two-column CVs}{C-1}{section.C.1}%
+\contentsline {section}{\numberline {C.2}Redaction of the name}{C-1}{section.C.2}%
+\contentsline {paragraph}{Finding the name.}{C-1}{paragraph*.105}%
+\contentsline {paragraph}{Removing it.}{C-2}{paragraph*.106}%
+\contentsline {paragraph}{What the audit found.}{C-2}{paragraph*.107}%
+\contentsline {section}{\numberline {C.3}Years of experience}{C-2}{section.C.3}%
+\contentsline {section}{\numberline {C.4}Profile schema}{C-2}{section.C.4}%
+\contentsfinish 
