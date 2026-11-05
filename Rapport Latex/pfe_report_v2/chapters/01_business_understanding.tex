@@ -3,10 +3,10 @@
 \chapterplan
 
 \section*{Introduction}
-Business understanding is the first phase of CRISP-DM~\cite{chapman2000crisp}: it defines the problem
-before any work on data. This chapter presents the host organization and the problem, studies the
-existing solutions, then describes the proposed solution, its requirements and the methodology
-followed.
+Business understanding is the first phase of CRISP-DM~\cite{chapman2000crisp}. It defines the
+problem before any work on data. This chapter presents the host organization and the problem,
+studies the existing solutions, then describes the proposed solution, its requirements and the
+methodology followed.
 
 % =====================================================================
 \section{Host organization}
@@ -17,22 +17,29 @@ has built digital products for clients in Tunisia, France and Belgium, such as b
 applications, a telemedicine platform and online shops. Table~\ref{tab:ticgeek-services} summarizes
 its services.
 
-\begin{table}[H]
-  \centering
-  \caption{Services offered by TIC GEEK}
-  \label{tab:ticgeek-services}
-  \begin{tabularx}{\textwidth}{@{}lX@{}}
-    \toprule
-    \textbf{Area} & \textbf{Services} \\
-    \midrule
-    Strategy     & Digital strategy consulting, user experience (UX) \\
-    Design       & Graphic design, content creation, motion design \\
-    Development  & Websites, e-commerce platforms, mobile applications \\
-    Visibility   & Community management, search engine optimization \\
-    Operations   & Hosting and maintenance \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedright\arraybackslash}m{11cm}|}
+    \hline
+        \textbf{Area} & \textbf{Services} \\
+    \Xhline{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Strategy & Digital strategy consulting, user experience (UX) \\
+    \hline
+        Design & Graphic design, content creation, motion design \\
+    \hline
+        Development & Websites, e-commerce platforms, mobile applications \\
+    \hline
+        Visibility & Community management, search engine optimization \\
+    \hline
+        Operations & Hosting and maintenance \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Services offered by TIC GEEK}
+    \label{tab:ticgeek-services}
+    \\
+\end{longtable}}
 
 The project falls within the development activity of the agency. It explores intelligent features,
 such as semantic search, recommendation and automatic reading of documents, built only with free
@@ -44,11 +51,11 @@ tools that run on the agency's own machines.
 
 Online recruitment in Tunisia relies on a few generalist job boards, mainly
 Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob}. On 2~October~2026, Tanitjobs announced 3{,}381
-active offers and Keejob listed 979, across all sectors and regions. Searching them by keywords has
-two limits. The same job is described with different words (``backend developer'', ``API
-engineer''), and CVs and offers mix French and English, so a search in one language misses offers
-written in the other; Chapter~\ref{ch:data} measures this language gap. In addition, suggested
-offers rarely come with a reason, which limits the candidate's trust.
+active offers and Keejob listed 979, across all sectors and regions. Searching these boards by
+keywords has two limits. First, the same job is described with different words, such as ``backend
+developer'' and ``API engineer''. Second, CVs and offers mix French and English, so a search in one
+language misses the offers written in the other, a gap that Chapter~\ref{ch:data} measures. In
+addition, suggested offers rarely come with a reason, which limits the trust of the candidate.
 
 The project addresses one question: \emph{given a candidate's CV, which of the offers published today
 are the most relevant, and why?} An offer is considered relevant when the candidate has good reasons
@@ -57,15 +64,15 @@ apply to, ranks the others by relevance and explains each recommendation. The ra
 meaning across French and English, work for a new candidate without any interaction history, and
 follow a catalog that changes every day.
 
-\paragraph{Scope.} The project takes the candidate's point of view. A recruiter interface,
-applications submitted inside the application and recommendations based on other users' behavior
-are outside its scope.
+The project takes the point of view of the candidate. A recruiter interface, applications submitted
+inside the application and recommendations based on the behavior of other users are outside its
+scope.
 
-\paragraph{Constraints and risks.} The work is carried out by a single developer, with free tools
-only, on a laptop without a GPU. Two risks shape the design. Automated collection must respect the
-terms of use of each job board, and some boards forbid or block it. CVs contain personal data
-protected by Tunisian law~\cite{tunisia2004law}, so they must be processed locally and their
-identifiers removed before any analysis.
+The work is carried out by a single developer, with free tools only, on a laptop without a GPU. Two
+risks shape the design. Automated collection must respect the terms of use of each job board, and
+some boards forbid or block it. CVs also contain personal data protected by Tunisian
+law~\cite{tunisia2004law}, so they must be processed locally, with their identifiers removed before
+any analysis.
 
 % =====================================================================
 \section{Study of existing solutions}
@@ -77,47 +84,56 @@ methods~\cite{deruijt2021job}. In practice, three families of tools are availabl
 seeker:
 \begin{itemize}
   \item Tunisian job boards, such as Tanitjobs and Keejob, cover the local market for free and keep
-        large networks of recruiters, but rely on keyword search and filters. Tanitjobs advertises an
-        AI-based matching without describing it or explaining its suggestions~\cite{tanitjobs}.
+        large networks of recruiters, but they rely on keyword search and filters. Tanitjobs
+        advertises an AI-based matching without describing it or explaining its
+        suggestions~\cite{tanitjobs}.
   \item International platforms, such as LinkedIn \emph{Job Match}~\cite{linkedin2025jobmatch} and
         Indeed~\cite{indeed2024matching}, compare a platform profile with job posts. Their detailed
         output is partly paid, and their methods are not published.
   \item Swipe-based applications, such as Switch~\cite{techcrunch2015switch},
-        Jobr~\cite{techcrunch2016jobr} and Sorce~\cite{yc2025sorce}, show one offer at a time, a
-        format that makes reviewing offers fast, but they rarely explain why an offer is shown.
+        Jobr~\cite{techcrunch2016jobr} and Sorce~\cite{yc2025sorce}, show one offer at a time. This
+        format makes reviewing offers fast, but these applications rarely explain why an offer is
+        shown.
 \end{itemize}
 
 \subsection{Comparison and limitations}
-Table~\ref{tab:existing} compares these families with the proposed solution.
+Table~\ref{tab:existing} compares these families with the proposed solution. The abbreviation n.d.
+marks information that is not publicly documented.
 
-\begin{table}[tbp]
-  \centering
-  \caption{Comparison of existing solutions with the proposed solution}
-  \label{tab:existing}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
-    \toprule
-    \textbf{Criterion}
-      & \makecell{\textbf{Tunisian}\\\textbf{job boards}}
-      & \makecell{\textbf{International}\\\textbf{platforms}}
-      & \makecell{\textbf{Swipe}\\\textbf{apps}}
-      & \makecell{\textbf{Proposed}\\\textbf{solution}} \\
-    \midrule
-    Covers Tunisian job offers                 & Yes     & Partial & n.d.    & Yes \\
-    Size of catalog and recruiter network      & Yes     & Yes     & n.d.    & Partial \\
-    Recommends offers from the candidate's CV  & Partial & Partial & n.d.    & Yes \\
-    Matches meaning, not only keywords         & Partial & Yes     & Partial & Yes \\
-    Explains matched and missing skills        & No      & Partial & No      & Yes \\
-    Works across French and English            & Partial & Partial & n.d.    & Yes \\
-    Free for the candidate                     & Yes     & Partial & n.d.    & Yes \\
-    Published method                           & No      & No      & No      & Yes \\
-    \bottomrule
-    \multicolumn{5}{@{}l}{\footnotesize n.d.: not publicly documented.}
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{4.4cm}|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.2cm}|}
+    \hline
+        \textbf{Criterion} & \textbf{Tunisian job boards} & \textbf{Inter\-national platforms}
+        & \textbf{Swipe apps} & \textbf{Proposed solution} \\
+    \Xhline{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Covers Tunisian job offers & Yes & Partial & n.d. & Yes \\
+    \hline
+        Size of catalog and recruiter network & Yes & Yes & n.d. & Partial \\
+    \hline
+        Recommends offers from the candidate's CV & Partial & Partial & n.d. & Yes \\
+    \hline
+        Matches meaning, not only keywords & Partial & Yes & Partial & Yes \\
+    \hline
+        Explains matched and missing skills & No & Partial & No & Yes \\
+    \hline
+        Works across French and English & Partial & Partial & n.d. & Yes \\
+    \hline
+        Free for the candidate & Yes & Partial & n.d. & Yes \\
+    \hline
+        Published method & No & No & No & Yes \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Comparison of existing solutions with the proposed solution}
+    \label{tab:existing}
+    \\
+\end{longtable}}
 
-The existing tools are stronger in catalog size: the proposed solution relies on a single source.
-The comparison, however, reveals three gaps: no local tool documents or explains a matching by
-meaning, explanations are missing or partial, and no tool publishes a measure of its matching
+The existing tools are stronger in catalog size, since the proposed solution relies on a single
+source. The comparison, however, reveals three gaps. No local tool documents or explains a matching
+by meaning, explanations are missing or partial, and no tool publishes a measure of its matching
 quality.
 
 % =====================================================================
@@ -126,11 +142,11 @@ quality.
 
 \subsection{Solution overview}
 The proposed solution, named \emph{Khedma} (Tunisian for ``work''), is a web application that can
-also be installed on a phone. The CV is read on the server, without sending any personal data
-outside. Each recommended offer appears as a card with a match score, the skills the candidate has
-and those still missing. An administrator area compares the ranking methods and follows the
-candidates' reactions. Figure~\ref{fig:solution} shows the main flow, from the upload of the CV to
-the reactions of the candidate.
+also be installed on a phone. The CV is read on the server, so no personal data is sent outside.
+Each recommended offer appears as a card with a match score, the skills the candidate has and those
+still missing. An administrator area compares the ranking methods and follows the reactions of the
+candidates. Figure~\ref{fig:solution} shows the main flow, from the upload of the CV to the reactions
+of the candidate.
 
 \begin{figure}[H]
   \centering
@@ -138,24 +154,24 @@ the reactions of the candidate.
       font=\small\setstretch{1},
       stp/.style={rounded corners=5pt, align=center, text width=2.55cm,
                   minimum height=1.7cm, draw, fill=gray!8},
-      num/.style={circle, fill=white, draw, font=\footnotesize\bfseries, inner sep=2pt},
+      num/.style={circle, fill=white, draw, font=\footnotesize, inner sep=2pt},
       side/.style={rounded corners=5pt, align=center, inner xsep=10pt,
                    minimum height=1.1cm, thick, dashed},
       arr/.style={-{Stealth[length=2.6mm]}, very thick, gray!60!black}]
-    \node[stp] (s1) at (0,0)     {\textbf{Upload}\\the CV\\(PDF or Word)};
-    \node[stp] (s2) at (3.45,0)  {\textbf{Review}\\the profile read\\by a local model};
-    \node[stp] (s3) at (6.9,0)   {\textbf{Rank}\\the offers by\\meaning and keywords};
-    \node[stp] (s4) at (10.35,0) {\textbf{Swipe}\\explained\\match cards};
+    \node[stp] (s1) at (0,0)     {Upload\\the CV\\(PDF or Word)};
+    \node[stp] (s2) at (3.45,0)  {Review\\the profile read\\by a local model};
+    \node[stp] (s3) at (6.9,0)   {Rank\\the offers by\\meaning and keywords};
+    \node[stp] (s4) at (10.35,0) {Swipe\\explained\\match cards};
     \foreach \n/\k in {s1/1,s2/2,s3/3,s4/4}
       \node[num] at (\n.north west) {\k};
     \draw[arr] (s1) -- (s2);
     \draw[arr] (s2) -- (s3);
     \draw[arr] (s3) -- (s4);
     \node[side, draw, fill=white] (daily) at (4.6,-2.4)
-          {\textbf{Every day}\\new offers are collected from Keejob};
+          {Every day, new offers\\are collected from Keejob};
     \draw[arr] (daily.north -| s3) -- (s3.south);
     \node[side, draw, fill=white] (react) at (10.35,-2.4)
-          {\textbf{Reactions logged}\\like, dismiss, save};
+          {Reactions logged:\\like, dismiss, save};
     \draw[arr] (s4.south) -- (react.north);
   \end{tikzpicture}
   \caption{Main flow of the proposed solution}
@@ -164,41 +180,51 @@ the reactions of the candidate.
 
 \subsection{Objectives and success criteria}
 The business objective is to help candidates find relevant offers faster and understand why each
-one is recommended. The data science objectives are to collect offers automatically, extract
-structured profiles with a free local language model, rank offers with multilingual embeddings
-(content-based filtering), compare early and late fusion, and measure all methods against a keyword
-baseline.
+one is recommended. The data science objectives are to collect offers automatically, to extract
+structured profiles with a free local language model, to rank offers with multilingual embeddings
+(content-based filtering), to compare early and late fusion, and to measure all methods against a
+keyword baseline.
 
-Following CRISP-DM, Table~\ref{tab:success} separates business criteria, seen by the candidate, from
-data science criteria. They were fixed before any experiment and are checked in
+Following CRISP-DM, Table~\ref{tab:success} separates the business criteria, seen by the candidate,
+from the data science criteria. They were fixed before any experiment and are checked in
 Chapter~\ref{ch:evaluation}. The ranking must beat TF-IDF with a statistically significant gain,
-since a keyword search is what candidates already use. The parsing threshold of 0.80 is a common
-level for usable information extraction, and 2~seconds keeps the wait below what a user perceives as
-a delay in a web page.
+since keyword search is what candidates already use. The parsing threshold of 0.80 is a common level
+for usable information extraction, and a delay of 2~seconds stays below what a user perceives as a
+slow web page.
 
-\begin{table}[H]
-  \centering
-  \caption{Success criteria of the project}
-  \label{tab:success}
-  \small
-  \begin{tabularx}{\textwidth}{@{}lXl@{}}
-    \toprule
-    \textbf{Dimension} & \textbf{Criterion} & \textbf{Target} \\
-    \midrule
-    \multicolumn{3}{@{}l}{\textit{Business criteria}} \\
-    Useful top of list & Share of relevant offers among the first ten shown (P@10) & Above TF-IDF \\
-    Explainability  & Recommendations showing matched and missing skills & All \\
-    Freshness       & Automatic refresh of the catalog & Daily \\
-    \midrule
-    \multicolumn{3}{@{}l}{\textit{Data science criteria}} \\
-    Ranking quality & NDCG@10 of the final configuration on the test set & Significantly above
-                                                                           TF-IDF \\
-    CV parsing      & F1 of the skills extracted from annotated CVs & $\geq 0.80$ \\
-    Data collection & Share of scraped offer pages parsed correctly & $\geq 95\,\%$ \\
-    Latency         & Time to rank the catalog for one candidate on a CPU & $< 2$~s \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{3.2cm}|>{\raggedright\arraybackslash}m{7.5cm}|>{\raggedright\arraybackslash}m{3.3cm}|}
+    \hline
+        \textbf{Dimension} & \textbf{Criterion} & \textbf{Target} \\
+    \Xhline{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        \multicolumn{3}{|l|}{\textit{Business criteria}} \\
+    \hline
+        Useful top of list & Share of relevant offers among the first ten shown (P@10) & Above
+        TF-IDF \\
+    \hline
+        Explainability & Recommendations showing matched and missing skills & All \\
+    \hline
+        Freshness & Automatic refresh of the catalog & Daily \\
+    \hline
+        \multicolumn{3}{|l|}{\textit{Data science criteria}} \\
+    \hline
+        Ranking quality & NDCG@10 of the final configuration on the test set & Significantly
+        above TF-IDF \\
+    \hline
+        CV parsing & F1 of the skills extracted from annotated CVs & $\geq 0.80$ \\
+    \hline
+        Data collection & Share of scraped offer pages parsed correctly & $\geq 95\,\%$ \\
+    \hline
+        Latency & Time to rank the catalog for one candidate on a CPU & $< 2$~s \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Success criteria of the project}
+    \label{tab:success}
+    \\
+\end{longtable}}
 
 % =====================================================================
 \section{Requirements analysis}
@@ -209,20 +235,20 @@ a delay in a web page.
 Figure~\ref{fig:use-cases} shows the actors of the application and their use cases. Three human
 actors interact with the application:
 \begin{itemize}
-  \item the visitor creates an account and chooses the interface language (FR1);
-  \item the candidate uploads a CV (FR2), reviews the extracted profile (FR3), browses and filters the
-        recommended offers (FR4), reads their explanation (FR5), reacts to them (FR6) and consults
-        the saved offers (FR7);
-  \item the administrator has the same rights as a candidate and also compares ranking configurations
-        and monitors reactions and catalog refreshes (FR8).
+  \item The visitor creates an account and chooses the interface language (FR1).
+  \item The candidate uploads a CV (FR2), reviews the extracted profile (FR3), browses and filters
+        the recommended offers (FR4), reads their explanation (FR5), reacts to them (FR6) and
+        consults the saved offers (FR7).
+  \item The administrator has the same rights as a candidate and also compares ranking
+        configurations and monitors reactions and catalog refreshes (FR8).
 \end{itemize}
-The system actors are the scheduler, which triggers the daily refresh of the catalog (FR9); Keejob,
-the job board from which offers are collected; and the local language model, an external service run
-by Ollama, which reads CVs and extracts skills from offers.
+Three system actors complete the diagram. The scheduler triggers the daily refresh of the catalog
+(FR9). Keejob is the job board from which offers are collected. The local language model, an
+external service run by Ollama, reads CVs and extracts skills from offers.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.72\textwidth]{uml/use_cases.pdf}
+  \includegraphics[width=0.64\textwidth]{uml/use_cases.pdf}
   \caption{Use case diagram of the application}
   \label{fig:use-cases}
 \end{figure}
@@ -233,44 +259,28 @@ Table~\ref{tab:non-functional} lists the qualities the application must have. Ea
 that it can be checked.
 
 {\renewcommand{\arraystretch}{1.6}
-\begin{longtable}{|m{3.6cm}|m{11.3cm}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedright\arraybackslash}m{11cm}|}
     \hline
         \textbf{Quality} & \textbf{Requirement} \\
     \Xhline{1pt}
     \endhead
     \endfoot
     \endlastfoot
-        Responsiveness
-        &
-        Long tasks, such as CV parsing, run in the background and show their progress.
-        \\
+        Responsiveness & Long tasks, such as CV parsing, run in the background and show their
+        progress. \\
     \hline
-        Privacy and security
-        &
-        CVs are processed on the server only; identifiers are removed before matching; passwords are
-        hashed; each user accesses only their own data.
-        \\
+        Privacy and security & CVs are processed on the server only, and identifiers are removed
+        before matching. Passwords are hashed, and each user accesses only their own data. \\
     \hline
-        Usability
-        &
-        The interface is available in French and English, works on computers and phones, and can be
-        installed as a progressive web app.
-        \\
+        Usability & The interface is available in French and English, works on computers and
+        phones, and can be installed as a progressive web app. \\
     \hline
-        Reliability
-        &
-        A failed refresh never shows half-processed offers, and two refreshes never overlap.
-        \\
+        Reliability & A failed refresh never shows half-processed offers, and two refreshes never
+        overlap. \\
     \hline
-        Portability
-        &
-        The whole system starts with a single Docker Compose command.
-        \\
+        Portability & The whole system starts with a single Docker Compose command. \\
     \hline
-        Maintainability
-        &
-        Each module is covered by automated tests.
-        \\
+        Maintainability & Each module is covered by automated tests. \\
     \hline
     \captionsetup{justification=centering,margin=2cm}
     \caption{Non-functional requirements}
@@ -284,10 +294,10 @@ that it can be checked.
 
 The data science work follows CRISP-DM~\cite{chapman2000crisp,wirth2000crisp}, whose six phases are
 shown in Figure~\ref{fig:crispdm}. CRISP-DM was preferred to KDD and SEMMA because it starts from the
-business problem, does not depend on a tool, and is iterative: in this project, evaluation results
-led several times back to data preparation and modeling. The software follows an iterative and
-incremental process: each iteration adds a usable feature, designed with UML and covered by tests,
-and the models produced by CRISP-DM become modules of the application.
+business problem, does not depend on a specific tool, and is iterative. In this project, evaluation
+results led several times back to data preparation and modeling. The software follows an iterative
+and incremental process. Each iteration adds a usable feature, designed with UML and covered by
+tests, and the models produced with CRISP-DM become modules of the application.
 
 \begin{figure}[H]
   \centering
@@ -301,7 +311,7 @@ and the models produced by CRISP-DM become modules of the application.
     \node[phase] (mo) at (-90:3.2)  {Modeling};
     \node[phase] (ev) at (-150:3.2) {Evaluation};
     \node[phase] (de) at (150:3.2)  {Deployment};
-    \node[circle, draw, fill=gray!20, minimum size=1.5cm, font=\small\bfseries] at (0,0) {Data};
+    \node[circle, draw, fill=gray!20, minimum size=1.5cm, font=\small] at (0,0) {Data};
     \draw[arrow] (bu) to[bend left=12] (du);
     \draw[arrow] (du) to[bend left=12] (bu);
     \draw[arrow] (du) -- (dp);
@@ -315,36 +325,46 @@ and the models produced by CRISP-DM become modules of the application.
   \label{fig:crispdm}
 \end{figure}
 
-Table~\ref{tab:planning} gives the content of each iteration and the CRISP-DM phases it covers.
+Table~\ref{tab:planning} gives the content and deliverable of each iteration, with the CRISP-DM
+phases it covers.
 
-\begin{table}[H]
-  \centering
-  \caption{Project planning by iteration}
-  \label{tab:planning}
-  \small
-  \begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.4cm}@{}}
-    \toprule
-    \textbf{It.} & \textbf{Content and deliverable} & \textbf{CRISP-DM phases} \\
-    \midrule
-    1 & Source analysis, scraper, cleaning, exploration: offer catalog & Business and data
-                                                                         understanding \\
-    2 & CV extraction, parsing with a local model, skill extraction: structured profiles & Data
-                                                                         preparation \\
-    3 & Embeddings, vector storage, first ranking: end-to-end recommendations & Preparation,
-                                                                         modeling \\
-    4 & Late fusion, rules, explanations: explained recommendations & Modeling \\
-    5 & Test collection, experiments, hybrid ranking: final configuration & Evaluation \\
-    6 & Interface, accounts, daily refresh, Docker Compose: deployed application & Deployment \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|>{\centering\arraybackslash}m{1.2cm}|>{\raggedright\arraybackslash}m{9.2cm}|>{\raggedright\arraybackslash}m{3.6cm}|}
+    \hline
+        \textbf{It.} & \textbf{Content and deliverable} & \textbf{CRISP-DM phases} \\
+    \Xhline{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        1 & Source analysis, scraper, cleaning and exploration, delivering the offer catalog
+        & Business and data understanding \\
+    \hline
+        2 & CV extraction, parsing with a local model and skill extraction, delivering structured
+        profiles & Data preparation \\
+    \hline
+        3 & Embeddings, vector storage and first ranking, delivering end-to-end recommendations
+        & Data preparation, modeling \\
+    \hline
+        4 & Late fusion, rules and explanations, delivering explained recommendations & Modeling \\
+    \hline
+        5 & Test collection, experiments and hybrid ranking, delivering the final configuration
+        & Evaluation \\
+    \hline
+        6 & Interface, accounts, daily refresh and Docker Compose, delivering the deployed
+        application & Deployment \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Project planning by iteration}
+    \label{tab:planning}
+    \\
+\end{longtable}}
 
 \section*{Conclusion}
 This chapter defined the business frame of the project. It presented TIC GEEK, the host
 organization, and stated the problem: helping a candidate find relevant job offers when the same job
 is described with different words and in different languages. The study of existing tools revealed
-three gaps: no local tool documents or explains a matching by meaning, explanations are missing or
+three gaps. No local tool documents or explains a matching by meaning, explanations are missing or
 partial, and no tool publishes a measure of its matching quality. The proposed solution addresses
-these gaps, and its success criteria, requirements and methodology set what the application must
-achieve and how the work is organized. The next chapter turns to the data: it explores the collected
+these gaps, and its success criteria, requirements and methodology define what the application must
+achieve and how the work is organized. The next chapter turns to the data. It explores the collected
 job offers and CVs and prepares them for the recommender.
