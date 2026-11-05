@@ -1,0 +1,135 @@
+\appendixchapter{Language Model Prompts}
+\label{app:prompt}
+This appendix reproduces the prompts sent to \texttt{qwen2.5:3b} through Ollama,
+exactly as they appear in the source code (lines wrapped for printing). In every
+call, the answer is constrained by a JSON schema, so the model can only return the
+keys and types listed.
+
+\section{CV parsing}
+\label{app:prompt-cv}
+System prompt. The user message contains the redacted CV sections, each introduced
+by its name (\texttt{\#\# experience}), limited to 7{,}000 characters.
+{\footnotesize
+\begin{verbatim}
+You read a CV (resume) written in French or English. It is split into sections and
+  personal contact details were removed.
+Return JSON with these keys:
+- title: the candidate's current or target job title, as written in the CV (header
+  or summary). Empty string if there is none.
+- skills: skills the candidate has, found anywhere in the CV (skills section,
+  experience, projects): tools, technologies, programming languages, methods,
+  certifications, domain expertise. Each one short (1 to 4 words), copied as
+  written. Do not include the category headings of the skills section (for example
+  "Backend" or "Databases"), spoken languages, degrees, job titles, company names
+  or personality traits.
+- experiences: one item per job, internship or freelance mission, most recent
+  first, with its job title and company name as written (empty company if not
+  stated).
+- education: one short item per degree or diploma with its field, as written.
+- languages: spoken languages only, as written, without the level.
+- location: the candidate's city or country if stated, else empty string.
+Never invent information that is not in the CV.
+\end{verbatim}
+}
+
+Output schema, generated from this Pydantic model (every key is required):
+\begin{lstlisting}
+class LLMExperience(BaseModel):
+    title: str
+    company: str
+
+class LLMOutput(BaseModel):
+    title: str
+    skills: list[str]
+    experiences: list[LLMExperience]
+    education: list[str]
+    languages: list[str]
+    location: str
+\end{lstlisting}
+Options: temperature 0, context window 4096 tokens, at most 800 output tokens. Retry
+after an invalid answer: temperature 0.2, repetition penalty 1.15, seed 42.
+
+\section{Second pass for CV skills}
+Used when fewer than 8 skills remain after filtering. The user message contains the
+experience and projects sections; the output schema has a single key,
+\texttt{skills} (list of strings).
+{\footnotesize
+\begin{verbatim}
+You read the experience and projects of a CV, in French or English.
+Return JSON with one key, skills: the tools, technologies, programming languages,
+  software, methods and professional skills the candidate used, as written in the
+  text. Each one short (1 to 4 words). Do not include job titles, company names,
+  degrees or spoken languages. Never invent a skill that is not in the text.
+\end{verbatim}
+}
+
+\section{Skill extraction from job offers}
+\label{app:prompt-offers}
+The user message contains the title and the description of the offer, limited to
+3{,}000 characters.
+{\footnotesize
+\begin{verbatim}
+You extract skills from job offers (French, English or other languages).
+
+A skill is something a person KNOWS or CAN USE: software, tools, equipment,
+  technologies, programming languages, techniques, standards, methods,
+  certifications, or a specific professional know-how (for example "Excel", "SAP",
+  "chaudières industrielles", "HACCP", "recouvrement de créances").
+
+Return JSON with two lists:
+- required_skills: skills the offer requires.
+- nice_to_have_skills: skills described as a plus, appreciated or optional.
+
+NEVER include: job duties or action nouns ("suivi", "pilotage", "amélioration"),
+  personality traits or soft skills ("rigueur", "communication", "autonomie"),
+  diplomas ("Bac+3", "licence"), years of experience, spoken languages, job
+  titles, company or programme names, salary, benefits, working conditions.
+Copy each skill as written in the offer, 1 to 4 words. If the offer names no
+  skill, return empty lists.
+\end{verbatim}
+}
+
+Output schema:
+{\footnotesize
+\begin{verbatim}
+{"type": "object", "properties": {"required_skills": {"type": "array", "items":
+  {"type": "string"}}, "nice_to_have_skills": {"type": "array", "items": {"type":
+  "string"}}}, "required": ["required_skills", "nice_to_have_skills"]}
+\end{verbatim}
+}
+
+\appendixchapter{Additional Results}
+\label{app:results}
+
+\section{Metrics at 5}
+Table~\ref{tab:results-full} completes Table~\ref{tab:results} with the metrics at 5. The order of
+the configurations is the same at 5 and at 10, with one exception: the learned weights have the best
+NDCG@5 of the main model (0.476) but not the best NDCG@10, which confirms that their advantage is not
+stable.
+
+\input{tables/tab_results_full}
+
+\section{Combined methods}
+\label{app:results-combined}
+The results of this section are computed on the extended ground truth (34 CVs,
+Section~\ref{sec:testset}).
+
+\paragraph{Standardization per CV.} Table~\ref{tab:it2-results} compares every late-fusion method with
+and without standardization for the four models, and Table~\ref{tab:it2-comparisons} gives the planned
+comparisons. Standardization helps most where scales were mismatched: E5 with rules or coverage, and
+coverage in general.
+
+{\setstretch{1.0}\input{tables/tab_it2_results}}
+\input{tables/tab_it2_comparisons}
+
+\paragraph{Rank fusion.} Table~\ref{tab:it2-rrf-results} compares Reciprocal Rank Fusion with its
+sources, and Table~\ref{tab:it2-rrf-comparisons} gives its planned comparisons.
+
+\input{tables/tab_it2_rrf_results}
+\input{tables/tab_it2_rrf_comparisons}
+
+\paragraph{Hybrid ranking.} Table~\ref{tab:it2-hybrid-results} gives the hybrid ranking for each value
+of $\lambda$. Quality decreases steadily as the share of keywords grows, and leave-one-CV-out selected
+$\lambda = 0.1$ for every CV.
+
+\input{tables/tab_it2_hybrid_results}

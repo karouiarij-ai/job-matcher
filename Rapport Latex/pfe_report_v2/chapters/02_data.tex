@@ -1,0 +1,426 @@
+\chapter{Data Understanding and Data Preparation}
+\label{ch:data}
+\chapterplan
+
+\section*{Introduction}
+A recommender depends on the quality of its data. This chapter covers the second and third phases
+of CRISP-DM. It first presents the two datasets of the project, job offers collected from the web
+and CVs provided by candidates, then explores them to identify their characteristics and quality
+issues. Each observation leads to a preparation decision. The chapter then describes the
+preparation of the offers, the processing of the CVs and the computation of the vectors used by the
+recommender.
+
+% =====================================================================
+\section{Data collection}
+\label{sec:collection}
+
+\subsection{Job offers}
+\label{sec:offers-source}
+The source of the catalog was selected among the main Tunisian job boards with one rule: collect
+only what a site explicitly allows. For each candidate site, the terms of use and the
+\texttt{robots.txt} file were read, and a single automated request was tested:
+\begin{itemize}
+  \item LinkedIn forbids automated collection in its terms of use;
+  \item Tanitjobs and emploitunisie protect their pages with an anti-bot challenge, which expresses
+        the choice of the site, so no attempt was made to bypass it;
+  \item Rekrute forbids automated collection in its \texttt{robots.txt} file, and emploi.nat.tn,
+        limited to public-sector offers, could not be reached reliably;
+  \item Keejob allows automated access, publishes a sitemap listing every open offer, embeds in each
+        page a structured description of the offer (schema.org \texttt{JobPosting}), and covers all
+        sectors and regions.
+\end{itemize}
+Keejob~\cite{keejob} is therefore the source of the catalog. Figure~\ref{fig:offer-pipeline} gives
+an overview of the collection and preparation pipeline. Each step reads the output of the previous
+one from disk, so any step can run again without collecting the offers again.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize\setstretch{1},
+                  minimum height=11mm, text width=26mm, fill=gray!8},
+      store/.style={box, rounded corners=0pt, fill=white, double},
+      arr/.style={-{Stealth[length=2mm]}, thick}]
+    \node[box]   (sitemap) at (0, 0)    {Job sitemap\\(XML)};
+    \node[box]   (fetch)   at (3.5, 0)  {Fetch new pages\\robots.txt, 2\,s delay};
+    \node[box]   (parse)   at (7.0, 0)  {Parse\\JSON-LD + details};
+    \node[box]   (clean)   at (10.5, 0) {Clean, detect language, deduplicate};
+    \node[store] (raw)     at (3.5, -2.2) {Raw HTML\\one file per offer};
+    \node[store] (db)      at (10.5, -2.2) {PostgreSQL\\offers};
+    \node[box]   (skills)  at (10.5, -4.4) {Skill extraction\\(local LLM)};
+    \node[box]   (embed)   at (7.0, -4.4) {Embeddings\\(4 models)};
+    \node[store] (vec)     at (3.5, -4.4) {pgvector\\vectors};
+    \draw[arr] (sitemap) -- (fetch);
+    \draw[arr] (fetch) -- (parse);
+    \draw[arr] (parse) -- (clean);
+    \draw[arr] (fetch) -- (raw);
+    \draw[arr, dashed] (raw.east) -| node[pos=0.3, below, font=\scriptsize]{reparse} (parse.south);
+    \draw[arr] (clean) -- (db);
+    \draw[arr] (db) -- (skills);
+    \draw[arr] (skills) -- (embed);
+    \draw[arr] (embed) -- (vec);
+  \end{tikzpicture}
+  \caption{Job offer collection and preparation pipeline (double borders: storage)}
+  \label{fig:offer-pipeline}
+\end{figure}
+
+The collector, written with \texttt{requests} and BeautifulSoup, reads the job sitemap instead of
+browsing search pages: one request lists every open offer. It checks the \texttt{robots.txt}
+rules before each request, waits at least two seconds between requests and saves the raw HTML of
+each page, so that the parser can be improved without contacting the site again. The fields come
+from the most reliable source first: the title, company, description, place and employment type
+from the JSON-LD object, and the other fields (sector, experience, education, contract type,
+salary, work mode, required languages) from the details block of the page. Each offer is described
+by 23 fields and identified by a unique key, the hash of its source and identifier, which makes
+every later step incremental. All 925 collected pages passed the parsing check
+(Table~\ref{tab:offer-pipeline}), above the 95\,\% target of Table~\ref{tab:success}.
+
+\input{tables/tab_offer_pipeline}
+
+The offers kept were published between 4~September and 4~October 2026. This window reflects the
+behavior of the board: an offer stays online for about thirty days, so the catalog is a snapshot of
+the open positions at collection time.
+
+\subsection{CVs}
+\label{sec:cvs}
+The second dataset contains 34 real CVs, one per person, collected with the explicit consent of
+their owners for this project only. They are stored on the project machine, excluded from the
+source code repository, and referred to by pseudonymous identifiers. Table~\ref{tab:cv-corpus}
+describes the sample. Most CVs are PDF files with a text layer, so none required optical character
+recognition. Twenty-two CVs are written in French and twelve in English.
+
+\input{tables/tab_cv_corpus}
+
+Each CV is assigned to a sector with a fixed rule: the objective stated in the summary or, when
+there is none, the most recent position. The collection targeted the main sectors of the catalog,
+but the sample remains unbalanced: information technology represents 26.5\,\% of the CVs and only
+3.4\,\% of the offers. These CVs serve two purposes: they are the input of the CV processing
+pipeline, and they form the basis of the test collection of Chapter~\ref{ch:evaluation}.
+
+% =====================================================================
+\section{Data exploration}
+\label{sec:exploration}
+
+\subsection{Job offers analysis}
+\paragraph{Geography and sectors.} Figure~\ref{fig:eda-region-sector} shows where the offers are located and which sectors they target. Greater Tunis (Tunis, Ariana, Ben Arous and La Manouba) holds
+61.3\,\% of the offers, followed by the coastal regions of Sousse, Nabeul, Monastir and Sfax
+(Figure~\ref{fig:eda-region}). The catalog covers the whole job market
+(Figure~\ref{fig:eda-sector}): commerce and sales lead, followed by agri-food, health, banking and
+insurance, call centers and human resources, while information technology counts only 31 offers.
+The recommender therefore cannot rely on the vocabulary of a single domain, and the test CVs must
+cover several sectors.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_region.pdf}
+    \caption{Top 10 regions}
+    \label{fig:eda-region}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_sector.pdf}
+    \caption{Top 10 sectors}
+    \label{fig:eda-sector}
+  \end{subfigure}
+  \caption{Distribution of the offers by region and by sector}
+  \label{fig:eda-region-sector}
+\end{figure}
+
+\paragraph{Required profile.} Required experience and education level are filled in for every
+offer, as categories from fixed lists (Figure~\ref{fig:eda-profile}). Because these two fields are
+complete and standardized, simple rules can compare them with the candidate's profile, without
+turning them into vectors.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_experience.pdf}
+    \caption{Required experience}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{eda_offers_by_education.pdf}
+    \caption{Required education level}
+  \end{subfigure}
+  \caption{Profile required by the offers}
+  \label{fig:eda-profile}
+\end{figure}
+
+\paragraph{Languages.} Two notions must be distinguished: the language in which an offer is
+written, detected from its text, and the spoken languages the employer requires. Offers are written
+mostly in French (94.2\,\%, Table~\ref{tab:offer-languages}), whereas 35.3\,\% of the CVs are in
+English, ten times the share of English offers. A model trained on English only would compare an
+English CV with a French offer through surface word pieces. A cross-lingual model, which places
+both languages in the same vector space, is required. This observation justifies the choice of
+paraphrase-multilingual-MiniLM-L12-v2 as the main embedding model.
+
+\input{tables/offer-languages}
+
+\paragraph{Text length.} Embedding models read a limited number of tokens, the word pieces produced
+by their tokenizer. Table~\ref{tab:token-length} compares the length of the descriptions with the
+input limit of the two MiniLM models. The main model would cut 90.2\,\% of the descriptions, often
+losing the end of the text, where the required profile is usually listed. Long texts must
+therefore be split into chunks. The table also shows that the English tokenizer splits the same
+French texts into more pieces, another sign that the English model suits the catalog poorly.
+
+\input{tables/token-length}
+
+\subsection{CVs and skills analysis}
+Skills were extracted from the offers and the CVs with the same local language model
+(Section~\ref{sec:offer-prep}). Before normalization, the two vocabularies differ widely: the CVs
+contain 538 distinct skills and the offers 3,738, and only 29.2\,\% of the CV skills appear,
+written the same way, in at least one offer. Figure~\ref{fig:top-skills} compares the twenty most
+frequent skills on each side.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{eda_top_skills.pdf}
+  \caption{Top 20 skills in the job offers and in the CVs (share of documents, raw names)}
+  \label{fig:top-skills}
+\end{figure}
+
+The two lists share a single skill, Excel. The offer side reflects the generalist catalog
+(accounting, prospecting, negotiation, maintenance, logistics) and contains words that are not
+skills, such as \emph{Dynamique} or \emph{équipe}. The CV side is dominated by technical tools,
+because IT candidates are over-represented in the sample. Two conclusions follow. Exact comparison
+of skill names would miss most matches, which motivates semantic embeddings. Extracted skills also
+need weighting and filtering before they are used in explanations.
+
+\subsection{Data quality issues}
+\label{sec:quality}
+Table~\ref{tab:missing-fields} gives the share of missing values per field. The fields used for
+matching are complete: title, description, sector, contract type, experience and education level.
+
+\input{tables/missing-fields}
+
+The exploration revealed the following issues:
+\begin{itemize}
+  \item \textbf{Sparse optional fields.} Work mode (76.3\,\% missing) and salary (63.1\,\%) cannot
+        serve as filters, since a filter would hide most offers for lack of information. They are
+        only displayed.
+  \item \textbf{Anonymous employers.} 19.4\,\% of the offers hide the company name. Matching never
+        uses it, but the interface must display offers without a company.
+  \item \textbf{Duplicates.} 19 offers (2.1\,\%) repeat another offer and would appear twice in a
+        ranking.
+  \item \textbf{Noisy text.} Descriptions come from HTML pages and contain markup and boilerplate.
+  \item \textbf{Skills in free text.} Keejob has no skills field: skills are written inside the
+        description and must be extracted automatically.
+  \item \textbf{Varied CVs.} CVs differ in format (one or two columns, PDF or Word), language and
+        section headings.
+\end{itemize}
+
+% =====================================================================
+\section{Job offer preparation}
+\label{sec:offer-prep}
+
+\subsection{Cleaning and deduplication}
+Cleaning turns every text field into plain text: HTML entities are decoded, tags removed, the text
+normalized to the Unicode NFKC form, invisible characters deleted, and the many bullet symbols
+replaced by a single dash. Line breaks, letter case and accents are kept, because the chunking step
+cuts at line boundaries and the embedding models were trained on natural text. The language of each
+offer is detected with \texttt{langdetect}~\cite{shuyo2010langdetect} line by line, with a fixed
+seed; an offer is labeled \emph{mixed} when two languages each cover at least 20\,\% of its words.
+The required spoken languages are converted to ISO~639-1 codes, and a missing value stays
+\emph{unknown} rather than meaning ``no requirement''.
+
+Deduplication compares offers of the same company and the same city only, since the same job in
+two cities is two openings for a candidate. Two offers are duplicates when their titles share at
+least 80\,\% of their words and their descriptions share at least 85\,\% of their three-word
+sequences, measured with the Jaccard index~\cite{broder1997resemblance}. The title test prevents
+merging two different jobs written from the same template. Duplicates are flagged, never deleted:
+19 offers were flagged and 906 kept.
+
+\subsection{Skill extraction}
+\label{sec:offer-skills}
+The local language model, \texttt{qwen2.5:3b}~\cite{qwen2024qwen25} served by Ollama, extracts the
+skills of each offer. Its prompt defines a skill as something a person knows or can use (software,
+tools, techniques, standards, certifications, specific know-how) and lists what must never be
+returned, such as duties, personality traits, degrees or working conditions
+(Appendix~\ref{app:prompt}). The answer is constrained by a JSON schema to two lists, required and
+nice-to-have skills. Rules then remove degrees, traits, generic words, spoken languages and filler
+words, and cap each list at 15 skills.
+
+\input{tables/tab_offer_skills}
+
+Table~\ref{tab:offer-skills} summarizes the result. All 906 offers were processed, with a median of
+four required and two nice-to-have skills per offer. The rules removed 31\,\% of the items returned
+by the model, which shows how often a small model returns words that are not skills despite its
+instructions. Some noise remains; instead of adding rules by hand, the matching step weights each
+skill by its rarity (Section~\ref{sec:cv-extraction}).
+
+% =====================================================================
+\section{CV processing}
+\label{sec:cv-processing}
+
+Figure~\ref{fig:cv-pipeline} shows the CV processing pipeline. It combines rules, for what can be
+computed exactly, with the local language model, for what requires reading free text. Personal
+identifiers are removed before any other step.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize\setstretch{1},
+                  minimum height=11mm, text width=22mm, fill=gray!8},
+      llm/.style={box, fill=gray!25},
+      result/.style={box, rounded corners=0pt, fill=white, double},
+      arr/.style={-{Stealth[length=2mm]}, thick}]
+    \node[box]    (file)    at (2.9, 0)  {CV file\\PDF or DOCX};
+    \node[box]    (text)    at (5.8, 0)  {Text extraction\\columns, OCR};
+    \node[box]    (redact)  at (8.7, 0)  {Removal of identifiers};
+    \node[box]    (split)   at (0, -2.5)    {Section splitting};
+    \node[llm]    (llm)     at (2.9, -2.5)  {qwen2.5:3b\\JSON schema};
+    \node[box]    (valid)   at (5.8, -2.5)  {Validation\\(Pydantic)};
+    \node[box]    (rules)   at (8.7, -2.5)  {Rules: years, language codes};
+    \node[result] (profile) at (11.6, -2.5) {Candidate profile};
+    \draw[arr] (file) -- (text);
+    \draw[arr] (text) -- (redact);
+    \draw[arr] (redact.south) -- ++(0, -0.55) -| (split.north);
+    \draw[arr] (split) -- (llm);
+    \draw[arr] (llm) -- (valid);
+    \draw[arr] (valid) -- (rules);
+    \draw[arr] (rules) -- (profile);
+    \draw[dashed, thick, rounded corners=4pt] (-1.3, -1.7) rectangle (12.9, -3.6);
+    \node[font=\scriptsize\itshape, anchor=north west] at (-1.25, -3.6)
+      {no personal identifier inside this frame};
+  \end{tikzpicture}
+  \caption{CV processing pipeline}
+  \label{fig:cv-pipeline}
+\end{figure}
+
+\subsection{Text extraction and anonymization}
+\label{sec:redaction}
+PyMuPDF returns the text of a PDF page as positioned blocks. Read from top to bottom, a two-column
+CV would mix the sidebar and the main column line by line. The extractor therefore searches for an
+empty vertical strip between two columns and reads the left column first
+(Appendix~\ref{app:prep-columns}); a two-column layout was found in 9 of the 31 PDF files.
+python-docx reads Word files in document order. A PDF with fewer than 100 characters per page is
+treated as a scan and read with Tesseract OCR~\cite{smith2007tesseract}.
+
+Rules then remove the name, email addresses, phone numbers, links and street address. These details
+are never sent to the language model, written to the database or embedded. Emails, links and phone
+numbers have a fixed form and are found with regular expressions. The name has no fixed form, so it
+is located from the CV's own identifiers (the email address and profile handles usually contain it)
+or, failing that, from the layout, then removed wherever it appears
+(Appendix~\ref{app:prep-redaction}). A verification script runs the redaction on every CV and
+searches the result for each removed identifier. It revealed three missed names in unusual
+two-column templates, which led to corrected rules and new unit tests. After correction, the name is
+found in all 34 CVs and no removed identifier remains in any text or stored profile
+(Table~\ref{tab:cv-redaction}). The city is kept for the location filter.
+
+\input{tables/tab_cv_redaction}
+
+The stored profiles are pseudonymized rather than anonymized: a mapping file kept on the project
+machine links them to their files, and the free-text fields keep indirect details such as an
+employer or dates. Pseudonymized data remain personal data~\cite{gdpr2016}, so the CVs are processed
+under the Tunisian law on personal data protection~\cite{tunisia2004law}: for this project only, on
+the project machine, and never published.
+
+\subsection{Information extraction and normalization}
+\label{sec:cv-extraction}
+\paragraph{Extraction.} The redacted text is split into sections by recognizing headings in French
+and English. The prompt sent to the model contains the useful sections only (summary, skills,
+experience, projects, education, certifications, languages), which keeps it short and excludes the
+contact and interests sections. The model, \texttt{qwen2.5:3b}, was preferred to its 7-billion
+version because it is twice as fast on the laptop CPU (11.2 against 5.5 tokens per second). Its
+answer is constrained by a JSON schema built from the profile model (Appendix~\ref{app:prep-schema})
+and validated with Pydantic; the model runs at temperature~0, so the same CV always gives the same
+profile. The model returns only the fields that require reading: title, skills, positions, degrees,
+languages and location. Rules compute the rest: the years of experience from the dated positions,
+merging overlapping periods (Appendix~\ref{app:prep-dates}), the language codes, and the written
+language of the CV. When fewer than eight skills remain after filtering, often because the skills
+section is graphical, a second request reads the experience and projects.
+
+\input{tables/tab_cv_parsing}
+
+Table~\ref{tab:cv-parsing} summarizes the output on the 34 CVs. Every CV was parsed at the first
+attempt. The median profile has 16 skills and 3 positions, and the median parsing time of
+47.8~seconds is acceptable for a task run once, in the background, after the upload. The quality of
+the extracted fields is measured in Section~\ref{sec:parsing-eval}.
+
+\paragraph{Normalization and skill matching.} Skills are compared through a normalized key (no
+accents, lower case, single spaces), so that ``Comptabilité'' and ``comptabilite'' are the same
+skill. Mapping skills to the ESCO taxonomy~\cite{esco} was considered, but linking free French
+phrases such as ``recouvrement de créances'' to ESCO is itself a difficult multilingual matching
+problem; skills are therefore compared by meaning, with the embedding models. Each skill is weighted
+by its inverse document frequency over the catalog~\cite{salton1988term}:
+\begin{equation}
+  \mathrm{idf}(s) = \ln\frac{N + 1}{\mathrm{df}(s) + 1} + 1,
+  \label{eq:skill-idf}
+\end{equation}
+where $N$ is the number of offers and $\mathrm{df}(s)$ the number of offers listing skill $s$.
+Generic words found in many offers (\emph{équipe}, \emph{communication}) thus weigh little, and
+specific skills (Sage, IFRS) weigh a lot.
+
+To explain a recommendation, each skill of the offer is checked against the candidate in three
+steps: the same skill in the CV's list, the skill written word for word in the CV text, or a CV
+skill whose vector is close enough. The last step needs a threshold that depends on the model,
+because similarity scales differ. It was calibrated for each model on 84 hand-written skill pairs:
+42 equivalent pairs (Spring Boot / SpringBoot, Comptabilité / accounting) and 42 related but
+different pairs. Table~\ref{tab:skill-thresholds} shows that the multilingual models separate the
+two kinds well, that the English model keeps only 52\,\% of the equivalent pairs because it misses
+translations, and that E5 has a compressed scale, with a threshold of 0.897.
+
+\input{tables/tab_skill_thresholds}
+
+% =====================================================================
+\section{Text representation}
+\label{sec:text-representation}
+
+\subsection{Sentence embeddings and long texts}
+CVs and offers are described by the same four fields, so that each field of a CV is compared with
+the same field of an offer (Table~\ref{tab:fields}). The \emph{full} field joins the three others;
+early and late fusion therefore see exactly the same content (Chapter~\ref{ch:modeling}).
+
+\begin{table}[H]
+  \centering
+  \caption{Fields embedded for CVs and job offers}
+  \label{tab:fields}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Field} & \textbf{CV} & \textbf{Job offer} \\
+    \midrule
+    title       & Current or target job title & Job title \\
+    skills      & Extracted skills            & Required, then nice-to-have skills \\
+    description & Summary and experience (verbatim) & Job description \\
+    full        & title + skills + description & title + skills + description \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Each text is turned into a vector with a sentence-transformer~\cite{reimers2019sbert}, and all
+vectors are normalized to length one, so that the cosine similarity of two vectors equals their dot
+product. For the E5 model, CVs receive the prefix ``query:'' and offers the prefix ``passage:'', as
+the model was trained~\cite{wang2024me5}. To avoid truncation, each text is split into sentences,
+the sentences are packed into chunks that fit the model's input, and the chunk vectors
+$\mathbf{e}_i$ are averaged with their number of tokens $n_i$ as weights:
+\begin{equation}
+  \mathbf{d} = \frac{\sum_i n_i\,\mathbf{e}_i}{\left\lVert \sum_i n_i\,\mathbf{e}_i \right\rVert}.
+  \label{eq:chunk-pooling}
+\end{equation}
+Table~\ref{tab:embeddings} shows the result for the four models compared in the project. A
+description is cut into 3.4 chunks on average for the main model. Embedding 1,000 offers takes
+about one minute with the main model and four to five times longer with the two 768-dimension
+models.
+
+\input{tables/tab_embeddings}
+
+\subsection{Vector storage}
+Vectors are stored in PostgreSQL with the pgvector extension~\cite{pgvector}, next to the offers
+and candidates they describe, in three tables: offer vectors and candidate vectors, with one row per
+document, model and field, and skill vectors, with one row per model and skill. Every vector carries
+its model name, so vectors of different models are never mixed, and a hash of the embedded text, so
+that only a changed field is embedded again.
+
+\section*{Conclusion}
+This chapter described and prepared the data of the project. The exploration of 925 Keejob offers
+and 34 consented CVs led to five decisions: a cross-lingual embedding model, the chunking of long
+texts, rules for the standardized experience and education fields, skill extraction with a local
+model, and skill weighting by rarity. At the end of the preparation, the project has a clean
+catalog of 906 offers with their skills, 34 pseudonymized profiles checked for identifiers, and one
+vector per field for every offer and CV with four embedding models. The next chapter builds the
+recommendation methods on these representations.

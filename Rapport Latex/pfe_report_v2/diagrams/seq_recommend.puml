@@ -1,0 +1,35 @@
+@startuml
+!include style.iuml
+autonumber
+actor Candidate
+participant "Angular app" as UI
+participant "FastAPI\n/candidates" as API
+participant "Ranking\n(ml.hybrid)" as RANK
+participant "TF-IDF index\n(in memory)" as TFIDF
+database "PostgreSQL\n+ pgvector" as DB
+
+Candidate -> UI : open the matches
+UI -> API : GET /candidates/{id}/recommendations\n?city=&contract=&min_score=
+API -> DB : check owner and status
+alt not the owner, or unknown id
+  API --> UI : 404 Not Found
+else still processing
+  API --> UI : 409 Conflict
+else ready
+  API -> RANK : recommend(candidate, filters)
+  RANK -> DB : one query: hard filters +\nfield similarities (dot products)
+  DB --> RANK : similarities of the eligible offers
+  RANK -> TFIDF : score the CV full text
+  TFIDF --> RANK : keyword similarities
+  RANK -> RANK : normalize per CV, weighted sum,\nrequirement penalties
+  RANK -> RANK : order by hybrid score,\nkeep the absolute v1.0 score for display
+  RANK -> DB : skills of the top offers
+  RANK -> RANK : matched / missing skills,\nscore breakdown
+  RANK --> API : top-k explained offers
+  API --> UI : 200 JSON
+end
+UI --> Candidate : deck of match cards
+Candidate -> UI : swipe (like, dismiss, save)
+UI -> API : POST /candidates/{id}/feedback
+API -> DB : insert feedback (rank, score, config)
+@enduml

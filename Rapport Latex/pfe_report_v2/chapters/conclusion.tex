@@ -1,0 +1,42 @@
+\chapter*{General Conclusion and Perspectives}
+\addcontentsline{toc}{chapter}{General Conclusion and Perspectives}
+\markboth{General Conclusion and Perspectives}{}
+
+This project addressed one question for a Tunisian job seeker: given a CV, which of the offers
+published today are the most relevant, and why? The answer is a complete application, built with
+CRISP-DM for the data science work and an iterative engineering process for the software. Offers
+are collected every day from Keejob, cleaned, deduplicated and enriched with the skills that a local
+language model extracts from them. CVs are processed locally: personal identifiers are removed
+first, then the model turns the text into a structured profile that the candidate reviews. CVs and
+offers are represented field by field with multilingual sentence embeddings, and offers are ranked
+by content-based filtering. Each recommendation is explained by the matched and missing skills, the
+experience and education checks, and the contribution of each field to the score. The application
+works in French and English, on a computer or a phone, and starts on any machine with Docker Compose.
+
+The evaluation rests on a test collection built for the project: 34 consented CVs and 2{,}307 judged
+offer--CV pairs, with a moderate agreement between two annotators. Among 21 single configurations,
+late fusion with the multilingual MiniLM-L12 model performed best, with a clear gain over keywords on
+IT profiles but no significant gain overall, because TF-IDF is a strong baseline on a catalog where
+trades share a precise vocabulary. The error analysis showed that keywords and meaning fail on
+different CVs. The final hybrid ranking, which adds a small share of keywords to standardized late
+fusion, reaches an NDCG@10 of 0.523 against 0.443 for TF-IDF, a significant improvement. The CV
+parser extracts skills with an F1 of 0.926, ranking a CV takes 34~ms on a CPU, and all the success
+criteria are met.
+
+These results have limits. The test set gives wide confidence intervals and covers some sectors with
+one to three CVs only. One person judged every pair. Keejob is the only source, since the other
+boards examined block or forbid automated access, and its catalog contains few IT offers. The skills
+extracted by a small model from non-technical offers remain noisy, some English customer service CVs
+are still matched with sales offers, and degrees are the weakest field of the parser. Parsing a CV
+takes about a minute on a laptop CPU, and the prototype accounts lack email verification and password
+reset.
+
+Several perspectives follow. The reactions already logged by the application would support a larger
+evaluation with real users and, once numerous enough, the learning of the fusion weights or of a
+learning-to-rank model. Linking skills to a taxonomy such as ESCO would reduce the noise of the skills
+field. Agreements with other job boards would widen the catalog. The same representations could rank
+candidates for an offer and support a two-sided matching for recruiters. Finally, email verification,
+a GPU server for parsing and a native mobile version would turn the prototype into a public service.
+
+The project shows that an explained and private recommendation system can be built entirely with free
+and local tools, and evaluated precisely enough to know where it works and where it does not.

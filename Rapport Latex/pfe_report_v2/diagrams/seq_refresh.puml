@@ -1,0 +1,36 @@
+@startuml
+!include style.iuml
+autonumber
+participant "Scheduler\n(APScheduler)" as SCH
+participant "Refresh\npipeline" as PIPE
+participant "Keejob" as KJ
+participant "Ollama" as LLM
+participant "Embedding\nmodels" as EMB
+database "PostgreSQL\n+ pgvector" as DB
+
+SCH -> PIPE : daily trigger (12:30)
+PIPE -> DB : take the advisory lock
+alt lock already held
+  PIPE --> SCH : skip (a run is in progress)
+else lock acquired
+  PIPE -> DB : create run (status = running)
+  PIPE -> KJ : GET robots.txt and job sitemap
+  KJ --> PIPE : list of open offers
+  loop each new offer (2 s apart)
+    PIPE -> KJ : GET offer page
+    KJ --> PIPE : HTML
+  end
+  PIPE -> DB : expire offers gone from the sitemap\nor past their closing date
+  PIPE -> PIPE : parse, clean, detect language,\nflag duplicates
+  PIPE -> DB : insert new offers (not yet visible)
+  loop each new offer
+    PIPE -> LLM : description + JSON schema
+    LLM --> PIPE : required / nice-to-have skills
+  end
+  PIPE -> EMB : embed the fields (4 models)
+  EMB --> PIPE : vectors
+  PIPE -> DB : save skills and vectors:\noffers become visible
+  PIPE -> DB : close run (status, statistics per step)
+  PIPE -> DB : release the lock
+end
+@enduml

@@ -1,0 +1,88 @@
+\appendixchapter{Data Preparation Details}
+\label{app:prep}
+This appendix gives the detailed rules behind some steps of Chapter~\ref{ch:data}.
+They are useful to reproduce the work, but not needed to follow the main text.
+
+\section{Reading two-column CVs}
+\label{app:prep-columns}
+PyMuPDF returns the text of a page as blocks with their positions. To find a column gap, the
+extractor tries every vertical position between 25\,\% and 72\,\% of the page width. It keeps a
+position only if:
+\begin{itemize}
+  \item both sides hold text blocks, and each column is at least 20\,\% of the page wide;
+  \item the empty strip is at least 8~points wide;
+  \item at most a quarter of the blocks cross the strip.
+\end{itemize}
+Among the positions kept, it chooses the one with the fewest crossing blocks and the widest strip.
+Blocks that cross both columns, such as a title across the page, divide the page into horizontal
+bands, and each band is read left column first.
+
+\section{Redaction of the name}
+\label{app:prep-redaction}
+\paragraph{Finding the name.} The name is located in two ways, the first one being tried first:
+\begin{enumerate}
+  \item \textbf{From the CV's own identifiers.} Profile handles (\texttt{jane-doe}) and the part of
+        the email address before the @ (\texttt{jane.doe95}) usually contain the name. The name
+        line is the first short line, made only of letters, whose words are mostly found among
+        these identifier words, either as written or once the spaces between letters are removed.
+        Comparing letters without spaces also finds names written with spaced letters
+        (``J~A~N~E~~D~O~E''), a common design in CV templates.
+  \item \textbf{From the layout.} Otherwise, the name is the first line, among the first fifteen,
+        that has two to four capitalized words and no job word (a first line ``Développeur Java''
+        is a title, not a name), or the name part of a title line such as
+        ``CV -- Jane Doe -- Comptable''.
+\end{enumerate}
+
+\paragraph{Removing it.} Once the name is located, every occurrence is removed: the name line
+wherever it is repeated, and every group of two or more name words inside a line, whatever the
+accents, case, order or punctuation (``DOE Jane'', or ``Hélène Ben-Ali'' written
+``HELENE BEN ALI''). A single name word alone is kept, since it may be a company or a place. A
+profile handle printed alone on a line, without its address, is removed as a link. Sequences of
+years (``2018 -- 2021'') are never taken for phone numbers.
+
+\paragraph{What the audit found.} The first version located the name only from the layout. The
+audit check found that 3 of the 34 names had been missed. These CVs used two-column templates in
+which the name was written with spaced letters or placed after the whole sidebar, and their
+LinkedIn handle, printed alone next to an icon, escaped the link rule. In a fourth CV, a second
+occurrence of the name written with other accents had survived. The identifier-based
+search, the removal of handles and the accent-insensitive removal described above were then added, each with a unit
+test that reproduces the layout. After the fix, the name was located in all 34 CVs: 26 times from
+the identifiers and 8 times from the layout.
+
+\section{Years of experience}
+\label{app:prep-dates}
+Years of experience are computed from the date ranges of the experience section only, with these
+rules:
+\begin{itemize}
+  \item overlapping periods are merged, so two jobs held at the same time count once;
+  \item ``present'' (or ``Présent'', ``aujourd'hui'') means the current month, and a range cannot
+        end in the future;
+  \item a year without a month starts in January and ends in December;
+  \item a single date without a range is not counted, since its duration is unknown;
+  \item a CV without any date gets an unknown value, not zero.
+\end{itemize}
+
+\section{Profile schema}
+\label{app:prep-schema}
+Listing~\ref{lst:schema} gives the profile returned by the parser. The language model fills the
+fields marked as read from the CV; the rules fill the others.
+
+\begin{lstlisting}[caption={Candidate profile produced by the parser (Pydantic model)},label={lst:schema}]
+class Experience(BaseModel):
+    title: str
+    company: str | None = None
+
+class CandidateProfile(BaseModel):
+    title: str | None                  # current or target job
+    language: str                      # language of the CV
+    skills: list[str]
+    experiences: list[Experience]
+    education: list[str]
+    languages: list[str]               # spoken, as written
+    language_codes: list[str]          # ISO 639-1 (rules)
+    location: str | None
+    years_of_experience: float | None  # None = unknown
+    experience_text: str | None        # verbatim
+    summary: str | None                # verbatim
+    parse_meta: dict                   # model, timing, tokens
+\end{lstlisting}

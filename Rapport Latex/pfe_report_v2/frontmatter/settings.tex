@@ -1,0 +1,118 @@
+% =====================================================================
+%  Project information (edit here once)
+% =====================================================================
+\newcommand{\projecttitle}{Intelligent Job Recommendation System}
+\newcommand{\projectsubtitle}{Matching CVs and Job Offers with Semantic Embeddings and Content-Based Filtering}
+\newcommand{\studentname}{Arij Karoui}
+\newcommand{\supervisorname}{[Academic supervisor's name]}        % academic supervisor (TEK-UP)
+\newcommand{\companysupervisorname}{[Company supervisor's name]}  % supervisor at TIC GEEK
+\newcommand{\companyname}{TIC GEEK}
+\newcommand{\companyaddress}{73 Ter, Avenue Habib Bourguiba, Manouba 2010, Tunisia}
+\newcommand{\university}{TEK-UP}
+\newcommand{\schoolname}{Private Higher School of Engineering and Technology}
+\newcommand{\diploma}{National Engineering Diploma in Applied Sciences and Technology}
+\newcommand{\specialty}{Data Science \& AI}
+\newcommand{\degree}{Data Science and Artificial Intelligence Engineering}
+\newcommand{\academicyear}{2026 -- 2027}
+\newcommand{\defensedate}{[Defense date]}
+
+% ---------- Placeholder for text still to write ----------
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO:} #1\textbf{]}}}
+
+% =====================================================================
+%  Paragraphs and captions
+% =====================================================================
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\captionsetup[table]{skip=4pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% =====================================================================
+%  Header and footer
+% =====================================================================
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% =====================================================================
+%  Chapter titles (university template)
+%     ======  CHAPTER 1  ======
+%     --------------------------
+%          CHAPTER TITLE
+%     --------------------------
+% =====================================================================
+\newcommand{\chapterbar}[1]{%
+  \makebox[\linewidth]{%
+    \leaders\hrule height 5pt depth 0pt\hfill
+    \quad{\large\bfseries\itshape\MakeUppercase{#1}}\quad
+    \leaders\hrule height 5pt depth 0pt\hfill}}
+
+\titleformat{\chapter}[display]
+  {\normalfont\centering}
+  {\chapterbar{\chaptertitlename\ \thechapter}}
+  {6pt}
+  {\titlerule[0.6pt]\vspace{10pt}\Huge\MakeUppercase}
+  [{\vspace{8pt}\titlerule[0.6pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\centering}
+  {}
+  {0pt}
+  {\titlerule[0.6pt]\vspace{10pt}\Huge\MakeUppercase}
+  [{\vspace{8pt}\titlerule[0.6pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{40pt}
+
+% ---------- Sections: 14 pt bold; subsections: 12 pt bold ----------
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{16pt plus 4pt minus 2pt}{6pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{4pt plus 2pt}
+
+% =====================================================================
+%  Chapter plan ("Plan"), printed under the chapter title, on its own page
+% =====================================================================
+\titlecontents{psection}[3.2em]
+  {\vspace{4pt}\bfseries}
+  {\contentslabel{2.6em}}
+  {}
+  {\titlerule*[0.7pc]{.}\contentspage}
+\newcommand{\chapterplan}{%
+  \startcontents[chapters]%
+  \vspace*{1.5cm}%
+  {\noindent\large\bfseries Plan\par}\vspace{6pt}%
+  {\setstretch{1.25}\printcontents[chapters]{p}{1}[1]{}\par}%
+  \clearpage}
+
+% =====================================================================
+%  Appendices: local page numbering (A-1, A-2, ..., B-1, ...)
+% =====================================================================
+\newcommand{\appendixpaging}{%
+  \renewcommand{\thepage}{\thechapter-\arabic{page}}}
+\newcommand{\appendixchapter}[1]{%
+  \clearpage\setcounter{page}{1}\chapter{#1}}
+
+% =====================================================================
+%  Code listings
+% =====================================================================
+\definecolor{codebg}{RGB}{247,247,247}
+\definecolor{codecomment}{RGB}{110,110,110}
+\lstset{
+  language=Python,
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  numbers=left, numberstyle=\tiny\color{codecomment},
+  breaklines=true, frame=single, rulecolor=\color{gray!40},
+  showstringspaces=false, captionpos=b
+}
+
+% ---------- Symbols for comparison tables ----------
+\newcommand{\yes}{\ding{51}}
+\newcommand{\no}{\ding{55}}
+\newcommand{\partly}{$\sim$}
+\newcommand{\unknown}{?}

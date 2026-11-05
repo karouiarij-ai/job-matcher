@@ -1,0 +1,37 @@
+@startuml
+!include style.iuml
+autonumber
+actor Candidate
+participant "Angular app" as UI
+participant "FastAPI\n/candidates" as API
+participant "Background\ntask" as BG
+participant "Ollama\n(qwen2.5:3b)" as LLM
+participant "Embedding\nmodels" as EMB
+database "PostgreSQL\n+ pgvector" as DB
+
+Candidate -> UI : choose a CV file
+UI -> API : POST /candidates (file, session cookie)
+API -> API : check session, size,\nextension and signature
+alt invalid file
+  API --> UI : 422 error
+else same file already uploaded by this user
+  API --> UI : 202 existing candidate
+else new file
+  API -> DB : insert candidate (status = processing)
+  API ->> BG : start parsing
+  API --> UI : 202 Accepted (candidate id)
+  loop until status is ready or failed
+    UI -> API : GET /candidates/{id}
+    API -> DB : read status and stage
+    API --> UI : stage (reading, understanding, embedding)
+  end
+  BG -> BG : extract text, redact identifiers,\nsplit sections
+  BG -> LLM : CV sections + JSON schema
+  LLM --> BG : title, skills, positions, degrees, languages
+  BG -> BG : validate, filter skills,\ncompute years and language codes
+  BG -> EMB : embed the 4 fields (2 models)
+  EMB --> BG : vectors
+  BG -> DB : save profile and vectors (status = ready)
+end
+UI --> Candidate : open the profile review
+@enduml
