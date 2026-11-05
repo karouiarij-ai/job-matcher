@@ -328,16 +328,19 @@ Table~\ref{tab:success}.
     \toprule
     \textbf{Dimension} & \textbf{Result} & \textbf{Target} & \textbf{Status} \\
     \midrule
-    Ranking quality & Hybrid: NDCG@10 0.523 and P@10 0.453 against 0.443 and 0.400 for TF-IDF
-                      ($+0.080$, significant) & Above TF-IDF & Met \\
-    Fusion strategy & Early and late fusion compared with four models (E2) & Reported & Met \\
+    \multicolumn{4}{@{}l}{\textit{Business criteria}} \\
+    Useful top of list & Hybrid: P@10 0.453 against 0.400 for TF-IDF & Above TF-IDF & Met \\
+    Explainability  & Matched and missing skills on every card (Section~\ref{sec:ui}) & All & Met \\
+    Freshness       & Scheduled refresh of the catalog (Section~\ref{sec:refresh}) & Daily & Met \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Data science criteria}} \\
+    Ranking quality & Hybrid: NDCG@10 0.523 against 0.443 for TF-IDF ($+0.080$,
+                      $p_{\text{Holm}} < 0.05$) & Significantly above & Met \\
     CV parsing      & Skill F1 0.926 {\scriptsize[0.85, 0.98]} on 10 corrected CVs & $\geq 0.80$
                     & Met \\
     Data collection & 925 of 925 offer pages parsed (Table~\ref{tab:offer-pipeline}) & $\geq 95\,\%$
                     & Met \\
-    Freshness       & Scheduled refresh of the catalog (Section~\ref{sec:refresh}) & Daily & Met \\
     Latency         & 34~ms to rank the catalog for one CV on a CPU & $< 2$~s & Met \\
-    Explainability  & Matched and missing skills on every card (Section~\ref{sec:ui}) & 100\,\% & Met \\
     \bottomrule
   \end{tabularx}
 \end{table}

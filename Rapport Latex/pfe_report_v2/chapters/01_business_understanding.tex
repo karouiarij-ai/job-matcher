@@ -34,54 +34,66 @@ its services.
   \end{tabularx}
 \end{table}
 
-Its clients increasingly ask for intelligent features such as semantic search, recommendations and
-automatic document reading. The project gives the agency a complete example of these features,
-built with free tools that run on its own machines.
+The project falls within the development activity of the agency. It explores intelligent features,
+such as semantic search, recommendation and automatic reading of documents, built only with free
+tools that run on the agency's own machines.
 
 % =====================================================================
 \section{Context and problem statement}
 \label{sec:context}
 
 Online recruitment in Tunisia relies on a few generalist job boards, mainly
-Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob}, which publish thousands of offers in every
-sector. Searching them by keywords has two limits. The same job is described with different words
-(``backend developer'', ``API engineer''), and CVs and offers mix French and English, so a search in
-one language misses offers written in the other. In addition, suggested offers rarely come with a
-reason, which limits the candidate's trust.
+Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob}. On 2~October~2026, Tanitjobs announced 3{,}381
+active offers and Keejob listed 979, across all sectors and regions. Searching them by keywords has
+two limits. The same job is described with different words (``backend developer'', ``API
+engineer''), and CVs and offers mix French and English, so a search in one language misses offers
+written in the other; Chapter~\ref{ch:data} measures this language gap. In addition, suggested
+offers rarely come with a reason, which limits the candidate's trust.
 
 The project addresses one question: \emph{given a candidate's CV, which of the offers published today
-are the most relevant, and why?} For a profile $c$ and the catalog of active offers, the system
-removes the offers the candidate cannot apply to, gives each remaining offer $j$ a relevance score
-$s(c, j)$ and returns the $k$ best offers with an explanation. The score must capture meaning across
-French and English, work for a new candidate without any interaction history (the \emph{cold-start}
-situation), and follow a catalog that changes every day.
+are the most relevant, and why?} An offer is considered relevant when the candidate has good reasons
+to apply and a realistic chance of an interview. The system removes the offers the candidate cannot
+apply to, ranks the others by relevance and explains each recommendation. The ranking must capture
+meaning across French and English, work for a new candidate without any interaction history, and
+follow a catalog that changes every day.
+
+\paragraph{Scope.} The project takes the candidate's point of view. A recruiter interface,
+applications submitted inside the application and recommendations based on other users' behavior
+are outside its scope.
+
+\paragraph{Constraints and risks.} The work is carried out by a single developer, with free tools
+only, on a laptop without a GPU. Two risks shape the design. Automated collection must respect the
+terms of use of each job board, and some boards forbid or block it. CVs contain personal data
+protected by Tunisian law~\cite{tunisia2004law}, so they must be processed locally and their
+identifiers removed before any analysis.
 
 % =====================================================================
 \section{Study of existing solutions}
 \label{sec:existing}
 
 \subsection{Existing platforms and applications}
-Three families of tools are available to a Tunisian job seeker:
+Research on job recommendation combines content-based, collaborative and hybrid
+methods~\cite{deruijt2021job}. In practice, three families of tools are available to a Tunisian job
+seeker:
 \begin{itemize}
-  \item \textbf{Tunisian job boards} such as Tanitjobs and Keejob cover the local market for free, but
-        rely on keyword search and filters. Tanitjobs advertises an AI-based matching without
-        describing it or explaining its suggestions~\cite{tanitjobs}.
-  \item \textbf{International platforms} such as LinkedIn \emph{Job Match}~\cite{linkedin2025jobmatch}
-        and Indeed~\cite{indeed2024matching} compare a platform profile with job posts. Their detailed
+  \item Tunisian job boards, such as Tanitjobs and Keejob, cover the local market for free and keep
+        large networks of recruiters, but rely on keyword search and filters. Tanitjobs advertises an
+        AI-based matching without describing it or explaining its suggestions~\cite{tanitjobs}.
+  \item International platforms, such as LinkedIn \emph{Job Match}~\cite{linkedin2025jobmatch} and
+        Indeed~\cite{indeed2024matching}, compare a platform profile with job posts. Their detailed
         output is partly paid, and their methods are not published.
-  \item \textbf{Swipe-based applications} such as Switch~\cite{techcrunch2015switch},
-        Jobr~\cite{techcrunch2016jobr} and Sorce~\cite{yc2025sorce} show one offer at a time, a format
-        candidates find fast and pleasant, but rarely explain why an offer is shown.
+  \item Swipe-based applications, such as Switch~\cite{techcrunch2015switch},
+        Jobr~\cite{techcrunch2016jobr} and Sorce~\cite{yc2025sorce}, show one offer at a time, a
+        format that makes reviewing offers fast, but they rarely explain why an offer is shown.
 \end{itemize}
 
 \subsection{Comparison and limitations}
 Table~\ref{tab:existing} compares these families with the proposed solution.
 
-\begin{table}[H]
+\begin{table}[tbp]
   \centering
   \caption{Comparison of existing solutions with the proposed solution}
   \label{tab:existing}
-  \small
   \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccc@{}}
     \toprule
     \textbf{Criterion}
@@ -90,21 +102,23 @@ Table~\ref{tab:existing} compares these families with the proposed solution.
       & \makecell{\textbf{Swipe}\\\textbf{apps}}
       & \makecell{\textbf{Proposed}\\\textbf{solution}} \\
     \midrule
-    Covers Tunisian job offers                 & \yes    & \partly  & \unknown & \yes \\
-    Recommends offers from the candidate's CV  & \partly & \partly  & \unknown & \yes \\
-    Matches meaning, not only keywords         & \partly & \yes     & \yes     & \yes \\
-    Explains matched and missing skills        & \no     & \partly  & \no      & \yes \\
-    Works across French and English            & \partly & \partly  & \unknown & \yes \\
-    Free for the candidate                     & \yes    & \partly  & \unknown & \yes \\
-    Published and measured method              & \no     & \no      & \no      & \yes \\
+    Covers Tunisian job offers                 & Yes     & Partial & n.d.    & Yes \\
+    Size of catalog and recruiter network      & Yes     & Yes     & n.d.    & Partial \\
+    Recommends offers from the candidate's CV  & Partial & Partial & n.d.    & Yes \\
+    Matches meaning, not only keywords         & Partial & Yes     & Partial & Yes \\
+    Explains matched and missing skills        & No      & Partial & No      & Yes \\
+    Works across French and English            & Partial & Partial & n.d.    & Yes \\
+    Free for the candidate                     & Yes     & Partial & n.d.    & Yes \\
+    Published method                           & No      & No      & No      & Yes \\
     \bottomrule
-    \multicolumn{5}{@{}l}{\footnotesize \yes~yes \quad \partly~partly \quad
-      \no~no \quad \unknown~not publicly documented}
+    \multicolumn{5}{@{}l}{\footnotesize n.d.: not publicly documented.}
   \end{tabularx}
 \end{table}
 
-Three gaps stand out: no local tool matches offers by meaning, explanations are missing or partial,
-and no tool shows evidence that its matching outperforms a keyword search.
+The existing tools are stronger in catalog size: the proposed solution relies on a single source.
+The comparison, however, reveals three gaps: no local tool documents or explains a matching by
+meaning, explanations are missing or partial, and no tool publishes a measure of its matching
+quality.
 
 % =====================================================================
 \section{Proposed solution}
@@ -112,7 +126,11 @@ and no tool shows evidence that its matching outperforms a keyword search.
 
 \subsection{Solution overview}
 The proposed solution, named \emph{Khedma} (Tunisian for ``work''), is a web application that can
-also be installed on a phone. Figure~\ref{fig:solution} shows its main flow.
+also be installed on a phone. The CV is read on the server, without sending any personal data
+outside. Each recommended offer appears as a card with a match score, the skills the candidate has
+and those still missing. An administrator area compares the ranking methods and follows the
+candidates' reactions. Figure~\ref{fig:solution} shows the main flow, from the upload of the CV to
+the reactions of the candidate.
 
 \begin{figure}[H]
   \centering
@@ -126,7 +144,7 @@ also be installed on a phone. Figure~\ref{fig:solution} shows its main flow.
       arr/.style={-{Stealth[length=2.6mm]}, very thick, gray!60!black}]
     \node[stp] (s1) at (0,0)     {\textbf{Upload}\\the CV\\(PDF or Word)};
     \node[stp] (s2) at (3.45,0)  {\textbf{Review}\\the profile read\\by a local model};
-    \node[stp] (s3) at (6.9,0)   {\textbf{Rank}\\the offers\\by meaning};
+    \node[stp] (s3) at (6.9,0)   {\textbf{Rank}\\the offers by\\meaning and keywords};
     \node[stp] (s4) at (10.35,0) {\textbf{Swipe}\\explained\\match cards};
     \foreach \n/\k in {s1/1,s2/2,s3/3,s4/4}
       \node[num] at (\n.north west) {\k};
@@ -144,17 +162,19 @@ also be installed on a phone. Figure~\ref{fig:solution} shows its main flow.
   \label{fig:solution}
 \end{figure}
 
-The CV is read on the server, without sending any personal data outside. Each recommended offer
-appears as a card with a match score, the skills the candidate has and those still missing. An
-administrator area compares the ranking methods and follows the candidates' reactions.
-
 \subsection{Objectives and success criteria}
 The business objective is to help candidates find relevant offers faster and understand why each
-one is recommended. On the data science side, the project collects offers automatically, extracts
-structured profiles with a free local language model, ranks offers with multilingual embeddings
-(content-based filtering), compares early and late fusion, and measures all methods against a
-keyword baseline. Table~\ref{tab:success} gives the success criteria, fixed before any experiment
-and checked in Chapter~\ref{ch:evaluation}.
+one is recommended. The data science objectives are to collect offers automatically, extract
+structured profiles with a free local language model, rank offers with multilingual embeddings
+(content-based filtering), compare early and late fusion, and measure all methods against a keyword
+baseline.
+
+Following CRISP-DM, Table~\ref{tab:success} separates business criteria, seen by the candidate, from
+data science criteria. They were fixed before any experiment and are checked in
+Chapter~\ref{ch:evaluation}. The ranking must beat TF-IDF with a statistically significant gain,
+since a keyword search is what candidates already use. The parsing threshold of 0.80 is a common
+level for usable information extraction, and 2~seconds keeps the wait below what a user perceives as
+a delay in a web page.
 
 \begin{table}[H]
   \centering
@@ -165,13 +185,17 @@ and checked in Chapter~\ref{ch:evaluation}.
     \toprule
     \textbf{Dimension} & \textbf{Criterion} & \textbf{Target} \\
     \midrule
-    Ranking quality & NDCG@10 of the final configuration on the test set & Above TF-IDF \\
-    Fusion strategy & Early and late fusion evaluated on the same test set & Comparison reported \\
+    \multicolumn{3}{@{}l}{\textit{Business criteria}} \\
+    Useful top of list & Share of relevant offers among the first ten shown (P@10) & Above TF-IDF \\
+    Explainability  & Recommendations showing matched and missing skills & All \\
+    Freshness       & Automatic refresh of the catalog & Daily \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{Data science criteria}} \\
+    Ranking quality & NDCG@10 of the final configuration on the test set & Significantly above
+                                                                           TF-IDF \\
     CV parsing      & F1 of the skills extracted from annotated CVs & $\geq 0.80$ \\
     Data collection & Share of scraped offer pages parsed correctly & $\geq 95\,\%$ \\
-    Freshness       & Automatic refresh of the catalog & Daily \\
     Latency         & Time to rank the catalog for one candidate on a CPU & $< 2$~s \\
-    Explainability  & Cards showing matched and missing skills & 100\,\% \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -182,60 +206,91 @@ and checked in Chapter~\ref{ch:evaluation}.
 
 \subsection{Actors and functional requirements}
 \label{sec:actors}
-Figure~\ref{fig:use-cases} gives the actors and the functional requirements of the application. A
-\textbf{visitor} creates an account and chooses the interface language. A \textbf{candidate} uploads
-a CV, reviews the extracted profile, browses and filters the recommended offers, reads their
-explanation, reacts to them and consults the saved offers. An \textbf{administrator} also compares
-ranking configurations and monitors reactions and refreshes. Three system actors complete the
-picture: the \textbf{scheduler}, which refreshes the catalog every day, the \textbf{Keejob} job board,
-and the \textbf{local language model} served by Ollama.
+Figure~\ref{fig:use-cases} shows the actors of the application and their use cases. Three human
+actors interact with the application:
+\begin{itemize}
+  \item the visitor creates an account and chooses the interface language (FR1);
+  \item the candidate uploads a CV (FR2), reviews the extracted profile (FR3), browses and filters the
+        recommended offers (FR4), reads their explanation (FR5), reacts to them (FR6) and consults
+        the saved offers (FR7);
+  \item the administrator has the same rights as a candidate and also compares ranking configurations
+        and monitors reactions and catalog refreshes (FR8).
+\end{itemize}
+The system actors are the scheduler, which triggers the daily refresh of the catalog (FR9); Keejob,
+the job board from which offers are collected; and the local language model, an external service run
+by Ollama, which reads CVs and extracts skills from offers.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{uml/use_cases.pdf}
+  \includegraphics[width=0.72\textwidth]{uml/use_cases.pdf}
   \caption{Use case diagram of the application}
   \label{fig:use-cases}
 \end{figure}
 
 \subsection{Non-functional requirements}
 \label{sec:non-functional}
-Table~\ref{tab:non-functional} lists the qualities the application must have, given the constraints
-of the project: a single developer, free tools only and a laptop without a GPU.
+Table~\ref{tab:non-functional} lists the qualities the application must have. Each one is stated so
+that it can be checked.
 
-\begin{table}[H]
-  \centering
-  \caption{Non-functional requirements}
-  \label{tab:non-functional}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Quality} & \textbf{Requirement} \\
-    \midrule
-    Performance     & Ranking for one candidate takes less than 2~s on a CPU; long tasks run in the
-                      background with visible progress. \\
-    Privacy and security & CVs are processed on the server only; identifiers are removed before
-                      matching; passwords are hashed; each user accesses only their own data. \\
-    Usability       & French and English interface, computer and phone layouts, installable as a
-                      progressive web app. \\
-    Reliability     & A failed refresh never shows half-processed offers. \\
-    Portability     & The whole system starts with a single Docker Compose command. \\
-    Maintainability & Modular code covered by automated tests; reproducible experiments. \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\begin{longtable}{|m{3.6cm}|m{11.3cm}|}
+    \hline
+        \textbf{Quality} & \textbf{Requirement} \\
+    \hline
+    \endhead
+    \endfoot
+    \endlastfoot
+        Responsiveness
+        &
+        Long tasks, such as CV parsing, run in the background and show their progress.
+        \\
+    \hline
+        Privacy and security
+        &
+        CVs are processed on the server only; identifiers are removed before matching; passwords are
+        hashed; each user accesses only their own data.
+        \\
+    \hline
+        Usability
+        &
+        The interface is available in French and English, works on computers and phones, and can be
+        installed as a progressive web app.
+        \\
+    \hline
+        Reliability
+        &
+        A failed refresh never shows half-processed offers, and two refreshes never overlap.
+        \\
+    \hline
+        Portability
+        &
+        The whole system starts with a single Docker Compose command.
+        \\
+    \hline
+        Maintainability
+        &
+        Each module is covered by automated tests.
+        \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Non-functional requirements}
+    \label{tab:non-functional}
+    \\
+\end{longtable}
 
 % =====================================================================
 \section{Methodology and planning}
 \label{sec:methodology}
 
 The data science work follows CRISP-DM~\cite{chapman2000crisp,wirth2000crisp}, whose six phases are
-shown in Figure~\ref{fig:crispdm}. The process is iterative: in this project, evaluation results led
-several times back to data preparation and modeling. The software is developed in iterations, each
-one adding a usable feature designed with UML and covered by tests.
+shown in Figure~\ref{fig:crispdm}. CRISP-DM was preferred to KDD and SEMMA because it starts from the
+business problem, does not depend on a tool, and is iterative: in this project, evaluation results
+led several times back to data preparation and modeling. The software follows an iterative and
+incremental process: each iteration adds a usable feature, designed with UML and covered by tests,
+and the models produced by CRISP-DM become modules of the application.
 
 \begin{figure}[H]
   \centering
-  \begin{tikzpicture}[
+  \begin{tikzpicture}[scale=0.8, transform shape,
       phase/.style={rounded corners, minimum width=3.3cm, minimum height=1cm, align=center,
                     font=\small\setstretch{1}, draw, fill=gray!8},
       arrow/.style={-{Stealth[length=2.5mm]}, thick, gray!70!black}]
@@ -259,7 +314,7 @@ one adding a usable feature designed with UML and covered by tests.
   \label{fig:crispdm}
 \end{figure}
 
-Table~\ref{tab:planning} gives the planning by iteration.
+Table~\ref{tab:planning} gives the content of each iteration and the CRISP-DM phases it covers.
 
 \begin{table}[H]
   \centering
@@ -284,7 +339,11 @@ Table~\ref{tab:planning} gives the planning by iteration.
 \end{table}
 
 \section*{Conclusion}
-This chapter set the business frame of the project: an agency that builds digital products, a
-problem of finding relevant offers across vocabularies and languages, and three gaps in existing
-tools. The proposed solution, its success criteria and its requirements define what the application
-must achieve. The next chapter presents the collected data and its preparation.
+This chapter defined the business frame of the project. It presented TIC GEEK, the host
+organization, and stated the problem: helping a candidate find relevant job offers when the same job
+is described with different words and in different languages. The study of existing tools revealed
+three gaps: no local tool documents or explains a matching by meaning, explanations are missing or
+partial, and no tool publishes a measure of its matching quality. The proposed solution addresses
+these gaps, and its success criteria, requirements and methodology set what the application must
+achieve and how the work is organized. The next chapter turns to the data: it explores the collected
+job offers and CVs and prepares them for the recommender.
