@@ -12,10 +12,10 @@ attached to each recommendation. The choice of the best configuration is left to
 Chapter~\ref{ch:evaluation}.
 
 % =====================================================================
-\section{Background}
+\section{Theoretical background}
 \label{sec:sota}
 
-\paragraph{Recommender systems.} Recommender systems follow two main
+Recommender systems follow two main
 approaches~\cite{lops2011content}. \emph{Collaborative filtering} recommends items that similar
 users liked; it needs a history of interactions and gives nothing to a new user or a new item, which
 is the cold-start problem. \emph{Content-based filtering} recommends items whose content resembles
@@ -24,11 +24,11 @@ collected. Its main weakness is to suggest only items close to the existing prof
 filtering fits the project: there is no interaction history at launch, the catalog changes every
 day, and each candidate already brings rich content, the CV.
 
-\paragraph{Text representation.} TF-IDF~\cite{salton1988term} weights each word by its frequency in
+For text representation, TF-IDF~\cite{salton1988term} weights each word by its frequency in
 a document and its rarity in the collection. It is fast and easy to explain, but two texts without
 common words get a similarity of zero, which is the vocabulary problem of
-Section~\ref{sec:context}. Transformer models such as BERT~\cite{devlin2019bert} represent words in
-context. Sentence-BERT~\cite{reimers2019sbert} trains such a model so that each text becomes a
+Section~\ref{sec:context}. Transformer models~\cite{vaswani2017attention} such as
+BERT~\cite{devlin2019bert} represent words in context. Sentence-BERT~\cite{reimers2019sbert} trains such a model so that each text becomes a
 single vector and texts with similar meanings get close vectors; comparing two texts then reduces to
 a cosine between vectors computed in advance. MiniLM~\cite{wang2020minilm} compresses large
 transformers into small models that run on a CPU. Multilingual models are obtained by knowledge
@@ -37,7 +37,7 @@ its translation the vector that an English teacher gives to the original, so a F
 English offer with the same meaning become close. Retrieval models such as
 multilingual-E5~\cite{wang2024me5} are trained specifically to match a short query with a passage.
 
-\paragraph{Fusion strategies.} A CV and an offer both have several fields. The fusion strategy
+A CV and an offer both have several fields. The fusion strategy
 decides when these fields are combined~\cite{snoek2005fusion}. \emph{Early fusion} merges the fields
 into one text before comparing, which gives a single score. \emph{Late fusion} compares field by
 field and combines the similarities with weights, which makes the role of each field explicit.
@@ -57,7 +57,7 @@ CVs, far too few to train and evaluate a supervised ranker. The embedding models
 without fine-tuning, and only a few parameters are fitted on labeled data, always without scoring a
 CV with parameters chosen on that same CV.
 
-\paragraph{Similarity.} The base similarity between two vectors is the cosine:
+The base similarity between two vectors is the cosine:
 \begin{equation}
   \cos(\mathbf{c}, \mathbf{j}) = \frac{\mathbf{c} \cdot \mathbf{j}}{\lVert \mathbf{c} \rVert \, \lVert \mathbf{j} \rVert}.
   \label{eq:cosine}
@@ -67,18 +67,17 @@ pgvector~\cite{pgvector}. The search is exact: with about a thousand offers, sco
 offer takes a few milliseconds, and an approximate index would only be useful for a much larger
 catalog.
 
-\paragraph{Hard filters.} Before scoring, the query removes the offers the candidate cannot apply to:
+Before scoring, hard filters remove the offers the candidate cannot apply to:
 duplicates and expired offers; offers written in a language the candidate does not read (a spoken
 language of the CV or the language of the CV itself); offers that require German, Italian or Spanish
 from a candidate who does not speak it, which are mostly call-center offers where the language is
 the job; and the cities and contract types excluded by the candidate. Arabic, French and English
-never block an offer, because they are nearly universal in Tunisia and often missing from CVs. The
+never block an offer: they are treated as shared by most candidates in Tunisia, and they are often
+missing from CVs. The
 filters are applied before ranking rather than after: filtering after ranking would remove offers
 from the top $k$, and a strict filter could leave an empty list even though matching offers exist
-further down.
-
-\paragraph{Minimum score.} A minimum score, set by the candidate, hides weak matches. It applies to
-the score shown on the cards (Section~\ref{sec:explainability}).
+further down. After ranking, a minimum score set by the candidate hides weak matches. It applies
+to the score shown on the cards (Section~\ref{sec:explainability}).
 
 % =====================================================================
 \section{Ranking methods}
@@ -135,9 +134,9 @@ Section~\ref{sec:rules}.
     \draw[arr] (pair.east) -- (ti.west);
     \node[box, right=16mm of de, minimum width=30mm] (sum)
       {Weighted sum\\$S = \sum_k w_k\,\mathrm{sim}_k$};
-    \draw[arr] (sk.east) -- node[above right=-1pt and -2pt, pos=0.35]{\scriptsize $0.5$} (sum.west);
-    \draw[arr] (de.east) -- node[above, pos=0.45]{\scriptsize $0.3$} (sum.west);
-    \draw[arr] (ti.east) -- node[below right=-1pt and -2pt, pos=0.35]{\scriptsize $0.2$} (sum.west);
+    \draw[arr] (sk.east) -- (sum.west);
+    \draw[arr] (de.east) -- (sum.west);
+    \draw[arr] (ti.east) -- (sum.west);
     \node[op, right=8mm of sum] (times) {$\times$};
     \node[box, above=of times |- sk.north, anchor=south, minimum width=30mm, yshift=-8mm] (rules)
       {Requirement rules\\{\scriptsize experience, education}};
@@ -146,36 +145,40 @@ Section~\ref{sec:rules}.
     \node[box, right=7mm of times, minimum width=18mm] (score) {Score};
     \draw[arr] (times.east) -- (score.west);
   \end{tikzpicture}
-  \caption{Late fusion with the hand-set weights and the requirement penalties}
+  \caption{Late fusion with the requirement penalties}
   \label{fig:late-fusion}
 \end{figure}
 
-\paragraph{Hand-set weights.} The first weights follow the order a recruiter would use
-(Table~\ref{tab:late-fields}): the skills are the most specific evidence, the description captures
-the domain and the kind of work, and the title is decisive when it matches but varies a lot for the
-same job. Education is not a field: a degree is a level to compare with a requirement, so it is
+The first weights were set by judgment before any evaluation (Table~\ref{tab:late-fields}): the
+skills are the most specific evidence, the description captures the domain and the kind of work,
+and the title is decisive when it matches but varies a lot for the same job. Chapter~\ref{ch:evaluation}
+compares them with learned weights. Education is not a field: a degree is a level to compare with a requirement, so it is
 handled by a rule, like the years of experience. When a field is empty on one side, its weight is
 shared among the fields both documents have, in proportion to their weights, because a field the
 extraction missed is not evidence of a bad match.
 
-\begin{table}[H]
-  \centering
-  \caption{Fields of late fusion and their hand-set weights}
-  \label{tab:late-fields}
-  \small
-  \begin{tabularx}{\textwidth}{@{}llc>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{CV field} & \textbf{Offer field} & \textbf{Weight} & \textbf{What it measures} \\
-    \midrule
-    skills      & required and nice-to-have skills & 0.5 & Whether the candidate has what the job
-                                                         asks for \\
-    description & job description  & 0.3 & Summary and experience against the job's tasks \\
-    title       & job title        & 0.2 & Current or target role against the job title \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{2.2cm}|>{\raggedright\arraybackslash}m{3.8cm}|>{\centering\arraybackslash}m{1.4cm}|>{\raggedright\arraybackslash}m{6.2cm}|}
+    \hline
+        \textbf{CV field} & \textbf{Offer field} & \textbf{Weight} & \textbf{What it measures} \\
+    \Xcline{1-4}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        skills      & Required and nice-to-have skills & 0.5 & Whether the candidate has what the job
+                                                             asks for \\
+    \hline
+        description & Job description  & 0.3 & Summary and experience against the job's tasks \\
+    \hline
+        title       & Job title        & 0.2 & Current or target role against the job title \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Fields of late fusion and their hand-set weights}
+    \label{tab:late-fields}
+    \\
+\end{longtable}}
 
-\paragraph{Weight tuning.} The weights can also be learned from the labeled pairs. The search covers
+The weights can also be learned from the labeled pairs. The search covers
 all weight vectors with a step of 0.1 that sum to one (66 vectors), and the objective is the mean
 NDCG@10. The validation is leave-one-CV-out: the weights used to rank a CV are chosen on all the
 other CVs, so that no CV is ranked with weights chosen on its own labels. The results are reported in
@@ -183,7 +186,7 @@ Section~\ref{sec:learned-weights}.
 
 \subsection{Skill coverage and requirement rules}
 \label{sec:rules}
-\paragraph{Skill coverage.} The skills field is scored in two ways. The first embeds each skill list
+The skills field is scored in two ways. The first embeds each skill list
 as one text and compares the lists by cosine. Its drawback is that a long list averages into a
 generic vector. The second, \emph{skill coverage}, checks each skill of the offer with the three
 matching steps of Section~\ref{sec:cv-extraction} and computes the weighted and smoothed share of the
@@ -197,7 +200,7 @@ IDF weight of skill $s$ (Equation~\eqref{eq:skill-idf}), halved for a nice-to-ha
 one-sided, like a recruiter's question, rare skills weigh more, and the smoothing starts every offer
 at a neutral 0.5.
 
-\paragraph{Experience and education.} Embeddings compare meaning, not quantities: no cosine says
+Embeddings compare meaning, not quantities: no cosine says
 whether three years fall inside a range of two to five years. Two rules compare the requirements of
 the offer with the profile and return a fit between 0 and 1. For a required range $[\ell, h]$ and $y$
 years of experience:
@@ -211,8 +214,10 @@ years of experience:
   \label{eq:exp-rule}
 \end{equation}
 A ratio is used because one missing year matters more for a two-year requirement than for a ten-year
-one, and overqualification is penalized less than underqualification. For education, on the scale of
-the Tunisian system, a candidate of level $e$ facing a requirement $r$ gets
+one, and overqualification is penalized less than underqualification. Education levels follow
+the Tunisian system on an ordinal scale from 0 to 9: primary, secondary, vocational training,
+baccalaureate, then Bac+1 to Bac+5, and doctorate. A candidate of level $e$ facing a requirement $r$
+gets
 $f_{\text{edu}} = \max(0,\, 1 - 0.25 \max(0, r - e))$, with no penalty for a higher degree. The fits
 lower the late-fusion score through a factor:
 \begin{equation}
@@ -228,8 +233,9 @@ factor, a rule only lowers a score in proportion to its relevance.
 
 \subsection{Hybrid ranking}
 \label{sec:hybrid}
-Keywords and meaning are complementary: TF-IDF rewards the exact words a recruiter wrote (a tool, a
-licence, a standardized job title), while embeddings recognize synonyms and translations. The hybrid
+Keywords and meaning are complementary~\cite{karpukhin2020dense}: TF-IDF rewards the exact words a
+recruiter wrote (a tool, a licence, a standardized job title), while embeddings recognize synonyms
+and translations. The hybrid
 ranking adds the TF-IDF similarity as a fourth signal of late fusion. To combine signals of different
 scales, each similarity is first standardized over the eligible offers of the CV ($z$-scores), and
 the fused score is rescaled between 0 and 1 before the penalties:
@@ -243,7 +249,7 @@ share of keywords, chosen in $\{0.1, \dots, 0.5\}$ by leave-one-CV-out. The stan
 weights and the penalties the same meaning for every model. Two related combinations are evaluated
 for comparison: late fusion with standardization but without TF-IDF, and Reciprocal Rank Fusion
 (RRF)~\cite{cormack2009reciprocal}, which sums $1/(60 + \text{rank})$ over the rankings of three
-systems.
+systems: late fusion with rules on the main model, late fusion on E5, and TF-IDF.
 
 Since the standardized score is relative to the CV, the best offer of any CV would score 1 however
 weak the match. The hybrid score is therefore used only to order the offers. The score displayed on
@@ -259,50 +265,64 @@ paraphrase-multilingual-MiniLM-L12-v2, was chosen for its cross-lingual training
 The English model all-MiniLM-L6-v2 measures what multilingual training brings, and the two larger
 multilingual models measure whether a four to five times slower embedding gives better rankings.
 
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Embedding models compared}
-  \label{tab:models}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}Xcc@{}}
-    \toprule
-    \textbf{Model} & \textbf{Training} & \textbf{Dim.} & \textbf{\shortstack{Input\\limit}} \\
-    \midrule
-    paraphrase-multilingual-MiniLM-L12-v2 (main) & Multilingual distillation~\cite{reimers2020multilingual} & 384 & 128 \\
-    all-MiniLM-L6-v2 (baseline) & English only~\cite{wang2020minilm} & 384 & 256 \\
-    paraphrase-multilingual-mpnet-base-v2 & Multilingual distillation, larger student & 768 & 128 \\
-    multilingual-e5-base & Multilingual retrieval with prefixes~\cite{wang2024me5} & 768 & 512 \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{5.6cm}|>{\raggedright\arraybackslash}m{5.4cm}|>{\centering\arraybackslash}m{1.1cm}|>{\centering\arraybackslash}m{1.4cm}|}
+    \hline
+        \textbf{Model} & \textbf{Training} & \textbf{Dim.} & \textbf{\makecell{Input\\limit}} \\
+    \Xcline{1-4}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        paraphrase-multilingual-MiniLM-L12-v2 (main) & Multilingual distillation~\cite{reimers2020multilingual} & 384 & 128 \\
+    \hline
+        all-MiniLM-L6-v2 (baseline) & English only, MiniLM~\cite{wang2020minilm} fine-tuned on sentence pairs~\cite{allminilm2021} & 384 & 256 \\
+    \hline
+        paraphrase-multilingual-mpnet-base-v2 & Multilingual distillation~\cite{reimers2020multilingual}, larger MPNet~\cite{song2020mpnet} student & 768 & 128 \\
+    \hline
+        multilingual-e5-base & Multilingual retrieval with prefixes~\cite{wang2024me5} & 768 & 512 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Embedding models compared}
+    \label{tab:models}
+    \\
+\end{longtable}}
 
 Combining the methods with the models gives the configurations of Table~\ref{tab:configurations}.
 The six first methods form 21 configurations (TF-IDF, plus five methods for each of the four
 models). The combined methods are built on the best configurations of this first group.
 
-\begin{table}[H]
-  \centering
-  \caption{Ranking methods evaluated}
-  \label{tab:configurations}
-  \small
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Method} & \textbf{Score} \\
-    \midrule
-    TF-IDF                         & Cosine of TF-IDF vectors of the full texts \\
-    Early fusion                   & Cosine of the full vectors, Equation~\eqref{eq:early} \\
-    Late fusion (cosine)           & Weighted sum, skills by cosine, Equation~\eqref{eq:late-fusion} \\
-    Late fusion (cosine) + rules   & The same, with the penalties of Equation~\eqref{eq:penalty} \\
-    Late fusion (coverage)         & Weighted sum, skills by coverage, Equation~\eqref{eq:coverage} \\
-    Late fusion (coverage) + rules & The same, with the penalties \\
-    \midrule
-    Standardized late fusion       & $z$-scores per CV before the weighted sum \\
-    Rank fusion (RRF)              & Fusion of three rankings by their ranks \\
-    Hybrid                         & Standardized late fusion with a TF-IDF term,
-                                     Equation~\eqref{eq:hybrid} \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{5cm}|>{\raggedright\arraybackslash}m{8.8cm}|}
+    \hline
+        \textbf{Method} & \textbf{Score} \\
+    \Xcline{1-2}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        TF-IDF                         & Cosine of TF-IDF vectors of the full texts \\
+    \hline
+        Early fusion                   & Cosine of the full vectors, Equation~\eqref{eq:early} \\
+    \hline
+        Late fusion (cosine)           & Weighted sum, skills by cosine, Equation~\eqref{eq:late-fusion} \\
+    \hline
+        Late fusion (cosine) + rules   & The same, with the penalties of Equation~\eqref{eq:penalty} \\
+    \hline
+        Late fusion (coverage)         & Weighted sum, skills by coverage, Equation~\eqref{eq:coverage} \\
+    \hline
+        Late fusion (coverage) + rules & The same, with the penalties \\
+    \Xcline{1-2}{1pt}
+        Standardized late fusion       & $z$-scores per CV before the weighted sum \\
+    \hline
+        Rank fusion (RRF)              & Fusion of three rankings by their ranks \\
+    \hline
+        Hybrid                         & Standardized late fusion with a TF-IDF term,
+                                         Equation~\eqref{eq:hybrid} \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Ranking methods evaluated}
+    \label{tab:configurations}
+    \\
+\end{longtable}}
 
 % =====================================================================
 \section{Explainability}
@@ -310,13 +330,11 @@ models). The combined methods are built on the best configurations of this first
 
 Every recommendation comes with an explanation built from the elements of its score:
 \begin{itemize}
-  \item \textbf{Matched and missing skills.} Each skill of the offer is marked as matched or missing,
-        with the way it was matched: in the CV's skill list, in its text, or through a close skill of
-        the CV, which is named.
-  \item \textbf{Requirements.} The candidate's years of experience and degree against the offer's
-        requirements, with the share of the score each rule removed.
-  \item \textbf{Score breakdown.} The similarity, weight and contribution of each field to the
-        late-fusion score.
+  \item Each skill of the offer is marked as matched or missing, with the way it was matched: in
+        the CV's skill list, in its text, or through a close skill of the CV, which is named.
+  \item The candidate's years of experience and degree are shown against the offer's requirements,
+        with the share of the score each rule removed.
+  \item The similarity, weight and contribution of each field to the late-fusion score are listed.
 \end{itemize}
 The score is shown out of 100 rather than as a percentage. A late-fusion score is a weighted mix of
 cosines, and an excellent match scores about 0.6; displayed as ``60\,\%'', it would suggest a mediocre
