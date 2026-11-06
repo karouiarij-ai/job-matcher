@@ -1,7 +1,6 @@
-%===== Supervisors' signatures — TEK-UP university template =====%
-% Names and sentences are set in global_config.tex               %
-%================================================================%
-
+%============ Supervisors' authorisation page ============%
+\makeatletter
+\thispagestyle{empty}
 \begin{center}
     \begin{minipage}[l]{1\columnwidth}
         \begin{tcolorbox}[colback=white,boxrule=5pt,arc=10pt,height=105mm]{
@@ -9,11 +8,10 @@
             \large \@proSignSentence
             \vspace{1mm}
             \begin{center}
-                \Large
-                Company supervisor, \textbf{\@proFramerName}
+                \Large Professional supervisor, \textbf{\@proFramerName}
             \end{center}
             \vspace{5mm}
-            \hspace{0.66\columnwidth}\textbf{\large Signature and stamp}
+            \hfill\textbf{\large Signature and stamp}
         }
         \end{tcolorbox}
     \end{minipage}
@@ -26,12 +24,13 @@
             \large \@academicSignSentence
             \vspace{1mm}
             \begin{center}
-                \Large
-                Academic supervisor, \textbf{\@academicFramerName}
+                \Large Academic supervisor, \textbf{\@academicFramerName}
             \end{center}
             \vspace{5mm}
-            \hspace{0.84\columnwidth}\textbf{\large Signature}
+            \hfill\textbf{\large Signature}
         }
         \end{tcolorbox}
     \end{minipage}
 \end{center}
+\clearpage
+\makeatother

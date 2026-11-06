@@ -4,106 +4,106 @@
 %  Data Science & AI Engineering - TEK-UP
 %  Methodology: CRISP-DM
 %
-%  Layout: TEK-UP university template (tpl/isipfe.cls), adapted for a
-%  report written in English and compiled with pdfLaTeX + BibTeX.
+%  Layout: TEK-UP graduation project template (corrected, English),
+%  class tpl/tekuppfe.cls.
+%  Compile: pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
 %  Report information (cover, signatures, abstracts): global_config.tex
 %  Project names (title, student, supervisors): frontmatter/settings.tex
 % =====================================================================
-\documentclass[]{./tpl/isipfe}
-\graphicspath{{figures/}}
+\documentclass{tpl/tekuppfe}
 
-\input{./tpl/new_commands}
-
-% ---------- Font: Times, 12 pt ----------
-\usepackage{mathptmx}
-\usepackage[scaled=0.92]{helvet}
-\usepackage{courier}
-\usepackage{microtype}
-
-% ---------- Math, tables, figures ----------
+% ---------- Packages used in the chapters ----------
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{needspace}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
 \usepackage{makecell}
+\usepackage{needspace}
+\usepackage{etoolbox}
 \usepackage{subcaption}
-
-% ---------- Drawings, code ----------
+\usepackage{pifont}
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric}
+\usepackage[toc,page,titletoc]{appendix}
 
-% ---------- References and links ----------
+% ---------- Bibliography (numeric, IEEE-like) ----------
 \usepackage[numbers,sort&compress]{natbib}
-\usepackage{xurl}
-\usepackage[hidelinks]{hyperref}
 
-% ---------- Project names and styles ----------
+% ---------- Template commands ----------
+\input{tpl/new_commands}
+
+% ---------- Links (load last) ----------
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=isiBlue,citecolor=isiBlue,urlcolor=isiBlue]{hyperref}
+
+\graphicspath{{figures/}{img/}}
+
+% ---------- Project names and report-specific commands ----------
 \input{frontmatter/settings}
 
 \begin{document}
-    \input{global_config}
+\input{global_config}
 
-    % ===================== Front matter =====================
-    \frontmatter
-        \input{tpl/cover_page}
-        \input{tpl/signatures}
+% ---------------- Front matter ----------------
+\frontmatter
+\input{tpl/cover_page}
+\input{tpl/signatures}
 
-        \setcounter{page}{1}
-        \input{frontmatter/dedication}
-        \thispagestyle{frontmatter}
-        \input{frontmatter/acknowledgements}
-        \thispagestyle{frontmatter}
+\setcounter{page}{1}
+\input{frontmatter/dedication}
+\input{frontmatter/acknowledgements}
 
-        \setcounter{secnumdepth}{3}
-        \setcounter{tocdepth}{2}
-        \dominitoc
-        \tableofcontents
-        \adjustmtc
-        \thispagestyle{frontmatter}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\dominitoc
+{\hypersetup{linkcolor=black}
+\tableofcontents
+\thispagestyle{frontmatter}
+\listoffigures
+\thispagestyle{frontmatter}
+\listoftables
+\thispagestyle{frontmatter}}
+\input{frontmatter/acronyms}
 
-        \listoffigures
-        \thispagestyle{frontmatter}
-        \listoftables
-        \thispagestyle{frontmatter}
+% ---------------- Main matter ----------------
+\mainmatter
+\input{chapters/introduction}
+\clearpage
+\input{chapters/01_business_understanding}
+\clearpage
+\input{chapters/02_data}
+\clearpage
+\input{chapters/03_modeling}
+\clearpage
+\input{chapters/04_evaluation}
+\clearpage
+\input{chapters/05_deployment}
+\clearpage
+\input{chapters/conclusion}
+\clearpage
 
-        \input{frontmatter/acronyms}
-        \thispagestyle{frontmatter}
+% ---------------- Bibliography ----------------
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliography}
+\apptocmd{\thebibliography}{\markboth{Bibliography}{Bibliography}}{}{}
+\adjustmtc
+\bibliographystyle{unsrtnat}
+\bibliography{references}
 
-    % ===================== Main matter =====================
-    \mainmatter
-        \input{chapters/introduction}
-        \clearpage
+% ---------------- Appendices (local page numbering) ----------------
+\begin{appendices}
+\appendixpaging
+\input{chapters/appendix_prompts}
+\input{chapters/appendix_prep}
+\input{chapters/appendix_results}
+\clearpage
+\end{appendices}
 
-        \input{chapters/01_business_understanding}
-        \clearpage
-        \input{chapters/02_data}
-        \clearpage
-        \input{chapters/03_modeling}
-        \clearpage
-        \input{chapters/04_evaluation}
-        \clearpage
-        \input{chapters/05_deployment}
-        \clearpage
-
-        \input{chapters/conclusion}
-        \clearpage
-
-        % ---------- Bibliography ----------
-        \phantomsection
-        \addcontentsline{toc}{chapter}{Bibliography}
-        \bibliographystyle{unsrtnat}
-        \bibliography{references}
-
-        % ---------- Appendices (local page numbering) ----------
-        \appendix
-        \appendixpaging
-        \input{chapters/appendix_prompts}
-        \input{chapters/appendix_prep}
-        \input{chapters/appendix_results}
-
-    % ===================== Back cover =====================
-    \backmatter
-        \input{./tpl/resume}
+% ---------------- Back cover ----------------
+\backmatter
+\input{tpl/back_cover}
 
 \end{document}

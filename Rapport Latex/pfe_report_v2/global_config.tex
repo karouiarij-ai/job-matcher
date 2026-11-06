@@ -1,48 +1,37 @@
-%========== Report information — TEK-UP university template ==========%
-% This file configures the cover page, the signatures page and the     %
-% back cover (abstracts). Fields marked [ ... ] are still to be filled. %
-%======================================================================%
+%=============== Global configuration of the report ===============%
+% The cover page, the signatures page and the back cover read
+% their information from this file. Edit only here.
+% Names (student, supervisors, title) are defined once in
+% frontmatter/settings.tex. Fields in [ ... ] are still to be filled.
 
-%============= Column types ==============%
-\newcolumntype{L}{>{\raggedright\arraybackslash}}
-\newcolumntype{R}{>{\raggedleft\arraybackslash}}
-\newcolumntype{C}{>{\centering\arraybackslash}}
-
-%============= Cover page ==============%
-\title{\projecttitle}
-\subtitle{\projectsubtitle}
-
+\title{\projecttitle\\[2mm]{\normalfont\large\projectsubtitle}}
 \author{\studentname}
-%%% if necessary
-% Set isBinomal to true and type second author name
+% Two students: uncomment the two lines below
 %\setboolean{isBinomal}{true}
 %\secondAuthor{First name LAST NAME}
 
 \diplomaName{\diploma}
 \speciality{\specialty}
 
-%% Company supervisor (host organization)
+% Professional supervisor
 \proFramerName{\companysupervisorname}
 \proFramerSpeciality{[Position]}
 
-%% Academic supervisor (TEK-UP)
+% Academic supervisor
 \academicFramerName{\supervisorname}
 \academicFramerSpeciality{[Position]}
 
-%% Host organization
+% Host organisation
 \companyName{\companyname}
 
-%% Academic year
+% Academic year
 \collegeYear{\academicyear}
 
-%============= Signatures page ==============%
-% An empty sentence removes it: \proSignSentence{}
-\proSignSentence{I hereby authorize the student to submit this report for the defense.}
+%-------------------- Signatures page --------------------%
+\proSignSentence{I authorise the student to submit the graduation project report for the defence.}
+\academicSignSentence{I authorise the student to submit the graduation project report for the defence.}
 
-\academicSignSentence{I hereby authorize the student to submit this report for the defense.}
-
-%============= Back cover: abstracts ==============%
-%%% FR
+%-------------------- Back cover --------------------%
 \frenchAbstract{%
 Trouver des offres pertinentes sur les sites d'emploi tunisiens impose des recherches r\'ep\'et\'ees
 par mots-cl\'es, qui manquent les offres formul\'ees autrement ou r\'edig\'ees dans une autre langue,
@@ -67,7 +56,6 @@ expliqu\'ees en fran\c{c}ais et en anglais et se d\'eploie avec Docker Compose.}
 \frenchAbstractKeywords{syst\`emes de recommandation, filtrage bas\'e sur le contenu, embeddings de
 phrases, analyse de CV, web scraping, mod\`eles de langage, fusion tardive, CRISP-DM}
 
-%%% EN
 \englishAbstract{%
 Finding relevant offers on Tunisian job boards requires repeated keyword searches, which miss offers
 worded differently or written in another language, and suggestions rarely explain their choice. This
@@ -88,6 +76,3 @@ Compose.}
 
 \englishAbstractKeywords{recommender systems, content-based filtering, sentence embeddings, CV parsing, web
 scraping, large language models, late fusion, CRISP-DM}
-
-%% Company address on the back cover (optional, disabled)
-\setboolean{wantToTypeCompanyAddress}{false}

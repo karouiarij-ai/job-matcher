@@ -1,0 +1,20 @@
+%============ Back cover: French and English abstracts ============%
+\makeatletter
+\clearpage
+\thispagestyle{backcover}
+\newgeometry{bottom=20mm,left=18mm,top=18mm,right=18mm}
+\setstretch{1.15}
+\noindent{\LARGE\textbf{Résumé}}
+\vskip2mm
+\noindent\@frenchAbstract
+\vskip2mm
+\noindent\textbf{Mots-clés :} \@frenchAbstractKeywords
+
+\vskip12mm
+
+\noindent{\LARGE\textbf{Abstract}}
+\vskip2mm
+\noindent\@englishAbstract
+\vskip2mm
+\noindent\textbf{Keywords:} \@englishAbstractKeywords
+\makeatother
