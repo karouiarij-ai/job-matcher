@@ -50,19 +50,20 @@ tools that run on the agency's own machines.
 \label{sec:context}
 
 Online recruitment in Tunisia relies on a few generalist job boards, mainly
-Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob}. On 2~October~2026, Tanitjobs announced 3{,}381
-active offers and Keejob listed 979, across all sectors and regions. Searching these boards by
+Tanitjobs and Keejob. On 2~October~2026, the home page of Tanitjobs announced 3{,}381 active
+offers~\cite{tanitjobs} and the job sitemap of Keejob listed 979~\cite{keejob}, across all sectors
+and regions. Searching these boards by
 keywords has two limits. First, the same job is described with different words, such as ``backend
 developer'' and ``API engineer''. Second, CVs and offers mix French and English, so a search in one
 language misses the offers written in the other, a gap that Chapter~\ref{ch:data} measures. In
 addition, suggested offers rarely come with a reason, which limits the trust of the candidate.
 
 The project addresses one question: \emph{given a candidate's CV, which of the offers published today
-are the most relevant, and why?} An offer is considered relevant when the candidate has good reasons
-to apply and a realistic chance of an interview. The system removes the offers the candidate cannot
-apply to, ranks the others by relevance and explains each recommendation. The ranking must capture
-meaning across French and English, work for a new candidate without any interaction history, and
-follow a catalog that changes every day.
+are the most relevant, and why?} An offer is considered relevant when its requirements are
+sufficiently aligned with the candidate's skills, qualifications and professional background.
+The system removes the offers the candidate cannot apply to, ranks the others by relevance and
+explains each recommendation. The ranking must capture meaning across French and English, work
+for a new candidate without any interaction history, and follow a catalog that changes every day.
 
 The project takes the point of view of the candidate. A recruiter interface, applications submitted
 inside the application and recommendations based on the behavior of other users are outside its
@@ -71,82 +72,189 @@ scope.
 The work is carried out by a single developer, with free tools only, on a laptop without a GPU. Two
 risks shape the design. Automated collection must respect the terms of use of each job board, and
 some boards forbid or block it. CVs also contain personal data protected by Tunisian
-law~\cite{tunisia2004law}, so they must be processed locally, with their identifiers removed before
-any analysis.
+law~\cite{tunisia2004law}, so they must be processed locally, with personal identifiers removed
+before the matching process.
 
 % =====================================================================
 \section{Study of existing solutions}
 \label{sec:existing}
 
 \subsection{Existing platforms and applications}
-Research on job recommendation combines content-based, collaborative and hybrid
-methods~\cite{deruijt2021job}. In practice, three families of tools are available to a Tunisian job
-seeker:
+\label{sec:existing-platforms}
+
+Job recommendation systems have evolved through different approaches,
+including content-based filtering, collaborative filtering, and hybrid
+recommendation techniques~\cite{deruijt2021job}. These approaches are
+integrated into various recruitment platforms, offering different ways
+for candidates to search for and discover employment opportunities.
+
+From the perspective of the Tunisian job market, existing solutions
+can be grouped into three main categories:
+
 \begin{itemize}
-  \item Tunisian job boards, such as Tanitjobs and Keejob, cover the local market for free and keep
-        large networks of recruiters, but they rely on keyword search and filters. Tanitjobs
-        advertises an AI-based matching without describing it or explaining its
-        suggestions~\cite{tanitjobs}.
-  \item International platforms, such as LinkedIn \emph{Job Match}~\cite{linkedin2025jobmatch} and
-        Indeed~\cite{indeed2024matching}, compare a platform profile with job posts. Their detailed
-        output is partly paid, and their methods are not published.
-  \item Swipe-based applications, such as Switch~\cite{techcrunch2015switch},
-        Jobr~\cite{techcrunch2016jobr} and Sorce~\cite{yc2025sorce}, show one offer at a time. This
-        format makes reviewing offers fast, but these applications rarely explain why an offer is
-        shown.
+
+    \item \textbf{Local job boards:}
+    Platforms such as Tanitjobs and Keejob provide access to employment
+    opportunities within the Tunisian market and connect candidates
+    with local recruiters. They mainly rely on keyword-based search
+    and filtering mechanisms. Although Tanitjobs advertises AI-based
+    matching capabilities, the underlying recommendation methodology
+    and the explanations behind its suggestions are not publicly
+    documented~\cite{tanitjobs}.
+
+    \item \textbf{International recruitment platforms:}
+    Platforms such as LinkedIn, through its Job Match feature,
+    and Indeed provide profile-based job discovery and matching
+    capabilities~\cite{linkedin2025jobmatch,indeed2024matching}.
+    However, their recommendation mechanisms remain largely
+    proprietary, limiting public access to their technical
+    methodologies and detailed matching processes.
+    Some advanced features may also depend on subscription
+    plans~\cite{linkedin2026premium}.
+
+    \item \textbf{Swipe-based job applications:}
+    Applications such as Switch, Jobr, and Sorce adopt an
+    interaction model inspired by dating applications, allowing
+    candidates to browse opportunities through individual job cards
+    and express interest through simple interactions
+    \cite{techcrunch2015switch,techcrunch2016jobr,yc2025sorce}.
+    This approach provides a more interactive browsing experience
+    and simplifies the exploration of opportunities. However,
+    the emphasis on interaction does not necessarily provide
+    candidates with detailed explanations of why a particular
+    position matches their profile.
+
 \end{itemize}
 
-\subsection{Comparison and limitations}
-Table~\ref{tab:existing} compares these families with the proposed solution. The abbreviation n.d.
-marks information that is not publicly documented.
+\subsection{Comparative analysis and identified gaps}
+\label{sec:comparison}
 
-{\renewcommand{\arraystretch}{1.6}\setlength{\tabcolsep}{4pt}
-\begin{longtable}{|>{\raggedright\arraybackslash}m{4.4cm}|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.2cm}|>{\centering\arraybackslash}m{2.2cm}|}
-    \hline
-        \textbf{Criterion} & \textbf{Tunisian job boards} & \textbf{Inter\-national platforms}
-        & \textbf{Swipe apps} & \textbf{Proposed solution} \\
-    \Xhline{1pt}
-    \endhead
-    \endfoot
-    \endlastfoot
-        Covers Tunisian job offers & Yes & Partial & n.d. & Yes \\
-    \hline
-        Size of catalog and recruiter network & Yes & Yes & n.d. & Partial \\
-    \hline
-        Recommends offers from the candidate's CV & Partial & Partial & n.d. & Yes \\
-    \hline
-        Matches meaning, not only keywords & Partial & Yes & Partial & Yes \\
-    \hline
-        Explains matched and missing skills & No & Partial & No & Yes \\
-    \hline
-        Works across French and English & Partial & Partial & n.d. & Yes \\
-    \hline
-        Free for the candidate & Yes & Partial & n.d. & Yes \\
-    \hline
-        Published method & No & No & No & Yes \\
-    \hline
-    \captionsetup{justification=centering,margin=2cm}
-    \caption{Comparison of existing solutions with the proposed solution}
+To identify the limitations of existing solutions and position the
+proposed application, a comparative analysis was conducted across
+the three categories previously presented. The comparison considers
+market coverage, personalization capabilities, recommendation
+transparency, multilingual support, and methodological documentation.
+
+Table~\ref{tab:existing} summarizes the main characteristics of
+these solutions in relation to the proposed application.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.5}
+    \setlength{\tabcolsep}{4pt}
+
+    \begin{tabular}{|
+        >{\raggedright\arraybackslash}m{3.8cm}|
+        >{\centering\arraybackslash}m{2.7cm}|
+        >{\centering\arraybackslash}m{2.7cm}|
+        >{\centering\arraybackslash}m{2.7cm}|
+        >{\centering\arraybackslash}m{2.7cm}|}
+        \hline
+
+        \textbf{Evaluation criterion}
+        & \textbf{Tunisian job boards}
+        & \textbf{International platforms}
+        & \textbf{Swipe-based applications}
+        & \textbf{Khedma} \\
+
+        \hline
+        Coverage of the Tunisian job market
+        & Yes & Partial & Not documented & Yes \\
+        \hline
+
+        CV or profile-based personalization
+        & Partial & Yes & Not documented & Yes \\
+        \hline
+
+        Semantic matching beyond exact keywords
+        & Not documented & Yes & Not documented & Yes \\
+        \hline
+
+        Identification of matched and missing skills
+        & Not documented & Partial & Not documented & Yes \\
+        \hline
+
+        French and English support
+        & Partial & Partial & Not documented & Yes \\
+        \hline
+
+        Public documentation of the recommendation methodology
+        & Not documented & Not documented & Not documented & Yes \\
+        \hline
+
+    \end{tabular}
+
+    \caption{Comparative analysis of existing recruitment solutions}
     \label{tab:existing}
-    \\
-\end{longtable}}
+\end{table}
 
-The existing tools are stronger in catalog size, since the proposed solution relies on a single
-source. The comparison, however, reveals three gaps. No local tool documents or explains a matching
-by meaning, explanations are missing or partial, and no tool publishes a measure of its matching
-quality.
+\noindent
+\textit{Note:} The comparison is based on publicly available
+information. ``Yes'', ``Partial'', ``No'', and ``Not documented''
+indicate the level of support or availability of each feature.
+The comparison is indicative and does not result from an
+independent benchmark.
+
+The analysis reveals two main limitations in existing solutions:
+limited transparency regarding recommendation methodologies and
+insufficient explanations of skill-level matching. In addition,
+no public evaluation of their matching quality was found during
+this study. Moreover, combining
+coverage of the Tunisian job market with multilingual semantic
+matching remains an opportunity for improvement.
+
+These gaps motivate the development of Khedma, which aims to
+provide transparent, AI-based job recommendations by identifying
+matched and missing skills. Beyond delivering a functional
+application, the project focuses on developing and experimentally
+evaluating different recommendation strategies, including early
+and late fusion, against a TF-IDF baseline~\cite{salton1988term}.
 
 % =====================================================================
 \section{Proposed solution}
 \label{sec:solution}
 
 \subsection{Solution overview}
-The proposed solution, named \emph{Khedma} (Tunisian for ``work''), is a web application that can
-also be installed on a phone. The CV is read on the server, so no personal data is sent outside.
-Each recommended offer appears as a card with a match score, the skills the candidate has and those
-still missing. An administrator area compares the ranking methods and follows the reactions of the
-candidates. Figure~\ref{fig:solution} shows the main flow, from the upload of the CV to the reactions
-of the candidate.
+\label{sec:solution-overview}
+
+The proposed solution, named \emph{Khedma} (Tunisian for ``work''), is an
+intelligent job recommendation platform designed to improve the way
+candidates discover and evaluate employment opportunities. It is
+implemented as a web application that can also be installed on mobile
+devices as a Progressive Web Application (PWA)~\cite{mdn2026pwa}.
+
+At its core, Khedma relies on Data Science and Artificial Intelligence
+techniques to automate information extraction and establish semantic
+relationships between candidate profiles and job offers. Rather than
+relying exclusively on keyword matching, the system analyzes the skills
+and information extracted from CVs to identify opportunities that
+correspond to each candidate's profile.
+
+The process begins when a candidate uploads a CV in PDF or Word format.
+The document is processed on the server using a locally deployed
+language model, which extracts relevant information and generates a
+structured candidate profile. The candidate can then review and validate
+the extracted information before proceeding to the recommendation stage.
+
+Based on this profile, the recommendation engine evaluates the available
+job offers and ranks them according to their relevance. Each
+recommendation is presented through an interactive card displaying
+a match score, the skills shared between the candidate and the job
+offer, and the skills that are still missing. Candidates can interact
+with these recommendations by liking, dismissing, or saving offers.
+These interactions are also recorded to support the monitoring and
+evaluation of the recommendation system.
+
+The job offer catalog is maintained through an automated daily
+collection process that retrieves new opportunities from Keejob.
+In addition, an administrative interface provides access to ranking
+configuration comparisons and monitoring features for candidate
+reactions and catalog refresh operations.
+
+Figure~\ref{fig:solution} illustrates the main workflow, from CV
+submission and profile extraction to job recommendation and candidate
+interaction.
 
 \begin{figure}[H]
   \centering
@@ -158,73 +266,165 @@ of the candidate.
       side/.style={rounded corners=5pt, align=center, inner xsep=10pt,
                    minimum height=1.1cm, thick, dashed},
       arr/.style={-{Stealth[length=2.6mm]}, very thick, gray!60!black}]
-    \node[stp] (s1) at (0,0)     {Upload\\the CV\\(PDF or Word)};
-    \node[stp] (s2) at (3.45,0)  {Review\\the profile read\\by a local model};
-    \node[stp] (s3) at (6.9,0)   {Rank\\the offers by\\meaning and keywords};
-    \node[stp] (s4) at (10.35,0) {Swipe\\explained\\match cards};
+    \node[stp] (s1) at (0,0)
+          {Upload\\the CV\\(PDF or Word)};
+    \node[stp] (s2) at (3.45,0)
+          {Extract and\\validate the\\candidate profile};
+    \node[stp] (s3) at (6.9,0)
+          {Match and rank\\job offers using\\semantic relevance};
+    \node[stp] (s4) at (10.35,0)
+          {Explore and\\interact with\\recommendations};
+
     \foreach \n/\k in {s1/1,s2/2,s3/3,s4/4}
       \node[num] at (\n.north west) {\k};
+
     \draw[arr] (s1) -- (s2);
     \draw[arr] (s2) -- (s3);
     \draw[arr] (s3) -- (s4);
+
     \node[side, draw, fill=white] (daily) at (4.6,-2.4)
-          {Every day, new offers\\are collected from Keejob};
+          {Daily collection and\\processing of offers from Keejob};
     \draw[arr] (daily.north -| s3) -- (s3.south);
+
     \node[side, draw, fill=white] (react) at (10.35,-2.4)
-          {Reactions logged:\\like, dismiss, save};
+          {Candidate interactions:\\like, dismiss, save};
     \draw[arr] (s4.south) -- (react.north);
   \end{tikzpicture}
-  \caption{Main flow of the proposed solution}
+  \caption{Main workflow of the proposed solution}
   \label{fig:solution}
 \end{figure}
 
-\subsection{Objectives and success criteria}
-The business objective is to help candidates find relevant offers faster and understand why each
-one is recommended. The data science objectives are to collect offers automatically, to extract
-structured profiles with a free local language model, to rank offers with multilingual embeddings
-(content-based filtering), to compare early and late fusion, and to measure all methods against a
-keyword baseline.
+\subsection{Project objectives}
+\label{sec:objectives}
 
-Following CRISP-DM, Table~\ref{tab:success} separates the business criteria, seen by the candidate,
-from the data science criteria. They were fixed before any experiment and are checked in
-Chapter~\ref{ch:evaluation}. The ranking must beat TF-IDF with a statistically significant gain,
-since keyword search is what candidates already use. The parsing threshold of 0.80 is a common level
-for usable information extraction, and a delay of 2~seconds stays below what a user perceives as a
-slow web page.
+The project objectives are defined at two complementary levels:
+business objectives, which describe the expected value of the solution
+for its intended users, and Data Mining objectives, which translate
+these needs into concrete analytical and modeling goals.
 
-{\renewcommand{\arraystretch}{1.6}
-\begin{longtable}{|>{\raggedright\arraybackslash}m{3.2cm}|>{\raggedright\arraybackslash}m{7.5cm}|>{\raggedright\arraybackslash}m{3.3cm}|}
-    \hline
-        \textbf{Dimension} & \textbf{Criterion} & \textbf{Target} \\
-    \Xhline{1pt}
-    \endhead
-    \endfoot
-    \endlastfoot
-        \multicolumn{3}{|l|}{\textit{Business criteria}} \\
-    \hline
-        Useful top of list & Share of relevant offers among the first ten shown (P@10) & Above
-        TF-IDF \\
-    \hline
-        Explainability & Recommendations showing matched and missing skills & All \\
-    \hline
-        Freshness & Automatic refresh of the catalog & Daily \\
-    \hline
-        \multicolumn{3}{|l|}{\textit{Data science criteria}} \\
-    \hline
-        Ranking quality & NDCG@10 of the final configuration on the test set & Significantly
-        above TF-IDF \\
-    \hline
-        CV parsing & F1 of the skills extracted from annotated CVs & $\geq 0.80$ \\
-    \hline
-        Data collection & Share of scraped offer pages parsed correctly & $\geq 95\,\%$ \\
-    \hline
-        Latency & Time to rank the catalog for one candidate on a CPU & $< 2$~s \\
-    \hline
-    \captionsetup{justification=centering,margin=2cm}
-    \caption{Success criteria of the project}
-    \label{tab:success}
-    \\
-\end{longtable}}
+\subsubsection{Business objectives}
+\label{sec:business-objectives}
+
+The main business objective is to improve the job-search experience
+by helping candidates identify relevant employment opportunities
+more efficiently and understand the reasons behind each recommendation.
+More specifically, the project aims to:
+
+\begin{itemize}
+    \item \textbf{Reduce job-search effort:} Minimize the time and effort
+    required by candidates to identify opportunities that match their
+    skills and professional profiles.
+
+    \item \textbf{Improve recommendation relevance:} Provide personalized
+    job recommendations that better reflect candidates' skills,
+    qualifications, and professional backgrounds.
+
+    \item \textbf{Ensure transparency:} Make recommendations
+    understandable by highlighting the skills that match job
+    requirements and those that are still missing.
+
+    \item \textbf{Maintain data freshness:} Ensure access to an
+    up-to-date catalog of employment opportunities through automated
+    and periodic data collection.
+\end{itemize}
+
+\subsubsection{Data Mining objectives}
+\label{sec:data-mining-objectives}
+
+To achieve the expected business outcomes, the project focuses primarily
+on the development and evaluation of Data Science and Artificial
+Intelligence solutions. The main Data Mining objectives are:
+
+\begin{itemize}
+    \item \textbf{Automated data collection and preparation:}
+    Collect job offers from external recruitment platforms and
+    transform their content into structured data suitable for
+    analysis and modeling.
+
+    \item \textbf{Information extraction:} Extract structured
+    candidate profiles and relevant skills from CVs, as well as
+    key information from job descriptions, using a locally deployed
+    language model.
+
+    \item \textbf{Semantic representation:} Represent candidate
+    profiles and job offers using multilingual text embeddings
+    to capture semantic relationships beyond exact keyword matching.
+
+    \item \textbf{Recommendation model development:} Develop a
+    content-based filtering approach to measure the relevance
+    between candidate profiles and available job offers.
+
+    \item \textbf{Fusion strategy investigation:} Implement and
+    compare early fusion and late fusion strategies to investigate
+    how different sources of information can be combined to
+    improve recommendation quality.
+
+    \item \textbf{Comparative evaluation:} Evaluate the proposed
+    recommendation configurations against a TF-IDF keyword-based
+    baseline to measure their effectiveness and added value.
+\end{itemize}
+
+\subsection{Project success criteria}
+\label{sec:success-criteria}
+
+To assess the achievement of the defined objectives, a set of success
+criteria was established before the experimental phase, following
+the CRISP-DM methodology. These criteria provide measurable targets
+for evaluating both the expected business value of the application
+and the technical performance of its Data Science components.
+
+\subsubsection{Business success criteria}
+\label{sec:business-success-criteria}
+
+The business success criteria focus on the usefulness and expected
+value of the proposed solution from the candidate's perspective:
+
+\begin{itemize}
+    \item \textbf{Recommendation relevance:} Precision@10 (P@10),
+    representing the proportion of relevant offers among the ten
+    highest-ranked recommendations, must exceed the TF-IDF baseline.
+
+    \item \textbf{Recommendation explainability:} Every recommendation
+    presented to a candidate must include an explanation identifying
+    matched and missing skills.
+
+    \item \textbf{Catalog freshness:} The job offer catalog must be
+    refreshed automatically on a daily basis.
+\end{itemize}
+
+\subsubsection{Data Science success criteria}
+\label{sec:data-science-success-criteria}
+
+The Data Science success criteria evaluate the quality, reliability,
+and computational performance of the developed analytical components:
+
+\begin{itemize}
+    \item \textbf{Ranking performance:} The final recommendation
+    configuration must achieve an NDCG@10 score statistically
+    significantly higher than the TF-IDF baseline on the test set.
+    Significance is tested with a paired Wilcoxon signed-rank
+    test over the CVs~\cite{wilcoxon1945individual}, with a Holm
+    correction~\cite{holm1979simple} at the 5\% level.
+
+    \item \textbf{Information extraction quality:} The F1-score
+    for skill extraction, calculated using manually annotated CVs
+    as ground truth, must reach at least 0.80. The F1-score is
+    micro-averaged, that is, computed over all the skills of the
+    annotated CVs taken together.
+
+    \item \textbf{Data collection reliability:} At least 95\% of
+    collected job offer pages must be successfully parsed into
+    structured records containing the required information.
+
+    \item \textbf{Recommendation efficiency:} The time required
+    to rank the available job catalog for a single candidate must
+    remain below two seconds on the CPU of the development laptop,
+    without a GPU.
+\end{itemize}
+
+The achievement of these criteria and the comparative performance
+of the different recommendation configurations are examined in
+Chapter~\ref{ch:evaluation}.
 
 % =====================================================================
 \section{Requirements analysis}
@@ -232,72 +432,103 @@ slow web page.
 
 \subsection{Actors and functional requirements}
 \label{sec:actors}
-Figure~\ref{fig:use-cases} shows the actors of the application and their use cases. Three human
-actors interact with the application:
+
+The application involves several actors that interact with its functionalities
+or contribute to its operation. As illustrated in Figure~\ref{fig:use-cases},
+these actors are classified into two categories: human actors and system actors.
+
+\paragraph{Human actors}
+
+Three human actors are identified, each with specific responsibilities
+and access rights within the application:
+
 \begin{itemize}
-  \item The visitor creates an account and chooses the interface language (FR1).
-  \item The candidate uploads a CV (FR2), reviews the extracted profile (FR3), browses and filters
-        the recommended offers (FR4), reads their explanation (FR5), reacts to them (FR6) and
-        consults the saved offers (FR7).
-  \item The administrator has the same rights as a candidate and also compares ranking
-        configurations and monitors reactions and catalog refreshes (FR8).
+    \item \textbf{Visitor:} An unauthenticated user who can create an account
+    and select the preferred interface language (FR1).
+
+    \item \textbf{Candidate:} An authenticated user who can upload a CV (FR2),
+    review the extracted profile information (FR3), browse and filter
+    recommended job offers (FR4), consult the explanations behind the
+    recommendations (FR5), react to offers (FR6), and access saved offers (FR7).
+
+    \item \textbf{Administrator:} An authenticated user with the same
+    functionalities as a candidate, in addition to administrative
+    capabilities. These include comparing ranking configurations and
+    monitoring user reactions and job catalog refresh operations (FR8).
 \end{itemize}
-Three system actors complete the diagram. The scheduler triggers the daily refresh of the catalog
-(FR9). Keejob is the job board from which offers are collected. The local language model, an
-external service run by Ollama, reads CVs and extracts skills from offers.
+
+\paragraph{System actors}
+
+In addition to human users, three system actors participate in the
+application's processes:
+
+\begin{itemize}
+    \item \textbf{Scheduler:} Automatically triggers the daily refresh
+    of the job offer catalog (FR9).
+
+    \item \textbf{Keejob:} An external job board serving as the source
+    of job offers collected and integrated into the application.
+
+    \item \textbf{Local language model:} An external service running
+    through Ollama~\cite{ollama}, responsible for processing CVs and extracting
+    relevant skills from job offers.
+\end{itemize}
+
+Figure~\ref{fig:use-cases} provides a visual representation of these
+actors and their interactions with the application's main functionalities.
 
 \begin{figure}[H]
-  \centering
-  \includegraphics[width=0.64\textwidth]{uml/use_cases.pdf}
-  \caption{Use case diagram of the application}
-  \label{fig:use-cases}
+    \centering
+    \includegraphics[width=0.64\textwidth]{uml/use_cases.pdf}
+    \caption{Use case diagram of the application}
+    \label{fig:use-cases}
 \end{figure}
 
 \subsection{Non-functional requirements}
 \label{sec:non-functional}
-Table~\ref{tab:non-functional} lists the qualities the application must have. Each one is stated so
-that it can be checked.
 
-{\renewcommand{\arraystretch}{1.6}
-\begin{longtable}{|>{\raggedright\arraybackslash}m{3.6cm}|>{\raggedright\arraybackslash}m{11cm}|}
-    \hline
-        \textbf{Quality} & \textbf{Requirement} \\
-    \Xhline{1pt}
-    \endhead
-    \endfoot
-    \endlastfoot
-        Responsiveness & Long tasks, such as CV parsing, run in the background and show their
-        progress. \\
-    \hline
-        Privacy and security & CVs are processed on the server only, and identifiers are removed
-        before matching. Passwords are hashed, and each user accesses only their own data. \\
-    \hline
-        Usability & The interface is available in French and English, works on computers and
-        phones, and can be installed as a progressive web app. \\
-    \hline
-        Reliability & A failed refresh never shows half-processed offers, and two refreshes never
-        overlap. \\
-    \hline
-        Portability & The whole system starts with a single Docker Compose command. \\
-    \hline
-        Maintainability & Each module is covered by automated tests. \\
-    \hline
-    \captionsetup{justification=centering,margin=2cm}
-    \caption{Non-functional requirements}
-    \label{tab:non-functional}
-    \\
-\end{longtable}}
+Beyond its functional capabilities, the application must satisfy a set of
+non-functional requirements that define its expected quality attributes
+and operational constraints.
+
+\begin{itemize}
+    \item \textbf{Responsiveness:} Long-running operations, such as CV parsing,
+    must be executed in the background, with their progress made visible to users.
+
+    \item \textbf{Privacy and security:} CVs must be processed locally on
+    the server side, and personal identifiers must be removed before
+    the matching process. Passwords must be securely hashed, and access
+    to data must be restricted to the corresponding user.
+
+    \item \textbf{Usability:} The interface must support both French and
+    English, provide a responsive experience on desktop and mobile devices,
+    and support installation as a Progressive Web Application (PWA).
+
+    \item \textbf{Reliability:} Failed refresh operations must not expose
+    partially processed job offers, and concurrent refresh operations
+    must be prevented.
+
+    \item \textbf{Portability:} The complete application environment must
+    be deployable and started using a single Docker Compose command.
+
+    \item \textbf{Maintainability:} The application modules must be
+    supported by automated tests to facilitate maintenance and future
+    modifications.
+\end{itemize}
 
 % =====================================================================
-\section{Methodology and planning}
+\section{Work methodology}
 \label{sec:methodology}
 
-The data science work follows CRISP-DM~\cite{chapman2000crisp,wirth2000crisp}, whose six phases are
-shown in Figure~\ref{fig:crispdm}. CRISP-DM was preferred to KDD and SEMMA because it starts from the
-business problem, does not depend on a specific tool, and is iterative. In this project, evaluation
-results led several times back to data preparation and modeling. The software follows an iterative
-and incremental process. Each iteration adds a usable feature, designed with UML and covered by
-tests, and the models produced with CRISP-DM become modules of the application.
+The Data Science and Artificial Intelligence component constitutes
+the core of this project, while software engineering provides the
+supporting framework for integrating and deploying the developed
+analytical components within a web application.
+
+The Data Science work follows CRISP-DM~\cite{chapman2000crisp,wirth2000crisp},
+whose six phases are shown in Figure~\ref{fig:crispdm}. CRISP-DM was
+preferred to KDD~\cite{fayyad1996kdd} and SEMMA~\cite{azevedo2008kdd} because it starts from the business problem,
+does not depend on a specific tool, and is iterative.
 
 \begin{figure}[H]
   \centering
@@ -324,6 +555,13 @@ tests, and the models produced with CRISP-DM become modules of the application.
   \caption{The CRISP-DM process, adapted from~\cite{chapman2000crisp}}
   \label{fig:crispdm}
 \end{figure}
+
+In this project, evaluation results led several times back to data
+preparation and modeling. Software development follows an iterative
+and incremental process, with UML supporting system design and
+automated tests supporting implementation quality. The analytical
+components developed through CRISP-DM are progressively integrated
+into the application.
 
 Table~\ref{tab:planning} gives the content and deliverable of each iteration, with the CRISP-DM
 phases it covers.
@@ -360,11 +598,17 @@ phases it covers.
 \end{longtable}}
 
 \section*{Conclusion}
+
 This chapter defined the business frame of the project. It presented TIC GEEK, the host
-organization, and stated the problem: helping a candidate find relevant job offers when the same job
-is described with different words and in different languages. The study of existing tools revealed
-three gaps. No local tool documents or explains a matching by meaning, explanations are missing or
-partial, and no tool publishes a measure of its matching quality. The proposed solution addresses
-these gaps, and its success criteria, requirements and methodology define what the application must
-achieve and how the work is organized. The next chapter turns to the data. It explores the collected
-job offers and CVs and prepares them for the recommender.
+organization, and stated the problem: helping candidates find relevant job offers when the same job
+is described using different terms and languages. The study of existing solutions revealed two
+main gaps: limited transparency regarding recommendation methodologies and insufficient explanations
+of skill-level matching. No public evaluation of their matching quality was found either, and the
+combination of Tunisian market coverage and multilingual semantic matching represents an opportunity
+for improvement.
+
+The proposed solution addresses these gaps through transparent, AI-based job recommendations.
+Its objectives, success criteria, requirements and methodology establish what the application
+must achieve and how the work is organized. The next chapter focuses on data understanding,
+examining the collected job offers and CVs, their characteristics and quality, and the preparation
+required for the recommendation system.

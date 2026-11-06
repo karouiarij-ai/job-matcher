@@ -3,7 +3,7 @@
 \chapterplan
 
 \section*{Introduction}
-A recommender depends on the quality of its data. This chapter covers the second and third phases
+This chapter covers the second and third phases
 of CRISP-DM. It first presents the two datasets of the project, job offers collected from the web
 and CVs provided by candidates, then explores them to identify their characteristics and quality
 issues. Each observation leads to a preparation decision. The chapter then describes the
@@ -18,16 +18,17 @@ recommender.
 \label{sec:offers-source}
 The source of the catalog was selected among the main Tunisian job boards with one rule: collect
 only what a site explicitly allows. For each candidate site, the terms of use and the
-\texttt{robots.txt} file were read, and a single automated request was tested:
+\texttt{robots.txt} file were read on 4~October~2026, and a single automated request was tested:
 \begin{itemize}
-  \item LinkedIn forbids automated collection in its terms of use;
+  \item LinkedIn forbids automated collection in its terms of use~\cite{linkedin2026agreement}.
   \item Tanitjobs and emploitunisie protect their pages with an anti-bot challenge, which expresses
-        the choice of the site, so no attempt was made to bypass it;
-  \item Rekrute forbids automated collection in its \texttt{robots.txt} file, and emploi.nat.tn,
-        limited to public-sector offers, could not be reached reliably;
-  \item Keejob allows automated access, publishes a sitemap listing every open offer, embeds in each
-        page a structured description of the offer (schema.org \texttt{JobPosting}), and covers all
-        sectors and regions.
+        the choice of the site, so no attempt was made to bypass it.
+  \item Rekrute forbids automated collection in its \texttt{robots.txt}
+        file~\cite{rekrute2026robots}, and emploi.nat.tn, limited to public-sector offers, could
+        not be reached reliably.
+  \item Keejob allows automated access~\cite{keejob2026robots}, publishes a sitemap listing every
+        open offer, embeds in each page a structured description of the offer (schema.org
+        \texttt{JobPosting}~\cite{schemaorg2026jobposting}), and covers all sectors and regions.
 \end{itemize}
 Keejob~\cite{keejob} is therefore the source of the catalog. Figure~\ref{fig:offer-pipeline} gives
 an overview of the collection and preparation pipeline. Each step reads the output of the previous
@@ -63,7 +64,8 @@ one from disk, so any step can run again without collecting the offers again.
   \label{fig:offer-pipeline}
 \end{figure}
 
-The collector, written with \texttt{requests} and BeautifulSoup, reads the job sitemap instead of
+The collector, written with \texttt{requests}~\cite{requests} and
+BeautifulSoup~\cite{beautifulsoup}, reads the job sitemap instead of
 browsing search pages: one request lists every open offer. It checks the \texttt{robots.txt}
 rules before each request, waits at least two seconds between requests and saves the raw HTML of
 each page, so that the parser can be improved without contacting the site again. The fields come
@@ -72,10 +74,12 @@ from the JSON-LD object, and the other fields (sector, experience, education, co
 salary, work mode, required languages) from the details block of the page. Each offer is described
 by 23 fields and identified by a unique key, the hash of its source and identifier, which makes
 every later step incremental. All 925 collected pages passed the parsing check
-(Table~\ref{tab:offer-pipeline}), above the 95\,\% target of Table~\ref{tab:success}.
+(Table~\ref{tab:offer-pipeline}), above the 95\,\% target of Section~\ref{sec:success-criteria}.
 
 \input{tables/tab_offer_pipeline}
 
+The 925 pages are the offers listed in the sitemap when the collection ended, on 4~October 2026,
+which explains the difference with the 979 offers listed on 2~October (Section~\ref{sec:context}).
 The offers kept were published between 4~September and 4~October 2026. This window reflects the
 behavior of the board: an offer stays online for about thirty days, so the catalog is a snapshot of
 the open positions at collection time.
@@ -85,7 +89,7 @@ the open positions at collection time.
 The second dataset contains 34 real CVs, one per person, collected with the explicit consent of
 their owners for this project only. They are stored on the project machine, excluded from the
 source code repository, and referred to by pseudonymous identifiers. Table~\ref{tab:cv-corpus}
-describes the sample. Most CVs are PDF files with a text layer, so none required optical character
+describes the sample. All 31 PDF files have a text layer, so none required optical character
 recognition. Twenty-two CVs are written in French and twelve in English.
 
 \input{tables/tab_cv_corpus}
@@ -101,7 +105,7 @@ pipeline, and they form the basis of the test collection of Chapter~\ref{ch:eval
 \label{sec:exploration}
 
 \subsection{Job offers analysis}
-\paragraph{Geography and sectors.} Figure~\ref{fig:eda-region-sector} shows where the offers are located and which sectors they target. Greater Tunis (Tunis, Ariana, Ben Arous and La Manouba) holds
+Figure~\ref{fig:eda-region-sector} shows where the offers are located and which sectors they target. Greater Tunis (Tunis, Ariana, Ben Arous and La Manouba) holds
 61.3\,\% of the offers, followed by the coastal regions of Sousse, Nabeul, Monastir and Sfax
 (Figure~\ref{fig:eda-region}). The catalog covers the whole job market
 (Figure~\ref{fig:eda-sector}): commerce and sales lead, followed by agri-food, health, banking and
@@ -128,7 +132,7 @@ cover several sectors.
   \label{fig:eda-region-sector}
 \end{figure}
 
-\paragraph{Required profile.} Required experience and education level are filled in for every
+Required experience and education level are filled in for every
 offer, as categories from fixed lists (Figure~\ref{fig:eda-profile}). Because these two fields are
 complete and standardized, simple rules can compare them with the candidate's profile, without
 turning them into vectors.
@@ -150,17 +154,21 @@ turning them into vectors.
   \label{fig:eda-profile}
 \end{figure}
 
-\paragraph{Languages.} Two notions must be distinguished: the language in which an offer is
+For languages, two notions must be distinguished: the language in which an offer is
 written, detected from its text, and the spoken languages the employer requires. Offers are written
 mostly in French (94.2\,\%, Table~\ref{tab:offer-languages}), whereas 35.3\,\% of the CVs are in
 English, ten times the share of English offers. A model trained on English only would compare an
 English CV with a French offer through surface word pieces. A cross-lingual model, which places
 both languages in the same vector space, is required. This observation justifies the choice of
-paraphrase-multilingual-MiniLM-L12-v2 as the main embedding model.
+paraphrase-multilingual-MiniLM-L12-v2~\cite{reimers2020multilingual} as the main embedding model.
+It is compared with the English model all-MiniLM-L6-v2~\cite{wang2020minilm} and with two larger
+multilingual models, paraphrase-multilingual-mpnet-base-v2~\cite{reimers2020multilingual} and
+multilingual-e5-base~\cite{wang2024me5}, presented in Chapter~\ref{ch:modeling}. The tables of this
+chapter call them MiniLM-L12, MiniLM-L6, MPNet and E5.
 
 \input{tables/offer-languages}
 
-\paragraph{Text length.} Embedding models read a limited number of tokens, the word pieces produced
+Embedding models read a limited number of tokens, the word pieces produced
 by their tokenizer. Table~\ref{tab:token-length} compares the length of the descriptions with the
 input limit of the two MiniLM models. The main model would cut 90.2\,\% of the descriptions, often
 losing the end of the text, where the required profile is usually listed. Long texts must
@@ -193,24 +201,24 @@ need weighting and filtering before they are used in explanations.
 \subsection{Data quality issues}
 \label{sec:quality}
 Table~\ref{tab:missing-fields} gives the share of missing values per field. The fields used for
-matching are complete: title, description, sector, contract type, experience and education level.
+scoring are complete: title, description, sector, contract type, experience and education level. The
+required languages and the city, used by the hard filters, are missing for 18.9\,\% and 2.3\,\% of
+the offers. A missing language is kept as unknown rather than read as no requirement
+(Section~\ref{sec:offer-prep}).
 
 \input{tables/missing-fields}
 
 The exploration revealed the following issues:
 \begin{itemize}
-  \item \textbf{Sparse optional fields.} Work mode (76.3\,\% missing) and salary (63.1\,\%) cannot
-        serve as filters, since a filter would hide most offers for lack of information. They are
-        only displayed.
-  \item \textbf{Anonymous employers.} 19.4\,\% of the offers hide the company name. Matching never
-        uses it, but the interface must display offers without a company.
-  \item \textbf{Duplicates.} 19 offers (2.1\,\%) repeat another offer and would appear twice in a
-        ranking.
-  \item \textbf{Noisy text.} Descriptions come from HTML pages and contain markup and boilerplate.
-  \item \textbf{Skills in free text.} Keejob has no skills field: skills are written inside the
-        description and must be extracted automatically.
-  \item \textbf{Varied CVs.} CVs differ in format (one or two columns, PDF or Word), language and
-        section headings.
+  \item Work mode (76.3\,\% missing) and salary (63.1\,\%) are too sparse to serve as filters,
+        since a filter would hide most offers for lack of information. They are only displayed.
+  \item One offer in five (19.4\,\%) hides the company name. Matching never uses it, but the
+        interface must display offers without a company.
+  \item Nineteen offers (2.1\,\%) repeat another offer and would appear twice in a ranking.
+  \item Descriptions come from HTML pages and contain markup and boilerplate.
+  \item Keejob has no skills field: skills are written inside the description and must be
+        extracted automatically.
+  \item CVs differ in format (one or two columns, PDF or Word), language and section headings.
 \end{itemize}
 
 % =====================================================================
@@ -219,16 +227,17 @@ The exploration revealed the following issues:
 
 \subsection{Cleaning and deduplication}
 Cleaning turns every text field into plain text: HTML entities are decoded, tags removed, the text
-normalized to the Unicode NFKC form, invisible characters deleted, and the many bullet symbols
+normalized to the Unicode NFKC form~\cite{unicode2024uax15}, invisible characters deleted, and the many bullet symbols
 replaced by a single dash. Line breaks, letter case and accents are kept, because the chunking step
 cuts at line boundaries and the embedding models were trained on natural text. The language of each
 offer is detected with \texttt{langdetect}~\cite{shuyo2010langdetect} line by line, with a fixed
 seed; an offer is labeled \emph{mixed} when two languages each cover at least 20\,\% of its words.
-The required spoken languages are converted to ISO~639-1 codes, and a missing value stays
+The required spoken languages are converted to ISO~639-1 codes~\cite{iso639}, and a missing value stays
 \emph{unknown} rather than meaning ``no requirement''.
 
-Deduplication compares offers of the same company and the same city only, since the same job in
-two cities is two openings for a candidate. Two offers are duplicates when their titles share at
+Deduplication compares offers of the same company, or of the same title when the company is
+hidden, and only within the same city, since the same job in two cities is two openings for a
+candidate. Two offers are duplicates when their titles share at
 least 80\,\% of their words and their descriptions share at least 85\,\% of their three-word
 sequences, measured with the Jaccard index~\cite{broder1997resemblance}. The title test prevents
 merging two different jobs written from the same template. Duplicates are flagged, never deleted:
@@ -236,7 +245,8 @@ merging two different jobs written from the same template. Duplicates are flagge
 
 \subsection{Skill extraction}
 \label{sec:offer-skills}
-The local language model, \texttt{qwen2.5:3b}~\cite{qwen2024qwen25} served by Ollama, extracts the
+The local language model, \texttt{qwen2.5:3b}~\cite{qwen2024qwen25} served by
+Ollama~\cite{ollama}, extracts the
 skills of each offer. Its prompt defines a skill as something a person knows or can use (software,
 tools, techniques, standards, certifications, specific know-how) and lists what must never be
 returned, such as duties, personality traits, degrees or working conditions
@@ -293,11 +303,11 @@ identifiers are removed before any other step.
 
 \subsection{Text extraction and anonymization}
 \label{sec:redaction}
-PyMuPDF returns the text of a PDF page as positioned blocks. Read from top to bottom, a two-column
+PyMuPDF~\cite{pymupdf} returns the text of a PDF page as positioned blocks. Read from top to bottom, a two-column
 CV would mix the sidebar and the main column line by line. The extractor therefore searches for an
 empty vertical strip between two columns and reads the left column first
 (Appendix~\ref{app:prep-columns}); a two-column layout was found in 9 of the 31 PDF files.
-python-docx reads Word files in document order. A PDF with fewer than 100 characters per page is
+python-docx~\cite{pythondocx} reads Word files in document order. A PDF with fewer than 100 characters per page is
 treated as a scan and read with Tesseract OCR~\cite{smith2007tesseract}.
 
 Rules then remove the name, email addresses, phone numbers, links and street address. These details
@@ -321,13 +331,13 @@ the project machine, and never published.
 
 \subsection{Information extraction and normalization}
 \label{sec:cv-extraction}
-\paragraph{Extraction.} The redacted text is split into sections by recognizing headings in French
+The redacted text is split into sections by recognizing headings in French
 and English. The prompt sent to the model contains the useful sections only (summary, skills,
 experience, projects, education, certifications, languages), which keeps it short and excludes the
 contact and interests sections. The model, \texttt{qwen2.5:3b}, was preferred to its 7-billion
 version because it is twice as fast on the laptop CPU (11.2 against 5.5 tokens per second). Its
 answer is constrained by a JSON schema built from the profile model (Appendix~\ref{app:prep-schema})
-and validated with Pydantic; the model runs at temperature~0, so the same CV always gives the same
+and validated with Pydantic~\cite{pydantic}; the model runs at temperature~0, so the same CV always gives the same
 profile. The model returns only the fields that require reading: title, skills, positions, degrees,
 languages and location. Rules compute the rest: the years of experience from the dated positions,
 merging overlapping periods (Appendix~\ref{app:prep-dates}), the language codes, and the written
@@ -341,7 +351,7 @@ attempt. The median profile has 16 skills and 3 positions, and the median parsin
 47.8~seconds is acceptable for a task run once, in the background, after the upload. The quality of
 the extracted fields is measured in Section~\ref{sec:parsing-eval}.
 
-\paragraph{Normalization and skill matching.} Skills are compared through a normalized key (no
+Skills are compared through a normalized key (no
 accents, lower case, single spaces), so that ``Comptabilité'' and ``comptabilite'' are the same
 skill. Mapping skills to the ESCO taxonomy~\cite{esco} was considered, but linking free French
 phrases such as ``recouvrement de créances'' to ESCO is itself a difficult multilingual matching
@@ -372,25 +382,30 @@ translations, and that E5 has a compressed scale, with a threshold of 0.897.
 
 \subsection{Sentence embeddings and long texts}
 CVs and offers are described by the same four fields, so that each field of a CV is compared with
-the same field of an offer (Table~\ref{tab:fields}). The \emph{full} field joins the three others;
-early and late fusion therefore see exactly the same content (Chapter~\ref{ch:modeling}).
+the same field of an offer (Table~\ref{tab:fields}). The \emph{full} field joins the three others,
+so early and late fusion see exactly the same content (Chapter~\ref{ch:modeling}).
 
-\begin{table}[H]
-  \centering
-  \caption{Fields embedded for CVs and job offers}
-  \label{tab:fields}
-  \small
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Field} & \textbf{CV} & \textbf{Job offer} \\
-    \midrule
-    title       & Current or target job title & Job title \\
-    skills      & Extracted skills            & Required, then nice-to-have skills \\
-    description & Summary and experience (verbatim) & Job description \\
-    full        & title + skills + description & title + skills + description \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{2.4cm}|>{\raggedright\arraybackslash}m{5.8cm}|>{\raggedright\arraybackslash}m{5.8cm}|}
+    \hline
+        \textbf{Field} & \textbf{CV} & \textbf{Job offer} \\
+    \Xhline{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        title       & Current or target job title & Job title \\
+    \hline
+        skills      & Extracted skills            & Required, then nice-to-have skills \\
+    \hline
+        description & Summary and experience (verbatim) & Job description \\
+    \hline
+        full        & title + skills + description & title + skills + description \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Fields embedded for CVs and job offers}
+    \label{tab:fields}
+    \\
+\end{longtable}}
 
 Each text is turned into a vector with a sentence-transformer~\cite{reimers2019sbert}, and all
 vectors are normalized to length one, so that the cosine similarity of two vectors equals their dot
@@ -410,7 +425,7 @@ models.
 \input{tables/tab_embeddings}
 
 \subsection{Vector storage}
-Vectors are stored in PostgreSQL with the pgvector extension~\cite{pgvector}, next to the offers
+Vectors are stored in PostgreSQL~\cite{postgresql} with the pgvector extension~\cite{pgvector}, next to the offers
 and candidates they describe, in three tables: offer vectors and candidate vectors, with one row per
 document, model and field, and skill vectors, with one row per model and skill. Every vector carries
 its model name, so vectors of different models are never mixed, and a hash of the embedded text, so

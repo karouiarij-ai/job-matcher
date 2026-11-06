@@ -1,22 +1,27 @@
-\begin{table}[H]
-  \centering
-  \caption{Text extraction layout and redaction of personal identifiers ($n = 34$ CVs)}
-  \label{tab:cv-redaction}
-  \begin{tabular}{@{}lr@{}}
-    \toprule
-    \textbf{Indicator} & \textbf{CVs} \\
-    \midrule
-    Name detected and removed & 34 (100.0\%) \\
-    At least one email removed & 34 (100.0\%) \\
-    At least one phone number removed & 34 (100.0\%) \\
-    At least one link removed & 7 (20.6\%) \\
-    Street address removed & 9 (26.5\%) \\
-    \midrule
-    PDFs with a two-column page detected & 9 of 31 \\
-    \midrule
-    Removed identifiers found again (text and stored profiles) & 0 \\
-    CVs with name words from the identifiers left in the text & 0 \\
-    Email or URL patterns in stored profiles & 0 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|l|r|}
+    \hline
+        \textbf{Indicator} & \textbf{CVs} \\
+    \Xcline{1-2}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Name detected and removed & 34 (100.0\%) \\
+    \hline
+        At least one email removed & 34 (100.0\%) \\
+    \hline
+        At least one phone number removed & 34 (100.0\%) \\
+    \hline
+        At least one link removed & 7 (20.6\%) \\
+    \hline
+        Street address removed & 9 (26.5\%) \\
+    \hline
+        PDFs with a two-column page detected & 9 of 31 \\
+    \hline
+        Removed identifiers found again (text and stored profiles) & 0 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Text extraction layout and redaction of personal identifiers ($n = 34$ CVs)}
+    \label{tab:cv-redaction}
+    \\
+\end{longtable}}

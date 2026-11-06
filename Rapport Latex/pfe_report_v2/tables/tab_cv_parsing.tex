@@ -1,23 +1,31 @@
-\begin{table}[H]
-  \centering
-  \caption{Output of the CV parser on the test set}
-  \label{tab:cv-parsing}
-  \begin{tabular}{@{}lrrrr@{}}
-    \toprule
-    \textbf{Indicator} & \textbf{Median} & \textbf{Min} & \textbf{Max} & \textbf{Unknown} \\
-    \midrule
-    Skills per CV & 16 & 8 & 51 & 0 \\
-    Experiences per CV & 3 & 1 & 6 & 0 \\
-    Degrees per CV & 1 & 0 & 3 & 0 \\
-    Languages per CV & 3 & 2 & 5 & 0 \\
-    Years of experience & 4.8 & 0.3 & 19.8 & 1 \\
-    Parse time (s) & 47.8 & 24.6 & 92.1 & 0 \\
-    Prompt tokens & 784.5 & 484 & 1781 & 0 \\
-    Output tokens & 239.5 & 171 & 470 & 0 \\
-    \midrule
-    Skills second pass & \multicolumn{4}{c}{19 (55.9\%)} \\
-    Input truncated & \multicolumn{4}{c}{0 (0.0\%)} \\
-    More than one attempt & \multicolumn{4}{c}{0 (0.0\%)} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|l|r|r|r|r|}
+    \hline
+        \textbf{Indicator} & \textbf{Median} & \textbf{Min} & \textbf{Max} & \textbf{Unknown} \\
+    \Xcline{1-5}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Skills per CV & 16 & 8 & 51 & 0 \\
+    \hline
+        Experiences per CV & 3 & 1 & 6 & 0 \\
+    \hline
+        Degrees per CV & 1 & 0 & 3 & 0 \\
+    \hline
+        Languages per CV & 3 & 2 & 5 & 0 \\
+    \hline
+        Years of experience & 4.8 & 0.3 & 19.8 & 1 \\
+    \hline
+        Parse time (s) & 47.8 & 24.6 & 92.1 & 0 \\
+    \hline
+        Skills second pass & \multicolumn{4}{c|}{19 (55.9\%)} \\
+    \hline
+        Input truncated & \multicolumn{4}{c|}{0 (0.0\%)} \\
+    \hline
+        More than one attempt & \multicolumn{4}{c|}{0 (0.0\%)} \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Output of the CV parser on the test set}
+    \label{tab:cv-parsing}
+    \\
+\end{longtable}}

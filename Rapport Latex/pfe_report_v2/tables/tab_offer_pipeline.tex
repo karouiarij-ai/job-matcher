@@ -1,19 +1,27 @@
-\begin{table}[H]
-  \centering
-  \caption{Job offers at each step of the collection and cleaning pipeline}
-  \label{tab:offer-pipeline}
-  \begin{tabular}{@{}lr@{}}
-    \toprule
-    \textbf{Step} & \textbf{Offers} \\
-    \midrule
-    Offer pages scraped & 925 \\
-    Pages passing the parsing check & 925 \\
-    Unique offers & 925 \\
-    Duplicates flagged & 19 \\
-    Offers kept & 906 \\
-    \midrule
-    Offers with no stated language requirement & 171 \\
-    Offers requiring German, Italian or Spanish & 103 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|l|r|}
+    \hline
+        \textbf{Step} & \textbf{Offers} \\
+    \Xcline{1-2}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Offer pages scraped & 925 \\
+    \hline
+        Pages passing the parsing check & 925 \\
+    \hline
+        Unique offers & 925 \\
+    \hline
+        Duplicates flagged & 19 \\
+    \hline
+        Offers kept & 906 \\
+    \hline
+        Offers with no stated language requirement & 171 \\
+    \hline
+        Offers requiring German, Italian or Spanish & 103 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Job offers at each step of the collection and cleaning pipeline}
+    \label{tab:offer-pipeline}
+    \\
+\end{longtable}}

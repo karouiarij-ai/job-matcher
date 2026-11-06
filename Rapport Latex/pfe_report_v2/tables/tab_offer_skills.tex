@@ -1,26 +1,35 @@
-\begin{table}[H]
-  \centering
-  \caption{Skill extraction from job offers with qwen2.5:3b}
-  \label{tab:offer-skills}
-  \begin{tabular}{@{}lrrr@{}}
-    \toprule
-    \textbf{Indicator} & \textbf{Median} & \textbf{Q1} & \textbf{Q3} \\
-    \midrule
-    Required skills per offer & 4 & 3 & 7 \\
-    Nice-to-have skills per offer & 2 & 1 & 4 \\
-    Processing time per offer (s) & 18.1 & 13.4 & 25.2 \\
-    Prompt tokens & 565.5 & 444 & 730.5 \\
-    Output tokens & 85 & 66 & 117 \\
-    \midrule
-    Offers processed & \multicolumn{3}{r}{906} \\
-    Description truncated to 3{,}000 characters & \multicolumn{3}{r}{62 (6.8\%)} \\
-    Second attempt (repetition penalty) & \multicolumn{3}{r}{6 (0.7\%)} \\
-    Truncated JSON salvaged & \multicolumn{3}{r}{0 (0.0\%)} \\
-    At least one required skill & \multicolumn{3}{r}{868 (95.8\%)} \\
-    At least one nice-to-have skill & \multicolumn{3}{r}{695 (76.7\%)} \\
-    Required list at the 15-skill cap & \multicolumn{3}{r}{27 (3.0\%)} \\
-    No skill after filtering & \multicolumn{3}{r}{14 (1.5\%)} \\
-    Items removed by the rule filter & \multicolumn{3}{r}{3106 of 10011 (31.0\%)} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}
+\begin{longtable}{|l|r|r|r|}
+    \hline
+        \textbf{Indicator} & \textbf{Median} & \textbf{Q1} & \textbf{Q3} \\
+    \Xcline{1-4}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Required skills per offer & 4 & 3 & 7 \\
+    \hline
+        Nice-to-have skills per offer & 2 & 1 & 4 \\
+    \hline
+        Processing time per offer (s) & 18.1 & 13.4 & 25.2 \\
+    \hline
+        Offers processed & \multicolumn{3}{r|}{906} \\
+    \hline
+        Description truncated to 3{,}000 characters & \multicolumn{3}{r|}{62 (6.8\%)} \\
+    \hline
+        Second attempt (repetition penalty) & \multicolumn{3}{r|}{6 (0.7\%)} \\
+    \hline
+        At least one required skill & \multicolumn{3}{r|}{868 (95.8\%)} \\
+    \hline
+        At least one nice-to-have skill & \multicolumn{3}{r|}{695 (76.7\%)} \\
+    \hline
+        Required list at the 15-skill cap & \multicolumn{3}{r|}{27 (3.0\%)} \\
+    \hline
+        No skill after filtering & \multicolumn{3}{r|}{14 (1.5\%)} \\
+    \hline
+        Items removed by the rule filter & \multicolumn{3}{r|}{3106 of 10011 (31.0\%)} \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Skill extraction from job offers with qwen2.5:3b}
+    \label{tab:offer-skills}
+    \\
+\end{longtable}}

@@ -1,16 +1,21 @@
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Embeddings stored for each model (non-duplicate offers)}
-  \label{tab:embeddings}
-  \begin{tabular}{@{}lrrrrr@{}}
-    \toprule
-    \textbf{Model} & \textbf{Dim.} & \textbf{\shortstack[r]{Skill\\vectors}} & \textbf{\shortstack[r]{Chunks per\\description}} & \textbf{\shortstack[r]{Input limit\\(tokens)}} & \textbf{\shortstack[r]{Seconds per\\1{,}000 offers}} \\
-    \midrule
-    MiniLM-L12 (multi.) & 384 & 4094 & 3.4 & 128 & 65.3 \\
-    MiniLM-L6 & 384 & 4094 & 2.2 & 256 & 45.3 \\
-    MPNet (multi.) & 768 & 4092 & 3.4 & 128 & 263.2 \\
-    E5-base (multi.) & 768 & 4092 & 1.2 & 512 & 296.9 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|l|r|r|r|r|r|}
+    \hline
+        \textbf{Model} & \textbf{Dim.} & \textbf{\makecell[r]{Skill\\vectors}} & \textbf{\makecell[r]{Chunks per\\description}} & \textbf{\makecell[r]{Input limit\\(tokens)}} & \textbf{\makecell[r]{Seconds per\\1{,}000 offers}} \\
+    \Xcline{1-6}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        MiniLM-L12 (multi.) & 384 & 4094 & 3.4 & 128 & 65.3 \\
+    \hline
+        MiniLM-L6 & 384 & 4094 & 2.2 & 256 & 45.3 \\
+    \hline
+        MPNet (multi.) & 768 & 4092 & 3.4 & 128 & 263.2 \\
+    \hline
+        E5-base (multi.) & 768 & 4092 & 1.2 & 512 & 296.9 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Embeddings stored for each model (non-duplicate offers)}
+    \label{tab:embeddings}
+    \\
+\end{longtable}}
