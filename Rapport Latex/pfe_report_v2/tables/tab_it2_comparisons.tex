@@ -1,18 +1,23 @@
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Standardization per CV: planned comparisons on NDCG@10 (paired, over CVs)}
-  \label{tab:it2-comparisons}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrcrrr@{}}
-    \toprule
-    \textbf{Comparison (A vs B)} & \textbf{$\Delta$} & \textbf{95\% CI} & \textbf{$r$} & \textbf{$p$} & \textbf{$p_{\text{Holm}}$} \\
-    \midrule
-    Standardization, late (cosine) + rules (main) & $+0.006$ & [$-0.016$, $+0.027$] & $+0.14$ & 0.472 & 0.944 \\
-    Standardization, rule penalties (E5) & $+0.146$ & [$+0.086$, $+0.214$] & $+0.79$ & $<$0.001 & $<$0.001$^{*}$ \\
-    Standardization, skill coverage (main) & $+0.020$ & [$+0.007$, $+0.035$] & $+0.61$ & 0.003 & 0.008$^{*}$ \\
-    Standardization, skill coverage (E5) & $+0.176$ & [$+0.134$, $+0.220$] & $+1.00$ & $<$0.001 & $<$0.001$^{*}$ \\
-    Standardized E5 vs late (cosine) + rules (main) & $+0.008$ & [$-0.049$, $+0.064$] & $+0.01$ & 0.959 & 0.959 \\
-    \bottomrule
-  \end{tabularx}
-  \par\smallskip\raggedright\footnotesize $\Delta$: mean difference A $-$ B over the CVs, with its paired bootstrap interval; $r$: rank-biserial correlation (positive when A is better); $^{*}$ significant at $\alpha = 0.05$ after Holm correction.
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|>{\raggedright\arraybackslash}m{5cm}|r|c|r|r|r|}
+    \hline
+        \textbf{Comparison (A vs B)} & \textbf{$\Delta$} & \textbf{95\% CI} & \textbf{$r$} & \textbf{$p$} & \textbf{$p_{\text{Holm}}$} \\
+    \Xcline{1-6}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Standardization, late (cosine) + rules (main) & $+0.006$ & [$-0.016$, $+0.027$] & $+0.14$ & 0.472 & 0.944 \\
+    \hline
+        Standardization, rule penalties (E5) & $+0.146$ & [$+0.086$, $+0.214$] & $+0.79$ & $<$0.001 & $<$0.001$^{*}$ \\
+    \hline
+        Standardization, skill coverage (main) & $+0.020$ & [$+0.007$, $+0.035$] & $+0.61$ & 0.003 & 0.008$^{*}$ \\
+    \hline
+        Standardization, skill coverage (E5) & $+0.176$ & [$+0.134$, $+0.220$] & $+1.00$ & $<$0.001 & $<$0.001$^{*}$ \\
+    \hline
+        Standardized E5 vs late (cosine) + rules (main) & $+0.008$ & [$-0.049$, $+0.064$] & $+0.01$ & 0.959 & 0.959 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption[Standardization per CV: planned comparisons on NDCG@10]{Standardization per CV: planned comparisons on NDCG@10 (paired, over CVs). $\Delta$: mean difference A $-$ B over the CVs, with its paired bootstrap interval; $r$: rank-biserial correlation (positive when A is better); $^{*}$ significant at $\alpha = 0.05$ after Holm correction.}
+    \label{tab:it2-comparisons}
+    \\
+\end{longtable}}

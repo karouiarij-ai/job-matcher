@@ -1,23 +1,33 @@
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Hybrid ranking for each share of keywords $\lambda$ ($n = 34$ CVs; NDCG@10 with its 95\% bootstrap interval)}
-  \label{tab:it2-hybrid-results}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    \textbf{Method} & \textbf{P@10} & \textbf{R@10} & \textbf{MRR@10} & \textbf{NDCG@10} \\
-    \midrule
-    TF-IDF & 0.400 & 0.366 & 0.641 & 0.443 {\scriptsize[0.35, 0.53]} \\
-    \midrule
-    \multicolumn{5}{@{}l}{\textit{Multilingual MiniLM-L12}} \\
-    \quad Late (cosine) + rules & 0.429 & 0.387 & 0.719 & 0.471 {\scriptsize[0.38, 0.56]} \\
-    \quad Late (cosine) + rules, standardized & 0.438 & 0.381 & 0.734 & 0.476 {\scriptsize[0.39, 0.56]} \\
-    \quad Hybrid + TF-IDF, $\lambda = 0.1$ & \textbf{0.453} & \textbf{0.393} & \textbf{0.810} & \textbf{0.523} {\scriptsize[0.44, 0.61]} \\
-    \quad Hybrid + TF-IDF, $\lambda = 0.2$ & 0.447 & 0.385 & 0.732 & 0.512 {\scriptsize[0.43, 0.60]} \\
-    \quad Hybrid + TF-IDF, $\lambda = 0.3$ & 0.450 & 0.372 & 0.718 & 0.503 {\scriptsize[0.41, 0.59]} \\
-    \quad Hybrid + TF-IDF, $\lambda = 0.4$ & 0.421 & 0.380 & 0.688 & 0.482 {\scriptsize[0.39, 0.57]} \\
-    \quad Hybrid + TF-IDF, $\lambda = 0.5$ & 0.409 & 0.373 & 0.687 & 0.471 {\scriptsize[0.38, 0.56]} \\
-    \quad Hybrid + TF-IDF, $\lambda$ by leave-one-CV-out & \textbf{0.453} & \textbf{0.393} & \textbf{0.810} & \textbf{0.523} {\scriptsize[0.44, 0.61]} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|l|c|c|c|c|}
+    \hline
+        \textbf{Method} & \textbf{P@10} & \textbf{R@10} & \textbf{MRR@10} & \textbf{NDCG@10} \\
+    \Xcline{1-5}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        TF-IDF & 0.400 & 0.366 & 0.641 & 0.443 {\scriptsize[0.35, 0.53]} \\
+    \hline
+        \multicolumn{5}{|l|}{\textit{Multilingual MiniLM-L12}} \\*
+    \hline\nopagebreak
+        \quad Late (cosine) + rules & 0.429 & 0.387 & 0.719 & 0.471 {\scriptsize[0.38, 0.56]} \\
+    \hline
+        \quad Late (cosine) + rules, standardized & 0.438 & 0.381 & 0.734 & 0.476 {\scriptsize[0.39, 0.56]} \\
+    \hline
+        \quad Hybrid + TF-IDF, $\lambda = 0.1$ & \textbf{0.453} & \textbf{0.393} & \textbf{0.810} & \textbf{0.523} {\scriptsize[0.44, 0.61]} \\
+    \hline
+        \quad Hybrid + TF-IDF, $\lambda = 0.2$ & 0.447 & 0.385 & 0.732 & 0.512 {\scriptsize[0.43, 0.60]} \\
+    \hline
+        \quad Hybrid + TF-IDF, $\lambda = 0.3$ & 0.450 & 0.372 & 0.718 & 0.503 {\scriptsize[0.41, 0.59]} \\
+    \hline
+        \quad Hybrid + TF-IDF, $\lambda = 0.4$ & 0.421 & 0.380 & 0.688 & 0.482 {\scriptsize[0.39, 0.57]} \\
+    \hline
+        \quad Hybrid + TF-IDF, $\lambda = 0.5$ & 0.409 & 0.373 & 0.687 & 0.471 {\scriptsize[0.38, 0.56]} \\
+    \hline
+        \quad Hybrid + TF-IDF, $\lambda$ by leave-one-CV-out & \textbf{0.453} & \textbf{0.393} & \textbf{0.810} & \textbf{0.523} {\scriptsize[0.44, 0.61]} \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Hybrid ranking for each share of keywords $\lambda$ ($n = 34$ CVs; NDCG@10 with its 95\% bootstrap interval)}
+    \label{tab:it2-hybrid-results}
+    \\
+\end{longtable}}

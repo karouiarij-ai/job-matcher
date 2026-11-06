@@ -2,9 +2,9 @@
 \addcontentsline{toc}{chapter}{General Introduction}
 \markboth{General Introduction}{}
 
-In Tunisia, most job searches now take place online. Generalist job boards such as
-Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob} publish thousands of offers in every sector and
-region. For a candidate, this volume is both an opportunity and a burden: finding the right offers
+In Tunisia, job offers are widely published online. On 2~October~2026, the generalist job boards
+Tanitjobs~\cite{tanitjobs} and Keejob~\cite{keejob} listed 3{,}381 and 979 offers, across every
+sector and region. For a candidate, this volume is both an opportunity and a burden: finding the right offers
 requires repeating the same searches, opening many listings and comparing each one with one's own
 profile.
 
@@ -16,26 +16,26 @@ choice: the candidate sees neither the matching skills nor the missing ones. The
 addresses one question: \emph{given a candidate's CV, which of the offers published today are the
 most relevant, and why?}
 
-This end-of-study project, carried out at TIC GEEK, a Tunisian digital agency, answers this question
+This end-of-study project, carried out at TIC GEEK~\cite{ticgeek}, a Tunisian digital agency, answers this question
 with a web application that can also be installed on a phone. The application collects Tunisian job
 offers every day. It reads the candidate's CV with a free language model that runs locally, so that
 no CV leaves the server. It represents CVs and offers as multilingual vectors that capture meaning,
 ranks the offers by similarity to the profile, and explains each recommendation through the matched
 skills, the missing skills and the contribution of each part of the profile to the score.
 
-The data science work follows CRISP-DM~\cite{chapman2000crisp,wirth2000crisp}, the reference
-process for data science projects, and the application follows an iterative engineering process
+The data science work follows CRISP-DM~\cite{chapman2000crisp,wirth2000crisp}, a standard
+process model for data mining projects, and the application follows an iterative engineering process
 with UML design and automated tests. Each chapter of the report corresponds to one or two phases of
 CRISP-DM:
 \begin{itemize}
   \item Chapter~\ref{ch:business} presents the host organization, the problem, the existing
-        solutions, the proposed solution with its requirements, and the methodology;
+        solutions, the proposed solution with its requirements, and the methodology.
   \item Chapter~\ref{ch:data} describes the collected offers and CVs, explores them, and prepares
-        them for the recommender;
+        them for the recommender.
   \item Chapter~\ref{ch:modeling} presents the recommendation methods, from a keyword baseline to
-        a hybrid ranking;
+        a hybrid ranking.
   \item Chapter~\ref{ch:evaluation} evaluates these methods on a test collection built for the
-        project and selects the final configuration;
+        project and selects the final configuration.
   \item Chapter~\ref{ch:deployment} describes the architecture, the design and the deployment of
         the application.
 \end{itemize}

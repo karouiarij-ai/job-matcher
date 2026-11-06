@@ -9,10 +9,11 @@ engineering process with UML design and automated tests. Offers are collected da
 enriched with skills extracted by a local language model. CVs are pseudonymized, then parsed locally
 into a profile that the candidate reviews. CVs and offers are represented field by field with
 multilingual sentence embeddings stored in PostgreSQL with pgvector, and offers are ranked by
-content-based filtering, with early and late fusion compared. On a test collection of 34 consented CVs
-and 2{,}307 judged pairs, late fusion with a multilingual model performs best among single methods,
-and a hybrid ranking that adds a small share of keywords reaches an NDCG@10 of 0.523 against 0.443 for
-TF-IDF, a significant gain. CV skills are extracted with an F1 of 0.926. The application, built with
+content-based filtering, with early and late fusion compared. On a test collection of 34 CVs provided
+with consent and 2{,}307 judged pairs, late fusion with a multilingual model performs best among single
+methods, and a hybrid ranking that adds a small share of keywords reaches an NDCG@10, a measure of the
+quality of the top ten recommendations, of 0.523 against 0.443 for a keyword baseline (TF-IDF), a
+significant gain. CV skills are extracted with an F1-score of 0.926 out of 1. The application, built with
 FastAPI and Angular, shows offers as explained cards in French and English and is deployed with Docker
 Compose.
 
@@ -32,10 +33,12 @@ enrichies des comp\'etences extraites par un mod\`ele de langage local. Les CV s
 puis analys\'es localement en un profil que le candidat v\'erifie. CV et offres sont repr\'esent\'es
 champ par champ par des embeddings de phrases multilingues stock\'es dans PostgreSQL avec pgvector, et
 les offres sont class\'ees par filtrage bas\'e sur le contenu, en comparant fusion pr\'ecoce et fusion
-tardive. Sur une collection de test de 34 CV consentis et 2\,307 paires jug\'ees, la fusion tardive
-avec un mod\`ele multilingue obtient les meilleurs r\'esultats parmi les m\'ethodes simples, et un
-classement hybride qui ajoute une petite part de mots-cl\'es atteint un NDCG@10 de 0,523 contre 0,443
-pour TF-IDF, un gain significatif. Les comp\'etences des CV sont extraites avec un F1 de 0,926.
+tardive. Sur une collection de test de 34 CV fournis avec le consentement de leurs auteurs et
+2\,307 paires jug\'ees, la fusion tardive avec un mod\`ele multilingue obtient les meilleurs
+r\'esultats parmi les m\'ethodes simples, et un classement hybride qui ajoute une petite part de
+mots-cl\'es atteint un NDCG@10, mesure de la qualit\'e des dix premi\`eres recommandations, de 0,523
+contre 0,443 pour une r\'ef\'erence par mots-cl\'es (TF-IDF), un gain significatif. Les
+comp\'etences des CV sont extraites avec un score F1 de 0,926 sur 1.
 L'application, d\'evelopp\'ee avec FastAPI et Angular, pr\'esente les offres sous forme de cartes
 expliqu\'ees en fran\c{c}ais et en anglais et se d\'eploie avec Docker Compose.
 

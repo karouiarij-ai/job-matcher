@@ -1,43 +1,65 @@
-\begin{table}[H]
-  \centering
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \caption{All ranking metrics on the test set ($n = 33$ CVs)}
-  \label{tab:results-full}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xccccccc@{}}
-    \toprule
-    \textbf{Method} & \textbf{P@5} & \textbf{R@5} & \textbf{NDCG@5} & \textbf{P@10} & \textbf{R@10} & \textbf{NDCG@10} & \textbf{MRR@10} \\
-    \midrule
-    TF-IDF & 0.491 & 0.267 & 0.458 & 0.412 & 0.386 & 0.455 & 0.660 \\
-    \midrule
-    \multicolumn{8}{@{}l}{\textit{Multilingual MiniLM-L12}} \\
-    \quad Early & 0.479 & 0.226 & 0.432 & 0.445 & 0.377 & 0.465 & 0.680 \\
-    \quad Late (cosine) & 0.485 & 0.213 & 0.451 & 0.445 & 0.401 & 0.476 & 0.714 \\
-    \quad Late (cosine) + rules & 0.497 & 0.215 & 0.462 & 0.442 & 0.407 & 0.482 & 0.741 \\
-    \quad Late (cosine) + rules, learned weights & 0.521 & 0.251 & 0.476 & 0.412 & 0.371 & 0.471 & 0.730 \\
-    \quad Late (coverage) & 0.388 & 0.164 & 0.378 & 0.358 & 0.299 & 0.396 & 0.568 \\
-    \quad Late (coverage) + rules & 0.394 & 0.164 & 0.375 & 0.355 & 0.287 & 0.387 & 0.554 \\
-    \midrule
-    \multicolumn{8}{@{}l}{\textit{English MiniLM-L6}} \\
-    \quad Early & 0.412 & 0.226 & 0.390 & 0.355 & 0.334 & 0.400 & 0.601 \\
-    \quad Late (cosine) & 0.455 & 0.223 & 0.430 & 0.394 & 0.341 & 0.441 & 0.669 \\
-    \quad Late (cosine) + rules & 0.467 & 0.228 & 0.450 & 0.415 & 0.353 & 0.463 & 0.715 \\
-    \quad Late (coverage) & 0.406 & 0.233 & 0.397 & 0.312 & 0.307 & 0.380 & 0.606 \\
-    \quad Late (coverage) + rules & 0.418 & 0.197 & 0.380 & 0.324 & 0.303 & 0.371 & 0.590 \\
-    \midrule
-    \multicolumn{8}{@{}l}{\textit{Multilingual mpnet-base}} \\
-    \quad Early & 0.473 & 0.226 & 0.429 & 0.421 & 0.366 & 0.451 & 0.639 \\
-    \quad Late (cosine) & 0.461 & 0.227 & 0.464 & 0.409 & 0.374 & 0.475 & 0.746 \\
-    \quad Late (cosine) + rules & 0.455 & 0.227 & 0.451 & 0.424 & 0.368 & 0.483 & 0.728 \\
-    \quad Late (coverage) & 0.442 & 0.216 & 0.418 & 0.361 & 0.311 & 0.419 & 0.691 \\
-    \quad Late (coverage) + rules & 0.467 & 0.223 & 0.440 & 0.358 & 0.303 & 0.413 & 0.664 \\
-    \midrule
-    \multicolumn{8}{@{}l}{\textit{Multilingual E5-base}} \\
-    \quad Early & 0.309 & 0.135 & 0.319 & 0.294 & 0.245 & 0.335 & 0.553 \\
-    \quad Late (cosine) & 0.527 & 0.256 & 0.491 & 0.452 & 0.420 & 0.501 & 0.756 \\
-    \quad Late (cosine) + rules & 0.370 & 0.175 & 0.357 & 0.291 & 0.260 & 0.342 & 0.599 \\
-    \quad Late (coverage) & 0.248 & 0.120 & 0.245 & 0.194 & 0.159 & 0.226 & 0.443 \\
-    \quad Late (coverage) + rules & 0.255 & 0.107 & 0.250 & 0.191 & 0.143 & 0.221 & 0.477 \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{4.6cm}|c|c|c|c|c|c|c|}
+    \hline
+        \textbf{Method} & \textbf{P@5} & \textbf{R@5} & \textbf{NDCG@5} & \textbf{P@10} & \textbf{R@10} & \textbf{NDCG@10} & \textbf{MRR@10} \\
+    \Xcline{1-8}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        TF-IDF & 0.491 & 0.267 & 0.458 & 0.412 & 0.386 & 0.455 & 0.660 \\
+    \hline
+        \multicolumn{8}{|l|}{\textit{Multilingual MiniLM-L12}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.479 & 0.226 & 0.432 & 0.445 & 0.377 & 0.465 & 0.680 \\
+    \hline
+        \quad Late (cosine) & 0.485 & 0.213 & 0.451 & 0.445 & 0.401 & 0.476 & 0.714 \\
+    \hline
+        \quad Late (cosine) + rules & 0.497 & 0.215 & 0.462 & 0.442 & 0.407 & 0.482 & 0.741 \\
+    \hline
+        \quad Late (cosine) + rules, learned weights & 0.521 & 0.251 & 0.476 & 0.412 & 0.371 & 0.471 & 0.730 \\
+    \hline
+        \quad Late (coverage) & 0.388 & 0.164 & 0.378 & 0.358 & 0.299 & 0.396 & 0.568 \\
+    \hline
+        \quad Late (coverage) + rules & 0.394 & 0.164 & 0.375 & 0.355 & 0.287 & 0.387 & 0.554 \\
+    \hline
+        \multicolumn{8}{|l|}{\textit{English MiniLM-L6}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.412 & 0.226 & 0.390 & 0.355 & 0.334 & 0.400 & 0.601 \\
+    \hline
+        \quad Late (cosine) & 0.455 & 0.223 & 0.430 & 0.394 & 0.341 & 0.441 & 0.669 \\
+    \hline
+        \quad Late (cosine) + rules & 0.467 & 0.228 & 0.450 & 0.415 & 0.353 & 0.463 & 0.715 \\
+    \hline
+        \quad Late (coverage) & 0.406 & 0.233 & 0.397 & 0.312 & 0.307 & 0.380 & 0.606 \\
+    \hline
+        \quad Late (coverage) + rules & 0.418 & 0.197 & 0.380 & 0.324 & 0.303 & 0.371 & 0.590 \\
+    \hline
+        \multicolumn{8}{|l|}{\textit{Multilingual mpnet-base}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.473 & 0.226 & 0.429 & 0.421 & 0.366 & 0.451 & 0.639 \\
+    \hline
+        \quad Late (cosine) & 0.461 & 0.227 & 0.464 & 0.409 & 0.374 & 0.475 & 0.746 \\
+    \hline
+        \quad Late (cosine) + rules & 0.455 & 0.227 & 0.451 & 0.424 & 0.368 & 0.483 & 0.728 \\
+    \hline
+        \quad Late (coverage) & 0.442 & 0.216 & 0.418 & 0.361 & 0.311 & 0.419 & 0.691 \\
+    \hline
+        \quad Late (coverage) + rules & 0.467 & 0.223 & 0.440 & 0.358 & 0.303 & 0.413 & 0.664 \\
+    \hline
+        \multicolumn{8}{|l|}{\textit{Multilingual E5-base}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.309 & 0.135 & 0.319 & 0.294 & 0.245 & 0.335 & 0.553 \\
+    \hline
+        \quad Late (cosine) & 0.527 & 0.256 & 0.491 & 0.452 & 0.420 & 0.501 & 0.756 \\
+    \hline
+        \quad Late (cosine) + rules & 0.370 & 0.175 & 0.357 & 0.291 & 0.260 & 0.342 & 0.599 \\
+    \hline
+        \quad Late (coverage) & 0.248 & 0.120 & 0.245 & 0.194 & 0.159 & 0.226 & 0.443 \\
+    \hline
+        \quad Late (coverage) + rules & 0.255 & 0.107 & 0.250 & 0.191 & 0.143 & 0.221 & 0.477 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{All ranking metrics on the test set ($n = 33$ CVs)}
+    \label{tab:results-full}
+    \\
+\end{longtable}}

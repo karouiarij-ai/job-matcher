@@ -20,12 +20,12 @@ IT profiles but no significant gain overall, because TF-IDF is a strong baseline
 trades share a precise vocabulary. The error analysis showed that keywords and meaning fail on
 different CVs. The final hybrid ranking, which adds a small share of keywords to standardized late
 fusion, reaches an NDCG@10 of 0.523 against 0.443 for TF-IDF, a significant improvement. The CV
-parser extracts skills with an F1 of 0.926, ranking a CV takes 34~ms on a CPU, and all the success
+parser extracts skills with an F1 of 0.926, ranking a CV takes 34~ms on a laptop CPU, and all the success
 criteria are met.
 
 These results have limits. The test set gives wide confidence intervals and covers some sectors with
 one to three CVs only. One person judged every pair. Keejob is the only source, since the other
-boards examined block or forbid automated access, and its catalog contains few IT offers. The skills
+boards examined block, forbid or could not serve automated access, and its catalog contains few IT offers. The skills
 extracted by a small model from non-technical offers remain noisy, some English customer service CVs
 are still matched with sales offers, and degrees are the weakest field of the parser. Parsing a CV
 takes about a minute on a laptop CPU, and the prototype accounts lack email verification and password
@@ -33,9 +33,10 @@ reset.
 
 Several perspectives follow. The reactions already logged by the application would support a larger
 evaluation with real users and, once numerous enough, the learning of the fusion weights or of a
-learning-to-rank model. Linking skills to a taxonomy such as ESCO would reduce the noise of the skills
+learning-to-rank model~\cite{liu2009learning}. Linking skills to a taxonomy such as
+ESCO~\cite{esco} would reduce the noise of the skills
 field. Agreements with other job boards would widen the catalog. The same representations could rank
-candidates for an offer and support a two-sided matching for recruiters. Finally, email verification,
+candidates for an offer and support a two-sided, reciprocal matching for recruiters~\cite{pizzato2010recon}. Finally, email verification,
 a GPU server for parsing and a native mobile version would turn the prototype into a public service.
 
 The project shows that an explained and private recommendation system can be built entirely with free
