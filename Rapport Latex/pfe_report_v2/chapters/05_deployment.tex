@@ -5,7 +5,7 @@
 \section*{Introduction}
 The deployment phase turns the results of the previous phases into an application that candidates
 can use. This chapter first presents the architecture of the system and justifies the technology
-choices. It then describes the design with UML diagrams, the backend with its daily data pipeline,
+choices. It then describes the design with UML diagrams
 and the user interface. It ends with security, testing and the packaging of the system with Docker
 Compose.
 
@@ -59,7 +59,7 @@ Python code and container image, but run as two separate processes.
 \end{figure}
 
 The Angular application runs in the browser and can be installed as a progressive web app. In
-production, nginx serves its compiled files and forwards every request under \texttt{/api} to the
+production, nginx~\cite{nginx} serves its compiled files and forwards every request under \texttt{/api} to the
 API, so the page and the API share one address and the session cookie needs no cross-origin setup.
 A single FastAPI service exposes the application and runs the machine learning code in the same
 process: the embedding models are loaded once at start-up, so ranking takes a few tens of
@@ -73,53 +73,66 @@ All technologies are free and open source, and the whole system runs on a laptop
 Table~\ref{tab:stack} gives each choice, the main alternative considered and the reason for the
 choice.
 
-\begin{table}[H]
-  \centering
-  \caption{Technology choices and their justification}
-  \label{tab:stack}
-  \small\setstretch{1.0}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Layer} & \textbf{Choice} & \textbf{Alternative} & \textbf{Reason} \\
-    \midrule
-    Backend    & Python, FastAPI, Pydantic & Spring Boot, Flask & Runs the Python machine learning
-                 code in the same process; validates every request; generates the API documentation. \\
-    Front end  & Angular, Angular Material, Transloco & React & Complete framework (routing, forms,
-                 HTTP, tests); accessible components; French and English translations. \\
-    Mobile     & Progressive web app & Native app & One code base for computer and phone, installable
-                 without an app store. \\
-    Database   & PostgreSQL 16 + pgvector & FAISS, Qdrant & Offers, profiles and vectors in one store:
-                 one query filters and ranks, with transactions. \\
-    Embeddings & sentence-transformers (CPU) & Paid APIs & Free local models; no CV text sent outside. \\
-    Language model & Ollama, qwen2.5:3b & Cloud LLM APIs & Free, local and private; output
-                 constrained by a JSON schema. \\
-    Keywords   & scikit-learn (TF-IDF) & Elasticsearch & Sufficient for about a thousand offers,
-                 without an extra server. \\
-    Documents  & PyMuPDF, python-docx, Tesseract & Paid parsers & Positions of text blocks for
-                 two-column CVs; offline. \\
-    Scraping   & requests, BeautifulSoup & Playwright, Scrapy & Keejob serves static HTML. \\
-    Scheduling & APScheduler & cron, Celery & Python-native, catches up a missed run, no message
-                 broker. \\
-    Deployment & Docker Compose, nginx & Kubernetes & One command on one machine, the size of the
-                 project. \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|>{\raggedright\arraybackslash}m{2.1cm}|>{\raggedright\arraybackslash}m{3.0cm}|>{\raggedright\arraybackslash}m{2.3cm}|>{\raggedright\arraybackslash}m{6.3cm}|}
+    \hline
+        \textbf{Layer} & \textbf{Choice} & \textbf{Alternative} & \textbf{Reason} \\
+    \Xcline{1-4}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Backend    & Python, FastAPI~\cite{fastapi}, Pydantic~\cite{pydantic} & Spring Boot, Flask & Runs the Python machine learning code in the same process; validates every request; generates the API documentation. \\
+    \hline
+        Front end  & Angular~\cite{angular}, Angular Material~\cite{angularmaterial}, Transloco~\cite{transloco} & React & Complete framework (routing, forms, HTTP, tests); accessible components; French and English translations. \\
+    \hline
+        Mobile     & Progressive web app~\cite{mdn2026pwa} & Native app & One code base for computer and phone, installable without an app store. \\
+    \hline
+        Database   & PostgreSQL 16~\cite{postgresql} + pgvector~\cite{pgvector} & FAISS, Qdrant & Offers, profiles and vectors in one store: one query filters and ranks, with transactions. \\
+    \hline
+        Embeddings & sentence-transformers~\cite{reimers2019sbert} (CPU) & Paid APIs & Free local models; no CV text sent outside. \\
+    \hline
+        Language model & Ollama~\cite{ollama}, qwen2.5:3b~\cite{qwen2024qwen25} & Cloud LLM APIs & Free, local and private; output constrained by a JSON schema. \\
+    \hline
+        Keywords   & scikit-learn~\cite{pedregosa2011scikit} (TF-IDF) & Elasticsearch & Sufficient for about a thousand offers, without an extra server. \\
+    \hline
+        Documents  & PyMuPDF~\cite{pymupdf}, python-docx~\cite{pythondocx}, Tesseract~\cite{smith2007tesseract} & Paid parsers & Positions of text blocks for two-column CVs; offline. \\
+    \hline
+        Scraping   & requests~\cite{requests}, BeautifulSoup~\cite{beautifulsoup} & Playwright, Scrapy & Keejob serves static HTML. \\
+    \hline
+        Scheduling & APScheduler~\cite{apscheduler} & cron, Celery & Python-native, catches up a missed run, no message broker. \\
+    \hline
+        Deployment & Docker Compose~\cite{dockercompose}, nginx~\cite{nginx} & Kubernetes & One command on one machine, the size of the project. \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Technology choices and their justification}
+    \label{tab:stack}
+    \\
+\end{longtable}}
+
+\subsection{Daily refresh of the catalog}
+\label{sec:refresh}
+A scheduled process (APScheduler) runs the pipeline of Figure~\ref{fig:offer-pipeline} once a day:
+collection of the new offers, cleaning, skill extraction and embedding with the four models. The
+unique key of each offer makes the run incremental, so only new offers are processed. A new offer
+becomes visible only once its vectors exist, so a failed run never shows half-processed offers, and a
+PostgreSQL lock prevents two runs from overlapping. An offer that leaves the sitemap or passes its
+closing date is marked inactive rather than deleted, because reactions, saved offers and the
+evaluation refer to it.
 
 % =====================================================================
-\section{Design}
+\section{System design}
 \label{sec:design}
 
 \subsection{Class diagram}
 \label{sec:class-diagram}
 Figure~\ref{fig:class-diagram} shows the data model, whose classes match the tables of the
-database. A \textbf{User} can own several \textbf{Candidates}, one per uploaded CV; the test-set CVs
-have no owner. The vectors are separate classes (\textbf{CandidateEmbedding},
-\textbf{OfferEmbedding}), with one object per model and field, so several models live side by side,
-and a text hash tells when a vector must be recomputed. \textbf{SkillEmbedding} stores one vector per
-model and skill, shared by all documents. A \textbf{Feedback} records each reaction with the rank,
-score and configuration shown; an undo is itself a feedback, so nothing is deleted. An \textbf{Offer}
-can be the duplicate of another one, and a \textbf{ScrapeRun} logs each refresh.
+database. A \texttt{User} can own several \texttt{Candidate} objects, one per uploaded CV, and the test-set
+CVs have no owner. The vectors are separate classes (\texttt{CandidateEmbedding},
+\texttt{OfferEmbedding}), with one object per model and field, so several models live side by side,
+and a text hash tells when a vector must be recomputed. \texttt{SkillEmbedding} stores one vector per
+model and skill, shared by all documents. A \texttt{Feedback} records each reaction with the rank,
+score and configuration shown. An undo is itself a feedback, so nothing is deleted. An
+\texttt{Offer} can be the duplicate of another one, and a \texttt{ScrapeRun} logs each refresh.
 
 \begin{figure}[H]
   \centering
@@ -157,85 +170,13 @@ logged with its rank and score.
 \end{figure}
 
 % =====================================================================
-\section{Backend and data pipeline}
-\label{sec:api}
-
-The API follows REST conventions and is split into four groups by audience (Table~\ref{tab:api}).
-FastAPI generates its OpenAPI description from the code, and the interactive documentation served
-as the contract between the backend and the Angular client.
-
-\begin{table}[H]
-  \centering
-  \caption{Main API endpoints}
-  \label{tab:api}
-  \small
-  \begin{tabularx}{\textwidth}{@{}l>{\ttfamily\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Method} & \textbf{\normalfont Path} & \textbf{Purpose} \\
-    \midrule
-    \multicolumn{3}{@{}l}{\emph{Accounts} \texttt{/auth} \emph{(public)}} \\
-    POST  & /register, /login, /logout & Create an account, sign in, sign out \\
-    GET/PATCH & /me & Current user; saved interface language \\
-    \midrule
-    \multicolumn{3}{@{}l}{\emph{Candidate} \texttt{/candidates} \emph{(signed in, own CVs only)}} \\
-    POST  & / & Upload a CV (202, processed in the background) \\
-    GET   & /, /\{id\} & The user's CVs; profile and processing stage \\
-    PUT   & /\{id\}/profile & Save the reviewed profile; re-embed the changed fields \\
-    GET   & /\{id\}/recommendations & Top-$k$ explained offers, with filters \\
-    POST  & /\{id\}/feedback & Log a like, dismiss, save or open; undo \\
-    GET   & /\{id\}/saved, /\{id\}/liked & Saved and liked offers \\
-    \midrule
-    \multicolumn{3}{@{}l}{\emph{Catalog} \texttt{/offers} \emph{(public)}} \\
-    GET   & /stats, /facets & Catalog size; filter values with counts \\
-    \midrule
-    \multicolumn{3}{@{}l}{\emph{Administrator} \texttt{/admin} \emph{(admin role)}} \\
-    GET   & /candidates/\{id\}/\allowbreak recommendations & Ranking with any configuration, with
-                                                labels and metrics \\
-    GET   & /reactions, /refresh-runs & Reaction rates; refresh history \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-Every request and response body is a Pydantic model, so malformed input is rejected with a clear
-error before it reaches the pipeline. An upload is accepted only if it is at most 5~MB and if its
-extension and its first bytes agree. A CV still being processed returns \texttt{409 Conflict} rather
-than an empty list. The candidate route and the administrator route call the same ranking function,
-so the administrator sees exactly what a candidate would get with each setting.
-
-\paragraph{Daily refresh.}
-\label{sec:refresh}
-A scheduled process (APScheduler) runs the pipeline of Figure~\ref{fig:offer-pipeline} once a day
-(Figure~\ref{fig:seq-refresh}): collection of the new offers, expiry, cleaning, loading, skill
-extraction and embedding with the four models. The unique key of each offer makes every step
-incremental, so a run only processes new or changed offers. The refresh is designed to be safe. Each
-step runs only if the steps it depends on succeeded. A new offer becomes visible only once its vectors
-exist, so a failed run never shows half-processed offers, and the next run finishes the work. A
-PostgreSQL lock prevents two runs from overlapping, and a run missed while the machine was asleep
-starts when it wakes up.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\textwidth]{uml/seq_refresh.pdf}
-  \caption{Sequence diagram: daily refresh of the catalog}
-  \label{fig:seq-refresh}
-\end{figure}
-
-An offer leaves the active catalog when it disappears from the sitemap or when its closing date has
-passed. The first signal is trusted only if the sitemap still lists at least half of the active
-offers, since a sudden loss of half the catalog indicates a broken download rather than a wave of
-closures. Expired offers are never deleted, because reactions, saved offers and the evaluation refer
-to them, and an offer that comes back with a new closing date is reactivated. For duplicates, the
-offer already in the catalog stays the reference and the repost becomes its duplicate, so the
-identifiers used elsewhere remain valid.
-
-% =====================================================================
 \section{User interface}
 \label{sec:ui}
 
 The interface is an Angular single-page application built with Angular Material. Four principles
 guided its design: explain every recommendation, show one decision at a time as in swipe-based job
 applications, let the candidate control the extracted profile, and offer the same product on every
-device. The screenshots were taken by a Playwright script on the running application with the real
+device. The screenshots were taken by a Playwright~\cite{playwright} script on the running application with the real
 catalog.
 
 \subsection{Candidate interface}
@@ -336,7 +277,7 @@ raises NDCG@10 from 0.40 to 0.52 compared with early fusion and places a relevan
 
 The \emph{Reactions} page (Figure~\ref{fig:ui-reactions}) groups the logged reactions per
 configuration, with the shares of liked, dismissed and saved cards and their 95\,\% Wilson
-confidence intervals. With few testers so far, the intervals overlap widely, and the page states it
+confidence intervals~\cite{wilson1927probable}. With few testers so far, the intervals overlap widely, and the page states it
 instead of declaring a winner.
 
 \begin{figure}[H]
@@ -350,8 +291,8 @@ instead of declaring a winner.
 On a phone, navigation moves to a tab bar at the bottom of the screen and the card fills the width
 (Figure~\ref{fig:ui-phone}). The application can be installed on the home screen as a progressive web
 app and shows a clear page when the connection is lost. Light and dark themes follow the system
-setting. The interface is available in French and English; it opens in the browser's language, and a
-signed-in user's choice is saved with the account. Offers and CVs are not translated: a translated
+setting. The interface is available in French and English. It opens in the browser's language, and
+a signed-in user's choice is saved with the account. Offers and CVs are not translated: a translated
 offer would no longer be the text the recruiter published, and the multilingual model already matches
 across languages.
 
@@ -377,52 +318,57 @@ across languages.
 \end{figure}
 
 % =====================================================================
-\section{Security and containerization}
+\section{Security, testing and containerization}
 \label{sec:security}
 
-\paragraph{Account security.} Every CV must be reachable only by the person who uploaded it.
-Table~\ref{tab:security} lists the security measures and the attack each one prevents. Server
-sessions were preferred to JSON Web Tokens: an HttpOnly cookie cannot be read by a script injected in
-the page, and a server session ends immediately at sign-out. Answering \texttt{404} for a CV that
+\subsection{Account security}
+Every CV must be reachable only by the person who uploaded it. Table~\ref{tab:security} lists the
+security measures, which follow the OWASP recommendations~\cite{owasp2026cheatsheets}, and the attack
+each one prevents. Server sessions were preferred to JSON Web Tokens~\cite{rfc7519}: an HttpOnly
+cookie~\cite{rfc6265} cannot be read by a script injected in the page, and a server session ends immediately at sign-out. Answering \texttt{404} for a CV that
 belongs to someone else, as for a CV that does not exist, reveals nothing about other users.
 
-\begin{table}[H]
-  \centering
-  \caption{Security measures and the attacks they prevent}
-  \label{tab:security}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.7cm}@{}}
-    \toprule
-    \textbf{Measure} & \textbf{Implementation} & \textbf{Attack prevented} \\
-    \midrule
-    Password hashing & Argon2id with a salt per password & Brute force of a stolen user table \\
-    Session token    & 256-bit random token in an HttpOnly, SameSite=Lax cookie; only its hash is
-                       stored & Session theft (XSS), cross-site requests (CSRF) \\
-    Sign-in          & Same message for an unknown address and a wrong password; 5 failures per
-                       address within 15 minutes, then a delay & Account discovery, password
-                       guessing \\
-    CV ownership     & Every candidate route checks the owner and answers \texttt{404} otherwise
-                     & Reading another person's CV \\
-    Administrator role & Laboratory routes require the \texttt{admin} role, checked on the server
-                     & Access to the test set \\
-    Upload checks    & Size limit; extension and file signature must agree & Disguised files \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|>{\raggedright\arraybackslash}m{3.0cm}|>{\raggedright\arraybackslash}m{6.8cm}|>{\raggedright\arraybackslash}m{3.7cm}|}
+    \hline
+        \textbf{Measure} & \textbf{Implementation} & \textbf{Attack prevented} \\
+    \Xcline{1-3}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Password hashing & Argon2id~\cite{biryukov2016argon2} with a salt per password & Brute force of a stolen user table \\
+    \hline
+        Session token    & 256-bit random token in an HttpOnly, SameSite=Lax cookie; only its hash is stored & Session theft (XSS), cross-site requests (CSRF) \\
+    \hline
+        Sign-in          & Same message for an unknown address and a wrong password; 5 failures per address within 15 minutes, then a delay & Account discovery, password guessing \\
+    \hline
+        CV ownership     & Every candidate route checks the owner and answers \texttt{404} otherwise & Reading another person's CV \\
+    \hline
+        Administrator role & Laboratory routes require the \texttt{admin} role, checked on the server & Access to the test set \\
+    \hline
+        Upload checks    & Size limit; extension and file signature must agree & Disguised files \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Security measures and the attacks they prevent}
+    \label{tab:security}
+    \\
+\end{longtable}}
 
-\paragraph{Testing.} The backend has 509 automated tests written with pytest, covering offer
+\subsection{Automated tests}
+The backend has 537 automated tests written with pytest, covering offer
 collection, CV processing, matching, evaluation and the application; many reproduce a real case met
 during the project, such as a CV layout that broke the name detection. The Angular application has
-200 unit tests. A dedicated script checks the access rules route by route against the real database,
-including attempts to read another user's CV, and all 12 checks pass. Each iteration ended with a
-manual check in the browser on a computer and at phone width.
+191 unit tests. A dedicated script checks the access rules route by route against the real database,
+including attempts to read another user's CV, and all 12 checks pass. Every feature was also
+checked by hand in the browser, on a computer and at phone width.
 
-\paragraph{Containerization.} The whole application is described in one Docker Compose file and
+\subsection{Containerization with Docker Compose}
+The whole application is described in one Docker Compose file and
 starts with a single command (Figure~\ref{fig:deployment}). It defines five services: the database
 (pgvector image, with the SQL migrations run at first start), a one-shot job that downloads the
 embedding models into a volume, the API, the web interface (Angular build served by nginx) and the
 optional scheduler. The API, the scheduler and the model job share one backend image, so they never
-disagree on a library version; the image uses the CPU build of PyTorch. The models live in a volume,
+disagree on a library version. The image uses the CPU build of PyTorch~\cite{paszke2019pytorch}. The models live in a volume,
 so a rebuild never downloads them again. Start-up is ordered by health checks, the containers run as
 an unprivileged user, ports are only open on the machine itself, and the database password comes from
 an environment file outside the repository. Ollama stays on the host, where it gets the full CPU and
