@@ -1,0 +1,42 @@
+%===== Back cover — TEK-UP university template =====%
+% French and English abstracts, set in global_config.tex  %
+% Spacing is tighter than the body so both fit one page   %
+%=========================================================%
+
+\clearpage
+\thispagestyle{backcover}
+\newgeometry{bottom=25mm,left=15mm,top=20mm,right=15mm}
+
+\begin{changemargin}{3mm}{0cm}
+    \begin{minipage}[c]{0.96\columnwidth}
+        \setstretch{1.15}
+
+
+        {\LARGE\textbf{Résumé}}
+        \vskip1mm
+            \begingroup
+                \@frenchAbstract
+            \endgroup
+        \vskip1mm
+        {\textbf{Mots-clés : }
+            \begingroup
+                \@frenchAbstractKeywords
+            \endgroup
+        }
+
+        {\vskip12mm}
+
+        {\LARGE\textbf{Abstract}}
+        \vskip1mm
+            \begingroup
+                \@englishAbstract
+            \endgroup
+        \vskip1mm
+        {\textbf{Keywords: }
+            \begingroup
+                \@englishAbstractKeywords
+            \endgroup
+        }
+    \end{minipage}
+
+\end{changemargin}

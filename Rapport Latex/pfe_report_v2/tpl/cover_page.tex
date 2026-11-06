@@ -1,0 +1,109 @@
+%===== Cover page — TEK-UP university template (ISI-based) =====%
+% Adapted from the template provided by TEK-UP:                 %
+%  - labels translated to English (the report is in English)    %
+%  - host organization logo (TIC GEEK) in the right slot        %
+%  - optional subtitle and host organization line               %
+% Your information is set in global_config.tex                  %
+%===============================================================%
+
+\thispagestyle{cover}%
+\newgeometry{bottom=25mm,left=20mm,top=15mm,right=20mm}
+\hspace{-47pt}
+\begin{minipage}[l]{0.2\columnwidth}
+\vspace{6mm}
+\includegraphics[width=1.1\columnwidth]{logos/tekup.png}\\
+\end{minipage}
+\hfill
+\begin{minipage}[l]{0.6\columnwidth}
+\centering
+\footnotesize
+\textbf{{Republic of Tunisia}}\\
+\vspace{1.5mm}
+\textbf{{Ministry of Higher Education\\
+and Scientific Research}}\\
+\vspace{1.5mm}
+\vspace{1.5mm}
+\textbf{{Private Higher School of Engineering and Technology}}\\
+\vspace{1.5mm}
+\textbf{{TEK-UP}}\\
+\vspace{1.5mm}
+\end{minipage}
+\hfill
+\begin{minipage}[l]{0.02\columnwidth}
+\end{minipage}
+\hfill
+\begin{minipage}[l]{0.2\columnwidth}
+\vspace{6mm}
+\includegraphics[width=1.1\columnwidth]{logos/logo_ticgeek.png}\\
+\end{minipage}
+\vskip1.5cm
+
+\begin{center}
+{\LARGE{\textbf{\textsc{End-of-Study Project Report}}}}\\
+\vskip0.5cm
+\large
+
+{\textbf{Submitted in partial fulfilment of the requirements for the}}\\
+\vskip2mm
+{\textbf{\@diplomaName}}\\
+{\textbf{Specialty: \@speciality}}\\
+{}
+\end{center}
+
+\begin{center}
+\textrm{Prepared by}\\
+\vskip0.3cm
+{\ifthenelse{\boolean{isBinomal}}
+    {% IF TRUE
+        \begin{center}
+            \large\textbf{\@author}~~~~~ and ~~~~~
+            \large\textbf{\@secondAuthor}
+        \end{center}
+    }
+    {\Large\textbf{\@author}}% FALSE
+}
+\vskip12mm
+
+\definecolor{isiBlue}{RGB}{31, 78, 121}
+
+\begin{changemargin}{-9mm}{0cm}
+\begin{minipage}[l]{1.1\columnwidth}
+\begin{tcolorbox}[colframe=isiBlue,colback=white,boxrule=0pt,toprule=3pt,bottomrule=3pt,arc=0pt,top=0mm,right=0mm,left=0mm,bottom=0mm,boxsep=0.5mm]{
+    \begin{tcolorbox}[colframe=isiBlue,colback=white, boxrule=0pt,toprule=1pt,bottomrule=1pt,arc=0pt,enlarge bottom by=-0.9mm, auto outer arc]
+        \centering
+        {\huge\textbf{\@title}}
+        \ifx\@subtitle\@empty\else
+            \par\vspace{2mm}{\large\@subtitle}
+        \fi
+    \end{tcolorbox}
+}
+\end{tcolorbox}
+\end{minipage}
+\end{changemargin}
+
+\end{center}
+\vskip8mm%
+
+\begin{center}
+\large
+\begin{minipage}[c]{0.28\columnwidth}
+Host organization:\\
+Company supervisor:\\
+Academic supervisor:
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.42\columnwidth}
+\textbf{\@companyName}\\
+\textbf{\@proFramerName}\\
+\textbf{\@academicFramerName}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.26\columnwidth}
+~\\
+\@proFramerSpeciality\\
+\@academicFramerSpeciality
+\end{minipage}
+\end{center}
+\vskip16mm
+
+\afterpage{\blankpage}\thispagestyle{empty}

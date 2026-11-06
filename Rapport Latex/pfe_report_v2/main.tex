@@ -3,95 +3,107 @@
 %  Intelligent Job Recommendation System (CV <-> job offer matching)
 %  Data Science & AI Engineering - TEK-UP
 %  Methodology: CRISP-DM
+%
+%  Layout: TEK-UP university template (tpl/isipfe.cls), adapted for a
+%  report written in English and compiled with pdfLaTeX + BibTeX.
+%  Report information (cover, signatures, abstracts): global_config.tex
+%  Project names (title, student, supervisors): frontmatter/settings.tex
 % =====================================================================
-\documentclass[12pt,a4paper,oneside]{report}
+\documentclass[]{./tpl/isipfe}
+\graphicspath{{figures/}}
 
-% ---------- Encoding, language, font (Times, 12 pt) ----------
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-\usepackage[english]{babel}
-\usepackage{mathptmx}          % Times for text and math
+\input{./tpl/new_commands}
+
+% ---------- Font: Times, 12 pt ----------
+\usepackage{mathptmx}
 \usepackage[scaled=0.92]{helvet}
 \usepackage{courier}
 \usepackage{microtype}
 
-% ---------- Page layout: A4, 2.5 cm margins + 0.5 cm binding, 1.5 spacing ----------
-\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,
-            bindingoffset=0.5cm,headheight=15pt]{geometry}
-\usepackage{setspace}
-\onehalfspacing
-\usepackage{fancyhdr}
-\usepackage{titlesec}
-\usepackage{titletoc}
-
 % ---------- Math, tables, figures ----------
 \usepackage{amsmath,amssymb}
-\usepackage{graphicx}
-\graphicspath{{figures/}}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{longtable}
 \usepackage{needspace}
-\usepackage{array}
-\usepackage{multirow}
 \usepackage{makecell}
-\usepackage{float}
-\usepackage{caption}
 \usepackage{subcaption}
 
 % ---------- Drawings, code ----------
-\usepackage{xcolor}
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric}
-\usepackage{pifont}
 
 % ---------- References and links ----------
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 
-% ---------- Project settings and styles ----------
+% ---------- Project names and styles ----------
 \input{frontmatter/settings}
 
 \begin{document}
+    \input{global_config}
 
-% ===================== Front matter =====================
-\pagenumbering{roman}
-\input{frontmatter/titlepage}
-\input{frontmatter/dedication}
-\input{frontmatter/acknowledgements}
-\input{frontmatter/abstract}
+    % ===================== Front matter =====================
+    \frontmatter
+        \input{tpl/cover_page}
+        \input{tpl/signatures}
 
-\tableofcontents
-\listoffigures
-\listoftables
-\input{frontmatter/acronyms}
+        \setcounter{page}{1}
+        \input{frontmatter/dedication}
+        \thispagestyle{frontmatter}
+        \input{frontmatter/acknowledgements}
+        \thispagestyle{frontmatter}
 
-% ===================== Main matter =====================
-\clearpage
-\pagenumbering{arabic}
-\pagestyle{fancy}
+        \setcounter{secnumdepth}{3}
+        \setcounter{tocdepth}{2}
+        \dominitoc
+        \tableofcontents
+        \adjustmtc
+        \thispagestyle{frontmatter}
 
-\input{chapters/introduction}
-\input{chapters/01_business_understanding}
-\input{chapters/02_data}
-\input{chapters/03_modeling}
-\input{chapters/04_evaluation}
-\input{chapters/05_deployment}
-\input{chapters/conclusion}
+        \listoffigures
+        \thispagestyle{frontmatter}
+        \listoftables
+        \thispagestyle{frontmatter}
 
-% ===================== Back matter =====================
-\clearpage
-\phantomsection
-\addcontentsline{toc}{chapter}{Bibliography}
-\bibliographystyle{unsrtnat}
-\bibliography{references}
+        \input{frontmatter/acronyms}
+        \thispagestyle{frontmatter}
 
-\appendix
-\appendixpaging
-\input{chapters/appendix_prompts}
-\input{chapters/appendix_prep}
-\input{chapters/appendix_results}
+    % ===================== Main matter =====================
+    \mainmatter
+        \input{chapters/introduction}
+        \clearpage
+
+        \input{chapters/01_business_understanding}
+        \clearpage
+        \input{chapters/02_data}
+        \clearpage
+        \input{chapters/03_modeling}
+        \clearpage
+        \input{chapters/04_evaluation}
+        \clearpage
+        \input{chapters/05_deployment}
+        \clearpage
+
+        \input{chapters/conclusion}
+        \clearpage
+
+        % ---------- Bibliography ----------
+        \phantomsection
+        \addcontentsline{toc}{chapter}{Bibliography}
+        \bibliographystyle{unsrtnat}
+        \bibliography{references}
+
+        % ---------- Appendices (local page numbering) ----------
+        \appendix
+        \appendixpaging
+        \input{chapters/appendix_prompts}
+        \input{chapters/appendix_prep}
+        \input{chapters/appendix_results}
+
+    % ===================== Back cover =====================
+    \backmatter
+        \input{./tpl/resume}
 
 \end{document}
