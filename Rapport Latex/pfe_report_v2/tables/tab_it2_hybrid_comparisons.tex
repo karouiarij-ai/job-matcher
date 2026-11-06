@@ -1,16 +1,19 @@
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Hybrid ranking: planned comparisons on NDCG@10 (paired, over CVs)}
-  \label{tab:it2-hybrid-comparisons}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrcrrr@{}}
-    \toprule
-    \textbf{Comparison (A vs B)} & \textbf{$\Delta$} & \textbf{95\% CI} & \textbf{$r$} & \textbf{$p$} & \textbf{$p_{\text{Holm}}$} \\
-    \midrule
-    Hybrid vs late (cosine) + rules & $+0.052$ & [$+0.008$, $+0.100$] & $+0.45$ & 0.024 & 0.043$^{*}$ \\
-    TF-IDF term on standardized late fusion & $+0.046$ & [$+0.013$, $+0.084$] & $+0.48$ & 0.014 & 0.043$^{*}$ \\
-    Hybrid vs TF-IDF & $+0.080$ & [$+0.022$, $+0.142$] & $+0.48$ & 0.014 & 0.043$^{*}$ \\
-    \bottomrule
-  \end{tabularx}
-  \par\smallskip\raggedright\footnotesize $\Delta$: mean difference A $-$ B over the CVs, with its paired bootstrap interval; $r$: rank-biserial correlation (positive when A is better); $^{*}$ significant at $\alpha = 0.05$ after Holm correction.
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|>{\raggedright\arraybackslash}m{5cm}|r|c|r|r|r|}
+    \hline
+        \textbf{Comparison (A vs B)} & \textbf{$\Delta$} & \textbf{95\% CI} & \textbf{$r$} & \textbf{$p$} & \textbf{$p_{\text{Holm}}$} \\
+    \Xcline{1-6}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Hybrid vs late (cosine) + rules & $+0.052$ & [$+0.008$, $+0.100$] & $+0.45$ & 0.024 & 0.043$^{*}$ \\
+    \hline
+        TF-IDF term on standardized late fusion & $+0.046$ & [$+0.013$, $+0.084$] & $+0.48$ & 0.014 & 0.043$^{*}$ \\
+    \hline
+        Hybrid vs TF-IDF & $+0.080$ & [$+0.022$, $+0.142$] & $+0.48$ & 0.014 & 0.043$^{*}$ \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption[Hybrid ranking: planned comparisons on NDCG@10]{Hybrid ranking: planned comparisons on NDCG@10 (paired, over CVs). $\Delta$: mean difference A $-$ B over the CVs, with its paired bootstrap interval; $r$: rank-biserial correlation (positive when A is better); $^{*}$ significant at $\alpha = 0.05$ after Holm correction.}
+    \label{tab:it2-hybrid-comparisons}
+    \\
+\end{longtable}}

@@ -17,29 +17,29 @@ review of the success criteria.
 \label{sec:testset}
 No public dataset pairs Tunisian CVs with Tunisian offers, so a test collection was built following
 the method of search engine evaluation: queries (the 34 CVs of Section~\ref{sec:cvs}), documents
-(the offers) and relevance labels for query--document pairs.
+(the offers) and relevance labels for query--document pairs~\cite{voorhees2005trec}.
 
-\paragraph{Frozen catalog.} The live catalog changes every day, while the experiments must give the
+The live catalog changes every day, while the experiments must give the
 same result every time. The evaluation therefore ranks a frozen catalog: the 906 offers collected
 before the annotation, expired ones included. The test CVs cannot be edited in the application, so
 the inputs never change.
 
-\paragraph{Pooling.} Judging the 906 offers for each CV would mean about 30{,}000 pairs. As in the
-TREC evaluations, only the offers that at least one system ranks in its top 10 were judged, assuming
+Judging the 906 offers for each CV would mean about 30{,}000 pairs. As in the
+TREC evaluations~\cite{voorhees2005trec}, only the offers that at least one system ranks in its top 10 were judged, assuming
 that an offer no system ranks high is unlikely to be relevant~\cite{zobel1998reliable}. The pool of
 the 21 configurations holds 2{,}203 pairs, a median of 65 offers per CV, and every offer in their top
 10 is judged. The combined methods (Section~\ref{sec:hybrid}) proposed some offers outside this
 pool, so 104 additional pairs were judged with the same guide, giving an extended ground truth of
 2{,}307 pairs.
 
-\paragraph{Relevance scale.} A written annotation guide defines four grades: 3, very relevant (the
-targeted job, at the right level); 2, relevant (the same or a neighboring job, with a partial gap);
-1, marginal (a related field with transferable skills); 0, not relevant. The guide asks one
+A written annotation guide defines four grades. Grade 3, very relevant, is the targeted job at
+the right level. Grade 2, relevant, is the same or a neighboring job with a partial gap. Grade 1,
+marginal, is a related field with transferable skills. Grade 0 means not relevant. The guide asks one
 question: would the candidate have good reasons to apply, with a realistic chance of an interview?
 Offers are shown in random order, without any score or hint of the system that proposed them, next
 to the redacted CV.
 
-\paragraph{Agreement.} All pairs were judged by the author of the project. A second annotator judged
+All pairs were judged by the author of the project. A second annotator judged
 8 CVs independently (314 shared pairs). The agreement, measured with Cohen's weighted
 kappa~\cite{cohen1968weighted} with quadratic weights, is $\kappa_w = 0.54$ (95\,\% interval
 $[0.35, 0.72]$), a moderate agreement on the scale of Landis and
@@ -47,25 +47,33 @@ Koch~\cite{landis1977measurement}. Most disagreements concern neighboring grades
 partly subjective. The 49 pairs with a gap of two grades or more were settled together.
 Table~\ref{tab:qrels} summarizes the ground truth.
 
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Ground truth of the test collection}
-  \label{tab:qrels}
-  \begin{tabular}{@{}lr@{}}
-    \toprule
-    \textbf{Item} & \textbf{Value} \\
-    \midrule
-    CVs judged & 34 \\
-    Judged pairs (21 configurations / extended) & 2{,}203 / 2{,}307 \\
-    Pairs per CV (median, 21 configurations) & 65 \\
-    Labels 0 / 1 / 2 / 3 (21 configurations) & 1{,}552 / 225 / 219 / 207 \\
-    Relevant offers per CV (label $\geq 2$, median) & 11 \\
-    Agreement on 314 shared pairs, $\kappa_w$ (quadratic) & 0.54 {\scriptsize[0.35, 0.72]} \\
-    Pairs settled after a gap of 2 grades or more & 49 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|l|r|}
+    \hline
+        \textbf{Item} & \textbf{Value} \\
+    \Xcline{1-2}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        CVs judged & 34 \\
+    \hline
+        Judged pairs (21 configurations / extended) & 2{,}203 / 2{,}307 \\
+    \hline
+        Pairs per CV (median, 21 configurations) & 65 \\
+    \hline
+        Labels 0 / 1 / 2 / 3 (21 configurations) & 1{,}552 / 225 / 219 / 207 \\
+    \hline
+        Relevant offers per CV (label $\geq 2$, median) & 11 \\
+    \hline
+        Agreement on 314 shared pairs, $\kappa_w$ (quadratic) & 0.54 {\scriptsize[0.35, 0.72]} \\
+    \hline
+        Pairs settled after a gap of 2 grades or more & 49 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Ground truth of the test collection}
+    \label{tab:qrels}
+    \\
+\end{longtable}}
 
 One CV, a research profile in physics, has no relevant offer in the pool of the 21 configurations,
 so the metrics of these configurations are computed on 33 CVs. The extended ground truth contains one
@@ -121,24 +129,24 @@ configurations collapse, down to 0.221. Table~\ref{tab:comparisons} gives the pl
 \input{tables/tab_comparisons}
 
 \begin{itemize}
-  \item \textbf{E1: embeddings alone do not beat keywords.} In early fusion, the multilingual model is
+  \item E1: embeddings alone do not beat keywords. In early fusion, the multilingual model is
         level with TF-IDF ($+0.010$). Offers and CVs of the same trade share a precise vocabulary,
         and IDF gives rare words the weight they deserve. The best late-fusion configuration beats
         TF-IDF by 0.027, without significance.
-  \item \textbf{E2: late fusion helps slightly; coverage does not.} Late fusion improves on early
+  \item E2: late fusion helps slightly; coverage does not. Late fusion improves on early
         fusion for both MiniLM models, without significance. Skill coverage loses to the skill cosine
         ($-0.080$, not significant after correction), contrary to the intuition that matching skills
         one by one is more precise (Section~\ref{sec:field-scale}). The rules have no measurable
         effect, as intended by their mild strength: they reorder close offers and keep the ranking
         consistent with the stated requirements.
-  \item \textbf{E4: the multilingual model helps most in early fusion} ($+0.065$), where full French
+  \item E4: the multilingual model helps most in early fusion ($+0.065$), where full French
         descriptions are compared, and less in late fusion ($+0.019$), which compares short fields.
-  \item \textbf{E5: larger models do not help.} mpnet-base matches MiniLM-L12 ($+0.001$) at four
+  \item E5: larger models do not help. mpnet-base matches MiniLM-L12 ($+0.001$) at four
         times the embedding cost. E5-base with the rules is significantly worse ($-0.139$,
         $p_{\text{Holm}} = 0.002$), the only significant difference of this group.
 \end{itemize}
 
-\paragraph{Combined methods.} Table~\ref{tab:it2-summary} compares the combined methods with late
+Table~\ref{tab:it2-summary} compares the combined methods with late
 fusion (cosine) + rules on the extended ground truth.
 
 \input{tables/tab_it2_summary}
@@ -182,27 +190,32 @@ natural choice once more labeled CVs or logged reactions are available.
 \label{sec:model-comparison}
 Table~\ref{tab:model-cost} sets the quality of each model, with its best method, against its cost.
 
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Quality and cost of the embedding models}
-  \label{tab:model-cost}
-  \begin{tabular}{@{}llccr@{}}
-    \toprule
-    \textbf{Model} & \textbf{Best method} & \textbf{NDCG@10} & \textbf{\shortstack{Seconds per\\1{,}000 offers}} & \textbf{\shortstack{Bytes per\\vector}} \\
-    \midrule
-    Multilingual MiniLM-L12 & Late (cosine) + rules & 0.482 & 65 & 1{,}536 \\
-    English MiniLM-L6       & Late (cosine) + rules & 0.463 & 45 & 1{,}536 \\
-    Multilingual mpnet-base & Late (cosine) + rules & 0.483 & 263 & 3{,}072 \\
-    Multilingual E5-base    & Late (cosine)         & 0.501 & 297 & 3{,}072 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|l|l|c|c|r|}
+    \hline
+        \textbf{Model} & \textbf{Best method} & \textbf{NDCG@10} & \textbf{\makecell{Seconds per\\1{,}000 offers}} & \textbf{\makecell{Bytes per\\vector}} \\
+    \Xcline{1-5}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        Multilingual MiniLM-L12 & Late (cosine) + rules & 0.482 & 65 & 1{,}536 \\
+    \hline
+        English MiniLM-L6       & Late (cosine) + rules & 0.463 & 45 & 1{,}536 \\
+    \hline
+        Multilingual mpnet-base & Late (cosine) + rules & 0.483 & 263 & 3{,}072 \\
+    \hline
+        Multilingual E5-base    & Late (cosine)         & 0.501 & 297 & 3{,}072 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Quality and cost of the embedding models}
+    \label{tab:model-cost}
+    \\
+\end{longtable}}
 
 The two larger models cost four to five times more to embed and twice as much to store, for a gain
 of 0.001 to 0.019, inside the confidence intervals. For a catalog refreshed every day and CVs embedded
 at upload, the multilingual MiniLM-L12 offers the best compromise. The English model is slightly
-below and cannot match a French CV with an English offer.
+below and matches a French CV with an English offer poorly.
 
 % =====================================================================
 \section{Error analysis}
@@ -211,7 +224,7 @@ below and cannot match a French CV with an English offer.
 \subsection{Informativeness and scale of the fields}
 \label{sec:field-scale}
 For every CV and model, each field similarity was recomputed for all eligible offers
-(Table~\ref{tab:field-scale}). The AUC measures informativeness: the probability that a relevant
+(Table~\ref{tab:field-scale}). The AUC~\cite{fawcett2006roc} measures informativeness: the probability that a relevant
 offer gets a higher similarity than a non-relevant one. The standard deviation (SD) measures the
 spread of the similarity. In a weighted sum, a field moves the ranking in proportion to its weight
 times its spread, which defines its \emph{effective weight}.
@@ -219,16 +232,16 @@ times its spread, which defines its \emph{effective weight}.
 \input{tables/tab_field_scale}
 
 \begin{itemize}
-  \item \textbf{The skills field is the least informative, yet it decides most of the ranking.} With
+  \item The skills field is the least informative, yet it decides most of the ranking. With
         the main model, the description (AUC 0.745) and the title (0.725) separate relevant offers
         better than the skills (0.660), but the skills have the largest spread and decide 54\,\% of
         the ranking. The extracted skill lists are noisier than the descriptions, which also explains
         why the learned weights favor the description.
-  \item \textbf{Skill coverage is close to chance as a score} (AUC 0.554) while its spread gives it
+  \item Skill coverage is close to chance as a score (AUC 0.554) while its spread gives it
         an effective weight of 0.55. One generic match such as ``Excel'' moves the score as much as a
         decisive one. Coverage remains useful as an explanation, not as a score.
-  \item \textbf{E5 has a compressed scale.} Its similarities all fall between 0.79 and 0.84, with an
-        SD six to eight times smaller than the other models. Its fields are informative, but anything
+  \item E5 has a compressed scale. Its similarities all fall between 0.79 and 0.84, with an
+        SD five to eight times smaller than the other models. Its fields are informative, but anything
         added on another scale overwhelms them: the penalties remove on average 7.2 times the spread
         of the best scores, against 0.77 times with the main model. The rule strength, set on the
         scale of MiniLM, does not transfer to E5, which explains its collapse with rules and why
@@ -253,25 +266,27 @@ CVs per sector, these averages indicate trends; they do not prove them.
 Late fusion (cosine) + rules has an NDCG@10 below 0.1 on 4 of the 33 CVs
 (Table~\ref{tab:error-cases}). Their top 10 offers were inspected one by one.
 
-\begin{table}[H]
-  \centering
-  \small
-  \caption{CVs on which late fusion (cosine) + rules fails (NDCG@10 below 0.1)}
-  \label{tab:error-cases}
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}cc>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{CV} & \textbf{Profile} & \textbf{Late + rules} & \textbf{E5 late} & \textbf{Main cause} \\
-    \midrule
-    A & Energy technician (FR) & 0.000 & 0.000 & One relevant offer in the catalog; ``Technicien''
-                                                 titles of other trades \\
-    B & Technical support (EN) & 0.027 & 0.443 & ``Technical'' aligned with ``Technicien'':
-                                                 maintenance jobs \\
-    C & Customer service (EN)  & 0.079 & 0.598 & Generic service skills shared with sales jobs \\
-    D & Finance intern (FR)    & 0.053 & 0.259 & Uninformative title ``Stagiaire''; rules favor jobs
-                                                 requiring nothing \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|l|>{\raggedright\arraybackslash}m{3.1cm}|c|c|>{\raggedright\arraybackslash}m{4.6cm}|}
+    \hline
+        \textbf{CV} & \textbf{Profile} & \textbf{Late + rules} & \textbf{E5 late} & \textbf{Main cause} \\
+    \Xcline{1-5}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        A & Energy technician (FR) & 0.000 & 0.000 & One relevant offer in the catalog; ``Technicien'' titles of other trades \\
+    \hline
+        B & Technical support (EN) & 0.027 & 0.443 & ``Technical'' aligned with ``Technicien'': maintenance jobs \\
+    \hline
+        C & Customer service (EN)  & 0.079 & 0.598 & Generic service skills shared with sales jobs \\
+    \hline
+        D & Finance intern (FR)    & 0.053 & 0.259 & Uninformative title ``Stagiaire''; rules favor jobs requiring nothing \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{CVs on which late fusion (cosine) + rules fails (NDCG@10 below 0.1)}
+    \label{tab:error-cases}
+    \\
+\end{longtable}}
 
 The four cases reveal four weaknesses. The title can mislead when it is empty (D) or resembles the
 title of another trade (A, B): in case B, the multilingual model aligns words that look alike rather
@@ -307,7 +322,7 @@ CVs give wide intervals for the fields with few items.
 \section{Final configuration}
 \label{sec:final-config}
 
-The final configuration is the \textbf{hybrid ranking} of Equation~\eqref{eq:hybrid}: late fusion
+The final configuration is the hybrid ranking of Equation~\eqref{eq:hybrid}: late fusion
 with the skills cosine, the requirement rules and the hand-set weights (0.5, 0.3, 0.2), on the
 multilingual MiniLM-L12 model, standardized per CV and combined with a TF-IDF term of weight
 $\lambda = 0.1$, behind the hard filters. It is the only method that passes the four selection rules:
@@ -319,31 +334,43 @@ keywords is enough: it brings back the exact words a recruiter wrote without los
 embeddings find. Table~\ref{tab:success-review} reviews the success criteria of
 Section~\ref{sec:success-criteria}.
 
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Review of the success criteria}
-  \label{tab:success-review}
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xll@{}}
-    \toprule
-    \textbf{Dimension} & \textbf{Result} & \textbf{Target} & \textbf{Status} \\
-    \midrule
-    \multicolumn{4}{@{}l}{\textit{Business criteria}} \\
-    Useful top of list & Hybrid: P@10 0.453 against 0.400 for TF-IDF & Above TF-IDF & Met \\
-    Explainability  & Matched and missing skills on every card (Section~\ref{sec:ui}) & All & Met \\
-    Freshness       & Scheduled refresh of the catalog (Section~\ref{sec:refresh}) & Daily & Met \\
-    \midrule
-    \multicolumn{4}{@{}l}{\textit{Data science criteria}} \\
-    Ranking quality & Hybrid: NDCG@10 0.523 against 0.443 for TF-IDF ($+0.080$,
-                      $p_{\text{Holm}} < 0.05$) & Significantly above & Met \\
-    CV parsing      & Skill F1 0.926 {\scriptsize[0.85, 0.98]} on 10 corrected CVs & $\geq 0.80$
-                    & Met \\
-    Data collection & 925 of 925 offer pages parsed (Table~\ref{tab:offer-pipeline}) & $\geq 95\,\%$
-                    & Met \\
-    Latency         & 34~ms to rank the catalog for one CV on a CPU & $< 2$~s & Met \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\needspace{6\baselineskip}
+{\renewcommand{\arraystretch}{1.6}\small
+\begin{longtable}{|>{\raggedright\arraybackslash}m{2.7cm}|>{\raggedright\arraybackslash}m{6.6cm}|>{\raggedright\arraybackslash}m{3.1cm}|c|}
+    \hline
+        \textbf{Criterion} & \textbf{Result} & \textbf{Target} & \textbf{Status} \\
+    \Xcline{1-4}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        \multicolumn{4}{|l|}{\textit{Business criteria}} \\*
+    \hline\nopagebreak
+        Recommendation relevance & Hybrid: P@10 0.453 against 0.400 for TF-IDF & Above TF-IDF & Met \\
+    \hline
+        Explainability & Matched and missing skills on every card (Section~\ref{sec:ui})
+                       & Every recommendation & Met \\
+    \hline
+        Catalog freshness & Scheduled refresh of the catalog (Section~\ref{sec:refresh}) & Daily & Met \\
+    \hline
+        \multicolumn{4}{|l|}{\textit{Data science criteria}} \\*
+    \hline\nopagebreak
+        Ranking performance & Hybrid: NDCG@10 0.523 against 0.443 for TF-IDF ($+0.080$,
+                              $p_{\text{Holm}} = 0.043$) & Significantly above TF-IDF & Met \\
+    \hline
+        Information extraction & Micro-averaged skill F1 0.926 {\scriptsize[0.85, 0.98]} on 10
+                                 corrected CVs & $\geq 0.80$ & Met \\
+    \hline
+        Data collection & 925 of 925 offer pages parsed (Table~\ref{tab:offer-pipeline})
+                        & $\geq 95\,\%$ & Met \\
+    \hline
+        Recommendation efficiency & 34~ms to rank the catalog for one CV on the CPU of the
+                                    development laptop & $< 2$~s & Met \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Review of the success criteria}
+    \label{tab:success-review}
+    \\
+\end{longtable}}
 
 These results have limits. The test set of 34 CVs gives wide confidence intervals and only one to
 nine CVs per sector. One person judged every pair, with a moderate agreement on the subset judged

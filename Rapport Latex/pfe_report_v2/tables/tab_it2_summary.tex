@@ -1,20 +1,27 @@
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Combined methods against late fusion (cosine) + rules, main model ($n = 34$ CVs, extended ground truth)}
-  \label{tab:it2-summary}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccccc@{}}
-    \toprule
-    \textbf{System} & \textbf{NDCG@10} & \textbf{MRR@10} & \textbf{$\Delta$ ref.} & \textbf{$p_{\text{Holm}}$} & \textbf{Better / eq. / worse} & \textbf{ms} \\
-    \midrule
-    TF-IDF & 0.443 & 0.641 & $-0.027$ & -- & 15 / 0 / 19 & 15 \\
-    Late (cosine) + rules (reference) & 0.471 & 0.719 & -- & -- & -- & 68 \\
-    E5, late fusion & 0.485 & 0.734 & $+0.015$ & -- & 15 / 1 / 18 & 58 \\
-    Late (cosine) + rules, standardized & 0.476 & 0.734 & $+0.006$ & 0.944 & 16 / 5 / 13 & 78 \\
-    E5, late + rules, standardized & 0.479 & 0.713 & $+0.008$ & 0.959 & 15 / 1 / 18 & 88 \\
-    RRF: reference + E5 late + TF-IDF & \textbf{0.531} & 0.771 & $+0.060$ & 0.173 & 20 / 1 / 13 & 139 \\
-    Hybrid ($\lambda = 0.1$) & 0.523 & 0.810 & $+0.052$ & 0.043$^{*}$ & 21 / 4 / 9 & 34 \\
-    \bottomrule
-  \end{tabularx}
-  \par\smallskip\raggedright\footnotesize $\Delta$ ref.: mean difference of NDCG@10 with the reference; $p_{\text{Holm}}$: its planned comparison, corrected within its group ($^{*}$ significant at $\alpha = 0.05$; -- when it was not a planned comparison); better / eq.\ / worse: CVs on which NDCG@10 is higher, equal, lower; ms: median ranking time per CV (for RRF, the sum of its three systems).
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}m{3.8cm}|c|c|c|c|c|c|}
+    \hline
+        \textbf{System} & \textbf{NDCG@10} & \textbf{MRR@10} & \textbf{$\Delta$ ref.} & \textbf{$p_{\text{Holm}}$} & \textbf{\makecell{Better /\\ eq. / worse}} & \textbf{ms} \\
+    \Xcline{1-7}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        TF-IDF & 0.443 & 0.641 & $-0.027$ & -- & 15 / 0 / 19 & 15 \\
+    \hline
+        Late (cosine) + rules (reference) & 0.471 & 0.719 & -- & -- & -- & 68 \\
+    \hline
+        E5, late fusion & 0.485 & 0.734 & $+0.015$ & -- & 15 / 1 / 18 & 58 \\
+    \hline
+        Late (cosine) + rules, standardized & 0.476 & 0.734 & $+0.006$ & 0.944 & 16 / 5 / 13 & 78 \\
+    \hline
+        E5, late + rules, standardized & 0.479 & 0.713 & $+0.008$ & 0.959 & 15 / 1 / 18 & 88 \\
+    \hline
+        RRF: reference + E5 late + TF-IDF & \textbf{0.531} & 0.771 & $+0.060$ & 0.173 & 20 / 1 / 13 & 139 \\
+    \hline
+        Hybrid ($\lambda = 0.1$) & 0.523 & 0.810 & $+0.052$ & 0.043$^{*}$ & 21 / 4 / 9 & 34 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption[Combined methods against late fusion]{Combined methods against late fusion (cosine) + rules, main model ($n = 34$ CVs, extended ground truth). $\Delta$ ref.: mean difference of NDCG@10 with the reference; $p_{\text{Holm}}$: its planned comparison, corrected within its group ($^{*}$ significant at $\alpha = 0.05$; -- when it was not a planned comparison); better / eq.\ / worse: CVs on which NDCG@10 is higher, equal, lower; ms: median ranking time per CV (for RRF, the sum of its three systems).}
+    \label{tab:it2-summary}
+    \\
+\end{longtable}}

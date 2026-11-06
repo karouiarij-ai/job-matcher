@@ -1,42 +1,65 @@
-\begin{table}[H]
-  \centering
-  \small
-  \caption{Ranking results on the test set ($n = 33$ CVs; NDCG@10 with its 95\% bootstrap interval)}
-  \label{tab:results}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    \textbf{Method} & \textbf{P@10} & \textbf{R@10} & \textbf{MRR@10} & \textbf{NDCG@10} \\
-    \midrule
-    TF-IDF & 0.412 & 0.386 & 0.660 & 0.455 {\scriptsize[0.37, 0.54]} \\
-    \midrule
-    \multicolumn{5}{@{}l}{\textit{Multilingual MiniLM-L12}} \\
-    \quad Early & 0.445 & 0.377 & 0.680 & 0.465 {\scriptsize[0.39, 0.54]} \\
-    \quad Late (cosine) & 0.445 & 0.401 & 0.714 & 0.476 {\scriptsize[0.39, 0.56]} \\
-    \quad Late (cosine) + rules & 0.442 & 0.407 & 0.741 & 0.482 {\scriptsize[0.39, 0.57]} \\
-    \quad Late (cosine) + rules, learned weights & 0.412 & 0.371 & 0.730 & 0.471 {\scriptsize[0.38, 0.56]} \\
-    \quad Late (coverage) & 0.358 & 0.299 & 0.568 & 0.396 {\scriptsize[0.30, 0.49]} \\
-    \quad Late (coverage) + rules & 0.355 & 0.287 & 0.554 & 0.387 {\scriptsize[0.29, 0.49]} \\
-    \midrule
-    \multicolumn{5}{@{}l}{\textit{English MiniLM-L6}} \\
-    \quad Early & 0.355 & 0.334 & 0.601 & 0.400 {\scriptsize[0.32, 0.48]} \\
-    \quad Late (cosine) & 0.394 & 0.341 & 0.669 & 0.441 {\scriptsize[0.36, 0.52]} \\
-    \quad Late (cosine) + rules & 0.415 & 0.353 & 0.715 & 0.463 {\scriptsize[0.38, 0.54]} \\
-    \quad Late (coverage) & 0.312 & 0.307 & 0.606 & 0.380 {\scriptsize[0.29, 0.47]} \\
-    \quad Late (coverage) + rules & 0.324 & 0.303 & 0.590 & 0.371 {\scriptsize[0.28, 0.46]} \\
-    \midrule
-    \multicolumn{5}{@{}l}{\textit{Multilingual mpnet-base}} \\
-    \quad Early & 0.421 & 0.366 & 0.639 & 0.451 {\scriptsize[0.36, 0.54]} \\
-    \quad Late (cosine) & 0.409 & 0.374 & 0.746 & 0.475 {\scriptsize[0.39, 0.55]} \\
-    \quad Late (cosine) + rules & 0.424 & 0.368 & 0.728 & 0.483 {\scriptsize[0.40, 0.56]} \\
-    \quad Late (coverage) & 0.361 & 0.311 & 0.691 & 0.419 {\scriptsize[0.33, 0.51]} \\
-    \quad Late (coverage) + rules & 0.358 & 0.303 & 0.664 & 0.413 {\scriptsize[0.32, 0.51]} \\
-    \midrule
-    \multicolumn{5}{@{}l}{\textit{Multilingual E5-base}} \\
-    \quad Early & 0.294 & 0.245 & 0.553 & 0.335 {\scriptsize[0.24, 0.43]} \\
-    \quad Late (cosine) & \textbf{0.452} & \textbf{0.420} & \textbf{0.756} & \textbf{0.501} {\scriptsize[0.42, 0.58]} \\
-    \quad Late (cosine) + rules & 0.291 & 0.260 & 0.599 & 0.342 {\scriptsize[0.25, 0.43]} \\
-    \quad Late (coverage) & 0.194 & 0.159 & 0.443 & 0.226 {\scriptsize[0.16, 0.30]} \\
-    \quad Late (coverage) + rules & 0.191 & 0.143 & 0.477 & 0.221 {\scriptsize[0.15, 0.29]} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|l|c|c|c|c|}
+    \hline
+        \textbf{Method} & \textbf{P@10} & \textbf{R@10} & \textbf{MRR@10} & \textbf{NDCG@10} \\
+    \Xcline{1-5}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        TF-IDF & 0.412 & 0.386 & 0.660 & 0.455 {\scriptsize[0.37, 0.54]} \\
+    \hline
+        \multicolumn{5}{|l|}{\textit{Multilingual MiniLM-L12}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.445 & 0.377 & 0.680 & 0.465 {\scriptsize[0.39, 0.54]} \\
+    \hline
+        \quad Late (cosine) & 0.445 & 0.401 & 0.714 & 0.476 {\scriptsize[0.39, 0.56]} \\
+    \hline
+        \quad Late (cosine) + rules & 0.442 & 0.407 & 0.741 & 0.482 {\scriptsize[0.39, 0.57]} \\
+    \hline
+        \quad Late (cosine) + rules, learned weights & 0.412 & 0.371 & 0.730 & 0.471 {\scriptsize[0.38, 0.56]} \\
+    \hline
+        \quad Late (coverage) & 0.358 & 0.299 & 0.568 & 0.396 {\scriptsize[0.30, 0.49]} \\
+    \hline
+        \quad Late (coverage) + rules & 0.355 & 0.287 & 0.554 & 0.387 {\scriptsize[0.29, 0.49]} \\
+    \hline
+        \multicolumn{5}{|l|}{\textit{English MiniLM-L6}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.355 & 0.334 & 0.601 & 0.400 {\scriptsize[0.32, 0.48]} \\
+    \hline
+        \quad Late (cosine) & 0.394 & 0.341 & 0.669 & 0.441 {\scriptsize[0.36, 0.52]} \\
+    \hline
+        \quad Late (cosine) + rules & 0.415 & 0.353 & 0.715 & 0.463 {\scriptsize[0.38, 0.54]} \\
+    \hline
+        \quad Late (coverage) & 0.312 & 0.307 & 0.606 & 0.380 {\scriptsize[0.29, 0.47]} \\
+    \hline
+        \quad Late (coverage) + rules & 0.324 & 0.303 & 0.590 & 0.371 {\scriptsize[0.28, 0.46]} \\
+    \hline
+        \multicolumn{5}{|l|}{\textit{Multilingual mpnet-base}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.421 & 0.366 & 0.639 & 0.451 {\scriptsize[0.36, 0.54]} \\
+    \hline
+        \quad Late (cosine) & 0.409 & 0.374 & 0.746 & 0.475 {\scriptsize[0.39, 0.55]} \\
+    \hline
+        \quad Late (cosine) + rules & 0.424 & 0.368 & 0.728 & 0.483 {\scriptsize[0.40, 0.56]} \\
+    \hline
+        \quad Late (coverage) & 0.361 & 0.311 & 0.691 & 0.419 {\scriptsize[0.33, 0.51]} \\
+    \hline
+        \quad Late (coverage) + rules & 0.358 & 0.303 & 0.664 & 0.413 {\scriptsize[0.32, 0.51]} \\
+    \hline
+        \multicolumn{5}{|l|}{\textit{Multilingual E5-base}} \\*
+    \hline\nopagebreak
+        \quad Early & 0.294 & 0.245 & 0.553 & 0.335 {\scriptsize[0.24, 0.43]} \\
+    \hline
+        \quad Late (cosine) & \textbf{0.452} & \textbf{0.420} & \textbf{0.756} & \textbf{0.501} {\scriptsize[0.42, 0.58]} \\
+    \hline
+        \quad Late (cosine) + rules & 0.291 & 0.260 & 0.599 & 0.342 {\scriptsize[0.25, 0.43]} \\
+    \hline
+        \quad Late (coverage) & 0.194 & 0.159 & 0.443 & 0.226 {\scriptsize[0.16, 0.30]} \\
+    \hline
+        \quad Late (coverage) + rules & 0.191 & 0.143 & 0.477 & 0.221 {\scriptsize[0.15, 0.29]} \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption{Ranking results on the test set ($n = 33$ CVs; NDCG@10 with its 95\% bootstrap interval)}
+    \label{tab:results}
+    \\
+\end{longtable}}

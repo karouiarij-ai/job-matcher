@@ -1,25 +1,33 @@
-\begin{table}[H]
-  \centering
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \caption{NDCG@10 per sector of the CV ($n = 34$ CVs, extended ground truth)}
-  \label{tab:it2-sectors}
-  \begin{tabular}{@{}lcccccccc@{}}
-    \toprule
-    \textbf{Sector} & \textbf{CVs} & \rotatebox{70}{TF-IDF} & \rotatebox{70}{Late (cosine) + rules} & \rotatebox{70}{E5, late fusion} & \rotatebox{70}{Late + rules, standardized} & \rotatebox{70}{E5, late + rules, std.} & \rotatebox{70}{RRF} & \rotatebox{70}{Hybrid} \\
-    \midrule
-    IT & 9 & 0.342 & 0.566 & \textbf{0.585} & 0.544 & 0.548 & 0.563 & 0.562 \\
-    Customer service & 3 & 0.257 & 0.075 & \textbf{0.347} & 0.077 & 0.292 & 0.278 & 0.225 \\
-    Sales \& commerce & 5 & \textbf{0.437} & 0.407 & 0.292 & 0.405 & 0.375 & 0.425 & 0.407 \\
-    Finance \& banking & 5 & 0.480 & 0.499 & 0.576 & 0.530 & 0.553 & \textbf{0.686} & 0.596 \\
-    Health & 3 & 0.568 & 0.411 & 0.395 & 0.428 & 0.398 & 0.547 & \textbf{0.585} \\
-    Engineering & 4 & 0.586 & \textbf{0.617} & 0.545 & 0.612 & 0.552 & 0.565 & 0.602 \\
-    HR \& admin. & 3 & 0.627 & 0.533 & 0.525 & 0.581 & 0.510 & 0.615 & \textbf{0.642} \\
-    Marketing & 1 & 0.698 & 0.677 & 0.741 & 0.751 & 0.722 & 0.681 & \textbf{0.754} \\
-    Other & 1 & 0.000 & \textbf{0.174} & 0.168 & \textbf{0.174} & 0.167 & 0.155 & \textbf{0.174} \\
-    \midrule
-    All & 34 & 0.443 & 0.471 & 0.485 & 0.476 & 0.479 & 0.531 & 0.523 \\
-    \bottomrule
-  \end{tabular}
-  \par\smallskip\raggedright\footnotesize Best value of each sector in bold. Sectors have 1 to 9 CVs: the differences are descriptive, not tested.
-\end{table}
+{\renewcommand{\arraystretch}{1.6}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|l|c|c|c|c|c|c|c|c|}
+    \hline
+        \textbf{Sector} & \textbf{CVs} & \rotatebox{70}{TF-IDF} & \rotatebox{70}{Late (cosine) + rules} & \rotatebox{70}{E5, late fusion} & \rotatebox{70}{Late + rules, standardized} & \rotatebox{70}{E5, late + rules, std.} & \rotatebox{70}{RRF} & \rotatebox{70}{Hybrid} \\
+    \Xcline{1-9}{1pt}
+    \endhead
+    \endfoot
+    \endlastfoot
+        IT & 9 & 0.342 & 0.566 & \textbf{0.585} & 0.544 & 0.548 & 0.563 & 0.562 \\
+    \hline
+        Customer service & 3 & 0.257 & 0.075 & \textbf{0.347} & 0.077 & 0.292 & 0.278 & 0.225 \\
+    \hline
+        Sales \& commerce & 5 & \textbf{0.437} & 0.407 & 0.292 & 0.405 & 0.375 & 0.425 & 0.407 \\
+    \hline
+        Finance \& banking & 5 & 0.480 & 0.499 & 0.576 & 0.530 & 0.553 & \textbf{0.686} & 0.596 \\
+    \hline
+        Health & 3 & 0.568 & 0.411 & 0.395 & 0.428 & 0.398 & 0.547 & \textbf{0.585} \\
+    \hline
+        Engineering & 4 & 0.586 & \textbf{0.617} & 0.545 & 0.612 & 0.552 & 0.565 & 0.602 \\
+    \hline
+        HR \& admin. & 3 & 0.627 & 0.533 & 0.525 & 0.581 & 0.510 & 0.615 & \textbf{0.642} \\
+    \hline
+        Marketing & 1 & 0.698 & 0.677 & 0.741 & 0.751 & 0.722 & 0.681 & \textbf{0.754} \\
+    \hline
+        Other & 1 & 0.000 & \textbf{0.174} & 0.168 & \textbf{0.174} & 0.167 & 0.155 & \textbf{0.174} \\
+    \hline
+        All & 34 & 0.443 & 0.471 & 0.485 & 0.476 & 0.479 & 0.531 & 0.523 \\
+    \hline
+    \captionsetup{justification=centering,margin=2cm}
+    \caption[NDCG@10 per sector of the CV]{NDCG@10 per sector of the CV ($n = 34$ CVs, extended ground truth). Best value of each sector in bold. Sectors have 1 to 9 CVs: the differences are descriptive, not tested.}
+    \label{tab:it2-sectors}
+    \\
+\end{longtable}}
